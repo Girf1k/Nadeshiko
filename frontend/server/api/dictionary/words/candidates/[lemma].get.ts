@@ -2,9 +2,9 @@ import { createError, getQuery, getRouterParam, type H3Event, setResponseHeader 
 import { stableCacheKey } from '~~/server/utils/cacheKey';
 import { logger } from '~~/server/utils/logger';
 import { nadeshikoDictionary } from '~~/server/utils/dictionary/nadeshiko';
-import { type DictionaryAnswer, DictionaryError, type WordQuery } from '~~/server/utils/dictionary/types';
+import { DictionaryError, type WordQuery } from '~~/server/utils/dictionary/types';
 import { customDictionaryStack, readerCookie } from '~~/server/utils/dictionaryReader';
-import { distinctNameAnswers, withoutNameEntries } from '~~/server/utils/dictionaryNames';
+import { shapeWordAnswer } from '~~/server/utils/dictionaryNames';
 import { DICTIONARY_CACHE_SECONDS, dictionaryLocale, dictionaryUnavailable } from '~~/server/utils/dictionaryRoute';
 
 // Identify with reading/POS hints: bare-lemma lookup ignores homograph context. Return ranked alternatives because
@@ -41,30 +41,6 @@ async function usesReaderStack(event: H3Event): Promise<boolean> {
   return (await customDictionaryStack(event)).hasStack;
 }
 
-/** Ranked candidates as the card wants them; a 404 when the dictionary has no entry. */
-function shape(answer: DictionaryAnswer, answeredAsReader: boolean) {
-  // Prefer ordinary words when present; preserve name candidates when they are the only answer.
-  const all = answer.candidates;
-  const words = withoutNameEntries(all);
-  const candidates = words.length > 0 ? words : all;
-  // A pending answer may only lack the entry because the dictionary that has it is not ready: an empty 200 the
-  // browser does not keep, rather than a 404 it remembers as "no entry".
-  if (!candidates.length && answer.pending) return { candidates: [], nameOnly: false, pending: true };
-  if (!candidates.length) throw createError({ statusCode: 404, statusMessage: 'No entry for this word' });
-
-  // Collapse multiple distinct name glosses, not repeated copies of one useful definition.
-  const nameOnly = words.length === 0 && distinctNameAnswers(all) > 1;
-
-  // Expose a fingerprint only for actual reader answers; shared answers must not re-key browser caches.
-  return {
-    candidates,
-    nameOnly,
-    ...(answeredAsReader && answer.stackFingerprint ? { stackFingerprint: answer.stackFingerprint } : {}),
-    // Tells the browser not to keep this answer either (see `fetchWord`).
-    ...(answer.pending ? { pending: true } : {}),
-  };
-}
-
 const handler = defineEventHandler(async (event) => {
   const query = lookupQuery(event);
   if (!query) throw createError({ statusCode: 400, statusMessage: 'lemma is required' });
@@ -80,7 +56,7 @@ const handler = defineEventHandler(async (event) => {
       ...(forwardedCookie ? { readerCookie: forwardedCookie } : {}),
     });
 
-    const body = shape(answer, answeredAsReader);
+    const body = shapeWordAnswer(answer, answeredAsReader);
     // Custom stacks include private uploads; only default answers can be shared-cached. An answer still missing one
     // of the reader's dictionaries is cached nowhere.
     setResponseHeader(

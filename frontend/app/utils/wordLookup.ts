@@ -59,6 +59,10 @@ let generation = 0;
 
 function resetReaderCache(): void {
   generation++;
+  prediction?.controller.abort();
+  prediction = undefined;
+  predictedSentences.clear();
+  pausePredictionsUntil = 0;
   resolved.clear();
   inFlight.clear();
   if (account && readerStackFingerprint) void forgetWordSnapshots(account);
@@ -70,7 +74,7 @@ export function setDictionaryAccount(id: string | null): void {
   account = id ?? '';
 }
 
-/** One local transaction per sentence. Never send surrounding words to the network. */
+/** Restore recent answers locally before considering a network prediction. */
 export function warmSentence(refs: WordRef[], locale: string): void {
   const stack = readerStack();
   if (stack && !account) return;
@@ -90,7 +94,13 @@ const remember = (key: string, answer: WordLookup) => lruRemember(resolved, key,
  *  flashing a loading state for a word the page has seen. `undefined` means it
  *  has not been asked. */
 export function peekWord(ref: WordRef, locale: string): WordLookup | undefined {
-  return recall(cacheKey(ref, locale, readerStack()));
+  const key = cacheKey(ref, locale, readerStack());
+  const answer = recall(key);
+  // Only persist predictions that the reader actually uses.
+  if (answer && speculative.delete(answer) && (!readerStack() || account)) {
+    void saveWordSnapshot(readerStack() ? account : '', key, answer);
+  }
+  return answer;
 }
 
 /**
@@ -168,6 +178,82 @@ export function fetchWord(ref: WordRef, locale: string): Promise<WordLookup> {
 
   inFlight.set(key, request);
   return request;
+}
+
+// Predictions never own an inFlight entry. A click can always ask immediately,
+// even if another word in the same batch turns out to be expensive.
+let prediction: { controller: AbortController; keys: Set<string> } | undefined;
+const speculative = new WeakSet<WordLookup>();
+let pausePredictionsUntil = 0;
+const predictedSentences = new Map<string, number>();
+const FUNCTION_POS = new Set(['prt', 'aux', 'det', 'conj', 'pref', 'suf']);
+
+export function predictingWord(ref: WordRef, locale: string): boolean {
+  return prediction?.keys.has(cacheKey(ref, locale, readerStack())) ?? false;
+}
+
+export async function prefetchSentence(refs: WordRef[], locale: string, signal: AbortSignal, limit = 8): Promise<void> {
+  if (prediction || signal.aborted || !refs.length || Date.now() < pausePredictionsUntil) return;
+  const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } })
+    .connection;
+  if (
+    document.hidden ||
+    navigator.onLine === false ||
+    connection?.saveData ||
+    connection?.effectiveType?.includes('2g')
+  )
+    return;
+
+  const stack = readerStack();
+  const distinct = new Map<string, WordRef>();
+  for (const ref of refs) {
+    if (
+      FUNCTION_POS.has(ref.pos) ||
+      ref.lemma.length > 100 ||
+      ref.surface.length > 100 ||
+      ref.reading.length > 200 ||
+      ref.pos.length > 16
+    )
+      continue;
+    distinct.set(cacheKey(ref, locale, stack), ref);
+  }
+  const sentence = JSON.stringify([...distinct.keys()].slice(0, 24));
+  if ((predictedSentences.get(sentence) ?? 0) > Date.now()) return;
+  const missing = [...distinct]
+    .filter(([key]) => !resolved.has(key) && !inFlight.has(key))
+    .slice(0, Math.min(8, limit));
+  if (!missing.length) return;
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  signal.addEventListener('abort', abort, { once: true });
+  prediction = { controller, keys: new Set(missing.map(([key]) => key)) };
+  const active = generation;
+  lruRemember(predictedSentences, sentence, Date.now() + 30_000, 64);
+  try {
+    const { answers } = await $fetch<{
+      answers: ((WordLookup & { stackFingerprint?: string; pending?: boolean }) | null)[];
+    }>('/api/dictionary/words/prefetch', {
+      method: 'POST',
+      body: { locale, words: missing.map(([, ref]) => ref) },
+      signal: controller.signal,
+      timeout: 2500,
+      retry: 0,
+    });
+    if (controller.signal.aborted || generation !== active) return;
+    for (const [i, [key]] of missing.entries()) {
+      const answer = answers[i];
+      if (!answer?.candidates?.length || answer.pending || (answer.stackFingerprint ?? '') !== stack) continue;
+      if (inFlight.has(key) || resolved.has(key)) continue;
+      const lookup = remember(key, { candidates: answer.candidates, nameOnly: answer.nameOnly === true });
+      speculative.add(lookup);
+    }
+  } catch (error) {
+    // Leave rate-limit headroom for deliberate clicks.
+    if (active === generation && apiErrorStatus(error) === 429) pausePredictionsUntil = Date.now() + 60_000;
+  } finally {
+    signal.removeEventListener('abort', abort);
+    if (prediction?.controller === controller) prediction = undefined;
+  }
 }
 
 // Expose cache identity and capacity for boundary tests without duplicating the configured limit.

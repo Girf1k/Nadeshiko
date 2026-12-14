@@ -265,3 +265,76 @@ describe('persistent word snapshots', () => {
     expect(save).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('sentence predictions', () => {
+  const predict = (words: WordRef[], signal = new AbortController().signal) =>
+    mod.prefetchSentence(words, 'en', signal);
+  beforeEach(() => {
+    vi.stubGlobal('navigator', { onLine: true });
+    vi.stubGlobal('document', { hidden: false });
+  });
+  it('coalesces repeats, skips particles and cached words, limits work and keeps preferences separate', async () => {
+    await mod.fetchWord(ref('猫'), 'en');
+    const refs = [
+      ref('猫'),
+      { ...ref('と'), pos: 'prt' },
+      ref('犬'),
+      ref('犬'),
+      ...Array.from('花山空水金土火鳥', ref),
+    ];
+    fetchMock.mockResolvedValueOnce({
+      answers: [answer('en'), null, { ...answer('en'), pending: true }, { ...answer('en'), stackFingerprint: 'wrong' }],
+    });
+    await predict(refs);
+    expect(fetchMock.mock.calls[1]?.[1].body.words.map((w: WordRef) => w.lemma)).toEqual(
+      Array.from('犬花山空水金土火'),
+    );
+    expect(mod.peekWord(ref('犬'), 'en')).toEqual(answer('en'));
+    expect(mod.peekWord(ref('犬'), 'es')).toBeUndefined();
+    for (const lemma of '花山空') expect(mod.peekWord(ref(lemma), 'en')).toBeUndefined();
+    await predict(refs);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+  it('gives clicks priority and never lets a late prediction overwrite a direct response', async () => {
+    const gate = Promise.withResolvers<unknown>();
+    fetchMock.mockReturnValueOnce(gate.promise);
+    const batch = predict([ref('猫')]);
+    expect(mod.predictingWord(ref('猫'), 'en')).toBe(true);
+    await predict([ref('犬')]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await mod.fetchWord(ref('猫'), 'en');
+    gate.resolve({ answers: [answer('old')] });
+    await batch;
+    expect(mod.peekWord(ref('猫'), 'en')).toEqual(answer('en'));
+    expect(mod.predictingWord(ref('猫'), 'en')).toBe(false);
+  });
+  it('discards responses on unmount or a stack change', async () => {
+    for (const lemma of ['猫', '犬']) {
+      const controller = new AbortController();
+      fetchMock.mockResolvedValueOnce({ answers: [answer('stale')] });
+      const pending = predict([ref(lemma)], controller.signal);
+      if (lemma === '猫') controller.abort();
+      else mod.setReaderStack('new');
+      await pending;
+      expect(mod.peekWord(ref(lemma), 'en')).toBeUndefined();
+    }
+  });
+  it('pauses new predictions after a rate limit without blocking clicks', async () => {
+    fetchMock.mockRejectedValueOnce(httpError(429));
+    await predict([ref('猫')]);
+    await predict([ref('犬')]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(await mod.fetchWord(ref('犬'), 'en')).toEqual(answer('en'));
+  });
+  it('respects constrained connections and recovers after a rejected request', async () => {
+    for (const connection of [{ saveData: true }, { effectiveType: '2g' }]) {
+      vi.stubGlobal('navigator', { connection });
+      await predict([ref('猫')]);
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
+    vi.stubGlobal('navigator', {});
+    fetchMock.mockRejectedValueOnce(new Error('offline'));
+    await predict([ref('猫')]);
+    expect(await mod.fetchWord(ref('猫'), 'en')).toEqual(answer('en'));
+  });
+});

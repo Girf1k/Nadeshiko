@@ -7,11 +7,14 @@ import { mdiPlusBox } from '@mdi/js';
 /** Disambiguate chips by printed labels, not shared headwords: kanji can distinguish the same kana headword. */
 const peekWord = vi.fn();
 const fetchWord = vi.fn();
+const prefetchSentence = vi.fn();
 vi.mock('~/utils/wordLookup', () => ({
   peekWord: (...a: unknown[]) => peekWord(...a),
   fetchWord: (...a: unknown[]) => fetchWord(...a),
   // No custom dictionaries: the kanji view asks nothing for the reader's own part.
   warmSentence: vi.fn(),
+  predictingWord: () => false,
+  prefetchSentence: (...args: unknown[]) => prefetchSentence(...args),
   readerStack: () => '',
 }));
 const peekKanji = vi.fn();
@@ -728,5 +731,41 @@ describe('speculative word lookups', () => {
     expect(cardEl()?.querySelectorAll('.token-tooltip__source-row')).toHaveLength(10);
     expect(cardEl()?.textContent).toContain('meaning 9');
     expect(fetchWord).not.toHaveBeenCalled();
+  });
+});
+
+describe('remote sentence prediction', () => {
+  const segment = { segment: { textJa: { content: '猫と犬' } } };
+  test('a passing cursor does nothing, a resting one warms content words, playback and clicks also trigger it', async () => {
+    vi.useFakeTimers();
+    try {
+      const wrapper = render([token('猫'), token('と', { kind: 'function' }), token('犬')], segment);
+      const root = wrapper.get('.token-text');
+      await root.trigger('pointerenter', { pointerType: 'mouse' });
+      await vi.advanceTimersByTimeAsync(100);
+      await root.trigger('pointerleave');
+      await vi.advanceTimersByTimeAsync(100);
+      expect(prefetchSentence).not.toHaveBeenCalled();
+      await root.trigger('pointerenter', { pointerType: 'mouse' });
+      await vi.advanceTimersByTimeAsync(155);
+      expect(prefetchSentence.mock.calls[0]![0].map((word: { lemma: string }) => word.lemma)).toEqual(['猫', '犬']);
+      await wrapper.setProps({ playing: true });
+      await clickableTokens(wrapper)[0]!.trigger('click');
+      expect(prefetchSentence).toHaveBeenCalledTimes(3);
+      const signal = prefetchSentence.mock.calls[0]![2];
+      wrapper.unmount();
+      mounted.pop();
+      expect(signal.aborted).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  test('never sends surrounding text for local or opted-out content', async () => {
+    for (const result of [undefined, segment]) {
+      const wrapper = render([token('猫'), token('犬')], result);
+      await wrapper.setProps({ disablePrefetch: Boolean(result), playing: true });
+      await clickableTokens(wrapper)[0]!.trigger('click');
+    }
+    expect(prefetchSentence).not.toHaveBeenCalled();
   });
 });

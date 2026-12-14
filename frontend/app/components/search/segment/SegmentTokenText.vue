@@ -15,7 +15,14 @@ import type { DictionaryId } from '~/composables/useDictionaryLinks';
 import { distinctSurface, kanaForm, minedWord } from '~/utils/ankiWord';
 import { createSegmentTaps } from '~/utils/segmentTaps';
 import { preparedWordSenses } from '~/composables/useWordCardContent';
-import { fetchWord, peekWord, warmSentence, type WordLookup } from '~/utils/wordLookup';
+import {
+  fetchWord,
+  peekWord,
+  predictingWord,
+  prefetchSentence,
+  warmSentence,
+  type WordLookup,
+} from '~/utils/wordLookup';
 import { buildKanjiPath } from '~/utils/routes';
 import { isMobileBrowser } from '~/utils/ankiAddress';
 import { useKanjiView } from '~/composables/useKanjiView';
@@ -47,6 +54,7 @@ type Props = {
   tokens: SlimToken[];
   /** Local notes should only trigger dictionary requests on explicit activation. */
   disablePrefetch?: boolean;
+  playing?: boolean;
   highlight?: string;
   /**
    * The segment these tokens came from, which the card mines into Anki.
@@ -406,6 +414,49 @@ function warmLocalWords() {
   warmSentence(words.map((token) => token.lookupRef), glossLanguages.value.labels);
 }
 
+// Only search segments opt into remote prediction. A local note must never
+// send its surrounding words, including on focus, playback or a deliberate click.
+let sentenceTimer: ReturnType<typeof setTimeout> | undefined;
+let batchController: AbortController | undefined;
+
+function cancelSentenceTimer() {
+  clearTimeout(sentenceTimer);
+  sentenceTimer = undefined;
+}
+
+function cancelSentence() {
+  cancelSentenceTimer();
+  batchController?.abort();
+  batchController = undefined;
+}
+
+function predictSentence(limit = 8) {
+  cancelSentenceTimer();
+  if (!props.result || props.disablePrefetch) return;
+  batchController ??= new AbortController();
+  const refs = enrichedTokens.value
+    .filter((token) => isAskable(token) && token.kind !== 'function')
+    .map((token) => token.lookupRef);
+  void prefetchSentence(refs, glossLanguages.value.labels, batchController.signal, limit);
+}
+
+function onSentenceEnter(event: PointerEvent) {
+  warmLocalWords();
+  if (!props.result || props.disablePrefetch || event.pointerType !== 'mouse') return;
+  cancelSentenceTimer();
+  // A resting pointer is weaker evidence than playback or an explicit selection.
+  sentenceTimer = setTimeout(() => predictSentence(3), 150);
+}
+
+watch([() => props.tokens, () => props.disablePrefetch], cancelSentence);
+watch(
+  () => props.playing,
+  (playing) => {
+    if (playing) predictSentence();
+  },
+  { immediate: import.meta.client },
+);
+
 function onTokenPress(token: EnrichedToken, event: PointerEvent) {
   if (!event.isPrimary || event.button !== 0) return;
   onTokenHoverEnd();
@@ -419,7 +470,7 @@ function scheduleWarmup(token: EnrichedToken, delay = PREFETCH_DELAY) {
   if (props.disablePrefetch) return;
   prefetchTimer = setTimeout(() => {
     prefetchTimer = null;
-    void warmWord(token);
+    if (!predictingWord(token.lookupRef, glossLanguages.value.labels)) void warmWord(token);
   }, delay);
 }
 
@@ -459,6 +510,7 @@ const onTokenEnter = (token: EnrichedToken, event: MouseEvent | KeyboardEvent) =
   // is in it.
   placeTooltip();
   void loadWord(token);
+  if (isAskable(token)) predictSentence();
   // Probe Anki in parallel while the network lookup is pending.
   // A synchronous hit already probed the resolved forms in onApplied.
   if (wordState.value === 'loading') probeForms();
@@ -610,6 +662,7 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+  cancelSentence();
   onTokenHoverEnd();
   if (hoveredToken.value) closeTooltip();
   // Unconditional: `removeEventListener` for a listener that was never added is
@@ -989,7 +1042,7 @@ function reportDictionaryClick(dictionary: DictionaryId, surface: DictionaryLink
 </script>
 
 <template>
-  <span ref="rootRef" lang="ja" class="token-text" @pointerenter="warmLocalWords" @focusin="warmLocalWords">
+  <span ref="rootRef" lang="ja" class="token-text" @pointerenter="onSentenceEnter" @pointerleave="cancelSentenceTimer" @focusin="warmLocalWords">
     <template v-for="(token, tokenIdx) in enrichedTokens" :key="token.b">
       <!-- A button, not a span with a click handler: the whole dictionary used
            to be pointer-only. `aria-label` is the plain surface because the

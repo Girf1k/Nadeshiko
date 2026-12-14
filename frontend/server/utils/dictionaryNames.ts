@@ -1,3 +1,6 @@
+import { createError } from 'h3';
+import type { DictionaryAnswer } from './dictionary/types';
+
 // Slug-only detection is a fallback for candidates without the `name` flag: JMdict can contain JMnedict rows.
 // Prefer the flag.
 const NAME_DICTIONARY = 'jmnedict';
@@ -57,4 +60,28 @@ export function distinctNameAnswers(candidates: readonly GlossCandidate[]): numb
   }
 
   return signatures.size;
+}
+
+/** Ranked candidates as the card wants them; a 404 when the dictionary has no entry. */
+export function shapeWordAnswer(answer: DictionaryAnswer, answeredAsReader: boolean) {
+  // Prefer ordinary words when present; preserve name candidates when they are the only answer.
+  const all = answer.candidates;
+  const words = withoutNameEntries(all);
+  const candidates = words.length > 0 ? words : all;
+  // A pending answer may only lack the entry because the dictionary that has it is not ready: an empty 200 the
+  // browser does not keep, rather than a 404 it remembers as "no entry".
+  if (!candidates.length && answer.pending) return { candidates: [], nameOnly: false, pending: true };
+  if (!candidates.length) throw createError({ statusCode: 404, statusMessage: 'No entry for this word' });
+
+  // Collapse multiple distinct name glosses, not repeated copies of one useful definition.
+  const nameOnly = words.length === 0 && distinctNameAnswers(all) > 1;
+
+  // Expose a fingerprint only for actual reader answers; shared answers must not re-key browser caches.
+  return {
+    candidates,
+    nameOnly,
+    ...(answeredAsReader && answer.stackFingerprint ? { stackFingerprint: answer.stackFingerprint } : {}),
+    // Tells the browser not to keep this answer either (see `fetchWord`).
+    ...(answer.pending ? { pending: true } : {}),
+  };
 }

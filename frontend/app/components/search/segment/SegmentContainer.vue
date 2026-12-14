@@ -508,6 +508,7 @@ watch(playingVideoId, (id) => {
                   <SearchSegmentTokenText
                     v-if="result.segment.textJa.tokens"
                     :tokens="result.segment.textJa.tokens"
+                    :playing="(isPlaying && currentResult?.segment.publicId === result.segment.publicId) || playingVideoId === result.segment.publicId"
                     :highlight="result.segment.textJa.highlight"
                     :result="result"
                     class="leading-snug"
