@@ -15,9 +15,9 @@ rule:
       - verb
       - adj
       not:
-        label:
-        - past
-        - te-form
+        anyOf:
+        - label: [past, te-form]
+        - lemma: [基づく, よる, 関する, 準ずる]
     - d:
       - もの
       - もん
@@ -34,9 +34,9 @@ rule:
       - verb
       - adj
       not:
-        label:
-        - past
-        - te-form
+        anyOf:
+        - label: [past, te-form]
+        - lemma: [基づく, よる, 関する, 準ずる]
     - s:
       - ものだ
       - もんだ

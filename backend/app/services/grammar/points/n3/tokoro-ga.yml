@@ -12,14 +12,10 @@ rule:
       pt:
       - conj
       - exp
+    notBefore: { pt: [verb, adj, noun, prt, det, pron, aux, adv] }
   - seq:
     - s: ところ
       pt: noun
     - s: が
       pt: prt
-    notBefore:
-      pt:
-      - verb
-      - adj
-      - noun
-      - prt
+    notBefore: { pt: [verb, adj, noun, prt, det, pron, aux, adv] }

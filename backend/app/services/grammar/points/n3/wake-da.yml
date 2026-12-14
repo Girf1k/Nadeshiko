@@ -8,17 +8,14 @@ lesson: false
 rule:
   patterns:
   - seq:
-    - d:
-      - わけ
-      - 訳
-    - d:
-      - だ
-      - です
-      - だった
-      - でした
-      pt:
-      - aux
-      - exp
+    - d: [わけ, 訳]
+    - { d: [だ, です, だった, でした], pt: [aux, exp], not: { sRe: "^(じゃ|では|でも|で$)" } }
   - seq:
-    - d: というわけ
-      pt: exp
+    - d: [わけ, 訳]
+    - { s: で, d: だ, pt: aux }
+    notBefore: { s: [いう, 言う] }
+    notAfter: { s: [は, も, ない, なく, なかった, ありません] }
+  # Explanatory わけで is valid, but というわけで is a discourse connector.
+  - seq:
+    - { d: というわけ, pt: exp }
+    notAfter: { sRe: "^(じゃ|では|でも|には|で$)" }

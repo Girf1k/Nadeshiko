@@ -8,13 +8,47 @@ lesson: false
 rule:
   patterns:
   - seq:
-    - pt:
-      - verb
-      - noun
-    - d:
-      - こと
-      - 事
-    - d:
-      - だ
-      - です
-      pt: aux
+    - anyOf:
+      - pt: verb
+      - { pt: noun, kind: inflected, sRe: "(する|させる|してもらう|しておく|しとく|してみる|して見る|しない)$" }
+      - { pt: exp, sRe: ".+にする$" }
+      not: &excluded
+        anyOf:
+        - label: [past, progressive, continuative, te-form, desiderative, conditional, provisional, volitional]
+        - lemma: [分かる, わかる, できる, 出来る]
+        - s: [言う, いう, いけない, 決める, できない, 出来ない, 言える, 関わる, つながる, いる, ある, 済む, 許されない]
+        - sRe: "(たら|やすい|にくい)$"
+    - &nominal { d: [こと, 事] }
+    - &copula { s: [だ, です], pt: aux }
+    # Nのやることだ describes someone's conduct. 〜とは introduces a definition.
+    notBefore: { s: の, pt: prt }
+    notInClause: { s: [とは, すなわち] }
+    notAfter: &continuation { s: [し, から, だろう, の, もん, もの, ので, が, けど, けれど] }
+    # A definition (夢は…ことだ), unlike advice about an object (夢を持つことだ).
+    notEarlierPair: &definition
+    - s: [夢, 願い, 目的, 目標, 使命, 契約, 任務, 損, 幸せ, 仕事, 役目, 職務, 課題, 望み, 条件, 合格条件, 利益, 狙い, 計画, 趣味, 特技, 役割, 責務, 理由, 定義]
+    - { s: は, pt: prt }
+  # The decision belongs to someone (誰かが決めることだ) vs. a direct injunction.
+  - seq:
+    - { s: 決める, pt: verb }
+    - *nominal
+    - *copula
+    before: { s: [か, を, で] }
+    notAfter: *continuation
+    notEarlierPair: *definition
+  # A quoted negative warning (〜とは思わないことだ) isn't a definition.
+  - seq:
+    - &warning { pt: [exp, verb], label: negative, sRe: "(ない|ぬ)$", not: *excluded }
+    - *nominal
+    - *copula
+    notAfter: *continuation
+    notEarlierPair: *definition
+    notBefore: { s: の }
+  - seq:
+    - anyOf:
+      - *warning
+      - { pt: verb, s: [決める, いる] }
+    - *nominal
+    - *copula
+    notBefore: { s: [が, の] }
+    after: { s: [な, よ, ね, ぞ] }

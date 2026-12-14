@@ -13,6 +13,7 @@ rule:
       - ようになります
       - ようになった
       pt: exp
+    notBefore: { s: の, pt: prt }
   - seq:
     - d:
       - よう
@@ -24,3 +25,4 @@ rule:
       - なる
       - 成る
       pt: verb
+    notBefore: { s: の, pt: prt }

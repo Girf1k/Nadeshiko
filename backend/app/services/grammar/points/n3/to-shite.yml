@@ -24,3 +24,4 @@ rule:
       - exp
       not:
         kind: inflected
+    notBefore: { s: ちゃん }

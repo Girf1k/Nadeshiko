@@ -8,28 +8,94 @@ lesson: false
 rule:
   patterns:
   - seq:
-    - label: te-form
-    - s: も
-      pt: prt
-    notAfter:
-      lemma:
-      - いい
-      - 良い
-      - よい
-      - かまう
-      - 構う
+    - anyOf:
+      - label: te-form
+      - { pt: verb, sRe: "[てで]$" }
+      not: { s: [多くて, 少なくて, 遅くて, 早くて] }
+    - { s: [も, もー], pt: prt }
+    notBefore: { s: とは }
+    notAfter: &permission
+      anyOf:
+      - s: [ら, ええ, 構わん, かまわん, かまいません, 構いません, 構わない, かまわない, 良さそう, よさそう, いない, みなかった, くれない]
+      - lemma: [いい, いいぞ, いいこと, 良い, よい, よろしい, 宜しい, かまう, 構う, ない, 無い, くれる]
+    notAfterPair:
+    - s: 問題
+    - s: [ない, なし, ありません]
+  # Keep ordinary adjective concessions but exclude bounds such as 多くても二人.
   - seq:
-    - d:
-      - でも
-      - であっても
-      - としても
-      - にしても
-      pt:
-      - exp
-      - prt
-      - conj
+    - { label: te-form, s: [多くて, 少なくて, 遅くて, 早くて] }
+    - { s: も, pt: prt }
+    notAfter:
+      anyOf:
+      - *permission
+      - sRe: "^[0-9０-９一二三四五六七八九十]"
+  - seq:
+    - { d: でも, pt: [exp, prt] }
     before:
-      pt:
-      - noun
-      - adj
-      - verb
+      anyOf:
+      - pt: [noun, adj]
+        not:
+          anyOf:
+          # Locative で + も, scalar minima, and common examples offered with でも.
+          - s: [今, いま, なか, 中, 前, 場, ほう, 以外, 最低, 最大, 最悪, いくら, やっ, わけ, 訳, 一つ, ひとつ, 1つ]
+          - s: [学校, 教室, 高校, 大学, クラス, 家庭, 日本, 異世界, お茶, お酒, 飯, 食事, 散歩, 風邪]
+          - sRe: "^(何(人|回|枚|個|度|日|年|本|台)|[0-9０-９一二三四五六七八九十]+(回|秒))$"
+          - label: [past, polite]
+      - { pt: verb, sRe: "(い|ん|て|で|方|そう)$", not: { label: polite } }
+    notAfter:
+      anyOf:
+      - *permission
+      - s: [どう, さ, し, 一緒に]
+      - d: [何でもない, なんでもない]
+      - lemma: [ある, する]
+      - label: [volitional, imperative]
+    # Nでも + Vか often proposes an example (飯でも食うか).
+    notAfterPair:
+    - pt: verb
+    - s: [か, かな, の, よかった, いい]
+  - seq:
+    - { d: [であっても, にしても], pt: [exp, prt, conj] }
+    before: { pt: [noun, adj, verb] }
+    notAfter: *permission
+  # だとしても is concessive. 教師としても means "also as a teacher".
+  - seq:
+    - { s: として, pt: exp }
+    - { s: も, pt: prt }
+    before: &predicate
+      anyOf:
+      - { pt: [verb, adj], not: { label: volitional } }
+      - { pt: noun, kind: inflected, not: { label: volitional } }
+      - { pt: exp, sRe: "(ない|なかった|だった|である|ている|ていた)$" }
+      - s: [だ, だった, である, であった]
+  - seq:
+    - { s: としても, pt: exp }
+    before: *predicate
+  - seq:
+    - { s: [なくても, 何があっても, どんなことがあっても], pt: exp }
+    notAfter: *permission
+  - seq:
+    - { s: でも, pt: exp }
+    before: { pt: verb, label: continuative }
+    after: { lemma: する, label: [provisional, conditional] }
+  # Some concessions are stored as a single expression or conjunction.
+  - seq:
+    - s: [こう見えても, いつまでたっても, いつまで経っても, どうあっても, どう転んでも, 急に言われても, 誰が見ても]
+  - seq:
+    - s: [といっても, と言っても]
+    notBefore: { s: [何, なん] }
+    notAfter:
+      anyOf:
+      - *permission
+      - s: [過言, 差し支え, 遜色]
+  - seq:
+    - s: 死んでも
+    before: { s: [が, は, も] }
+    notAfter: *permission
+  - seq:
+    - s: にしても
+    before: { sRe: "(ない|なかった)$" }
+    notAfter: *permission
+  - seq:
+    - { s: でも, pt: exp }
+    before: { label: te-form }
+    notAfter: *permission

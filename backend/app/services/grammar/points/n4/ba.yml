@@ -8,23 +8,73 @@ lesson: false
 rule:
   patterns:
   - seq:
-    - label: provisional (〜ば)
-    notAfter:
-      s:
-      - いい
-      - 良い
-      - よい
-      - よかった
-      - 良かった
-      - ならない
-      - いけない
-      - だめ
-      - ダメ
+    - label: &conditional [provisional (〜ば), conditional contraction (〜ゃ)]
+      not:
+        anyOf:
+        - lemma: [言う, いう]
+        - { s: [そういえば, そう言えば], pt: adv }
+        - { s: [やば, とりゃ], pt: aux }
+        - s: うりゃ
+        - s: [思えば, 気付けば, 気づけば, してみれば, して見れば, くれば, 来れば]
+        - { pt: [verb, noun, exp], sRe: "なきゃ$" }
+    notAfter: &otherEnding
+      anyOf:
+      - s: [いい, 良い, よい, よかった, 良かった, だめ, ダメ, 駄目]
+      - sRe: "^((なら|いけ)(ない|なかっ|ね[えー]|ん)|(なり|いけ)ません|なん(ない|ね[えー]))"
+      - sRe: "^(いいだろ|いいって|いいわけ|いいさ$|よかったー|よくない)"
+      - sRe: "^[?？]+$"
+  # Bare 行かなきゃ usually expresses obligation. Keep full なければ at subtitle breaks.
   - seq:
-    - label: conditional contraction (〜ゃ)
-    notAfter:
-      s:
-      - いけない
-      - ならない
-      - だめ
-      - ダメ
+    - { label: *conditional, sRe: "なきゃ$", pt: [verb, noun, exp] }
+    after:
+      not:
+        anyOf:
+        - kind: symbol
+        - s: [だ, です, って, だし, だから, ですから, みたい, ダメな]
+    notAfter: *otherEnding
+  - seq:
+    - { label: *conditional, lemma: [言う, いう], not: { sRe: "なきゃ$" } }
+    notBefore: { s: [と, って], pt: prt }
+    notAfter: *otherEnding
+  - seq:
+    - { s: [と, って], pt: prt }
+    - { label: provisional (〜ば), lemma: [言う, いう] }
+    before:
+      anyOf:
+      - pt: verb
+      - { pt: noun, kind: inflected }
+      - { pt: adj, sRe: "い$" }
+      - s: [だ, です]
+      - { pt: intj, sRe: "(れ|ろ)$" }
+    notAfter: *otherEnding
+  # Keep lexical verbs with arguments, unlike sentence-initial 思えば or にしてみれば.
+  - seq:
+    - { s: [思えば, 気付けば, 気づけば], label: *conditional }
+    before: { s: [と, を, に, そう] }
+    notAfter: *otherEnding
+  - seq:
+    - { s: [してみれば, して見れば], label: *conditional }
+    notBefore: { s: に }
+    notAfter: *otherEnding
+  - seq:
+    - { s: [くれば, 来れば], label: *conditional }
+    notBefore: { s: と }
+    notAfter: *otherEnding
+  # Interrogatives such as どこを探せば？ are real conditionals, unlike suggestions.
+  - seq:
+    - { pt: prt, s: [を, に, で, が, と, へ], optional: true }
+    - { label: *conditional }
+    before: { s: [どう, どこ, 何, なに, いつ, 誰, だれ, どれ, どっち] }
+    after: { sRe: "^[?？]+$" }
+  # Some compound verbs have no inflection metadata.
+  - seq:
+    - pt: verb
+      sRe: "[えけげせぜてでねへべめれ]ば$"
+      not:
+        anyOf:
+        - label: *conditional
+        - sRe: "(ねば|ってば|なければ|して見れば|してみれば|言えば|いえば)$"
+    notAfter: *otherEnding
+  - seq:
+    - { s: [とすれば, いざとなれば, 下手をすれば], pt: exp }
+    notAfter: *otherEnding

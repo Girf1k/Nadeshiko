@@ -8,10 +8,23 @@ lesson: false
 rule:
   patterns:
   - seq:
-    - d: もん
-      pt:
-      - prt
-      - noun
+    - { d: [もん, もの], pt: prt }
+  # Sentence-final もん can be tagged as a noun. Require a predicate and a final particle or boundary.
   - seq:
-    - d: もの
-      pt: prt
+    - { s: もん, pt: noun }
+    before:
+      anyOf:
+      - pt: [verb, adj]
+      - { pt: noun, kind: inflected, sRe: "(する|してた|していた|ない)$" }
+      - { pt: exp, sRe: "(る|ない|んだ)$" }
+      - s: [だ, です, だった, でした]
+    notAfter:
+      not:
+        anyOf:
+        - kind: symbol
+        - s: [ね, な, なあ, なぁ]
+        - pt: intj
+  - seq:
+    - { s: もん, pt: noun }
+    before: { s: [んだ, だ, です] }
+    after: { s: よ }

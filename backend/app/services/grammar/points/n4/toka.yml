@@ -12,3 +12,4 @@ rule:
       pt:
       - prt
       - exp
+    notBefore: { s: [なん, 何] }

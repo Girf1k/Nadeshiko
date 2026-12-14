@@ -12,9 +12,4 @@ rule:
       pt:
       - conj
       - exp
-    notBefore:
-      pt:
-      - verb
-      - adj
-      - noun
-      - prt
+    notBefore: { pt: [verb, adj, noun, prt, det, pron, aux, adv] }

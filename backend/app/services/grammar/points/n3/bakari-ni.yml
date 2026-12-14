@@ -10,18 +10,16 @@ rule:
   - seq:
     - d: ばかりに
       pt: exp
-    notBefore:
+    before:
       anyOf:
-      - s: と
-        pt: prt
-      - label: negative (〜ん)
+      - { pt: [verb, adj], not: { label: negative (〜ん) } }
+      - s: [な, である]
   - seq:
     - d: ばかり
       pt: prt
     - s: に
       pt: prt
-    notBefore:
+    before:
       anyOf:
-      - s: と
-        pt: prt
-      - label: negative (〜ん)
+      - { pt: [verb, adj], not: { label: negative (〜ん) } }
+      - s: [な, である]

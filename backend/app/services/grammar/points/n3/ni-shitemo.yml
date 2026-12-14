@@ -8,7 +8,10 @@ lesson: false
 rule:
   patterns:
   - seq:
-    - d:
-      - にしても
-      - としても
-      pt: exp
+    - { d: にしても, pt: exp }
+  - seq:
+    - { d: としても, pt: exp }
+    before:
+      anyOf:
+      - { pt: [verb, adj], not: { anyOf: [{ label: volitional }, { sRe: "よう$" }] } }
+      - { s: [だ, だった, である, であった], pt: aux }

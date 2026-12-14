@@ -52,6 +52,10 @@ export interface Pattern {
   notAfter?: TokenTest;
   /** No other token in the same clause (bounded by sentence ends) outside the match may pass. */
   notInClause?: TokenTest;
+  /** Reject an adjacent token pair earlier in this sentence, outside the match. */
+  notEarlierPair?: [TokenTest, TokenTest];
+  /** Reject an adjacent pair starting immediately after the match. */
+  notAfterPair?: [TokenTest, TokenTest];
 }
 
 export interface GrammarRule {
@@ -156,6 +160,8 @@ interface CompiledPattern {
   readonly after?: CompiledTest;
   readonly notAfter?: CompiledTest;
   readonly notInClause?: CompiledTest;
+  readonly notEarlierPair?: CompiledPair;
+  readonly notAfterPair?: CompiledPair;
 }
 
 interface CompiledRule {
@@ -221,6 +227,14 @@ function compileTest(test: TokenTest): CompiledTest {
   };
 }
 
+type CompiledPair = readonly [CompiledTest, CompiledTest];
+
+function compilePair(pair?: [TokenTest, TokenTest]): CompiledPair | undefined {
+  if (!pair) return undefined;
+  if (!Array.isArray(pair) || pair.length !== 2) throw new Error('Expected two adjacent token tests');
+  return [compileTest(pair[0]), compileTest(pair[1])];
+}
+
 function compilePattern(pattern: Pattern): CompiledPattern {
   const seq: CompiledStep[] = pattern.seq.map((step) =>
     isGap(step)
@@ -241,6 +255,8 @@ function compilePattern(pattern: Pattern): CompiledPattern {
     notBefore: pattern.notBefore ? compileTest(pattern.notBefore) : undefined,
     after: pattern.after ? compileTest(pattern.after) : undefined,
     notAfter: pattern.notAfter ? compileTest(pattern.notAfter) : undefined,
+    notEarlierPair: compilePair(pattern.notEarlierPair),
+    notAfterPair: compilePair(pattern.notAfterPair),
     notInClause: pattern.notInClause ? compileTest(pattern.notInClause) : undefined,
   };
 }
@@ -401,6 +417,28 @@ function mergedStepCounts(token: SlimToken, seq: readonly CompiledStep[], stepId
   return matchedCounts;
 }
 
+function matchesPair(tokens: readonly SlimToken[], at: number, pair: CompiledPair): boolean {
+  const first = tokens[at];
+  const second = tokens[at + 1];
+  return (
+    !!first &&
+    !!second &&
+    first.kind !== 'symbol' &&
+    second.kind !== 'symbol' &&
+    testCompiledToken(first, pair[0]) &&
+    testCompiledToken(second, pair[1])
+  );
+}
+
+function hasEarlierPair(tokens: readonly SlimToken[], start: number, pair: CompiledPair): boolean {
+  for (let j = start - 1; j >= 0; j--) {
+    // ruleTokens removes every symbol except sentence boundaries.
+    if (tokens[j]?.kind === 'symbol') break;
+    if (j + 1 < start && matchesPair(tokens, j, pair)) return true;
+  }
+  return false;
+}
+
 function hasOtherInClause(
   tokens: readonly SlimToken[],
   matchStart: number,
@@ -490,6 +528,8 @@ function matchCompiledRule(tokens: readonly SlimToken[], rule: CompiledRule, out
       if (pattern.notBefore && prev && testCompiledToken(prev, pattern.notBefore)) continue;
       if (pattern.after && !(next && testCompiledToken(next, pattern.after))) continue;
       if (pattern.notAfter && next && testCompiledToken(next, pattern.notAfter)) continue;
+      if (pattern.notEarlierPair && hasEarlierPair(tokens, i, pattern.notEarlierPair)) continue;
+      if (pattern.notAfterPair && matchesPair(tokens, end, pattern.notAfterPair)) continue;
       if (pattern.notInClause && hasOtherInClause(tokens, i, end, pattern.notInClause)) continue;
       out.push({ slug: rule.slug, b: first.b, e: last.e });
       coveredUntil = last.e;

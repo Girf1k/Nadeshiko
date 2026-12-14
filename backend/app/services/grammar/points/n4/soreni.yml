@@ -12,6 +12,7 @@ rule:
       pt:
       - conj
       - exp
+    notAfter: { lemma: [関する, 比べる, くらべる, 応じる, 越す, こす] }
   - seq:
     - s: それ
       pt: pron
@@ -23,3 +24,4 @@ rule:
       - prt
       - verb
       - adj
+    notAfter: { lemma: [関する, 比べる, くらべる, 応じる, 越す, こす] }

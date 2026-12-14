@@ -12,3 +12,4 @@ rule:
   - seq:
     - d: ぬ
       pt: aux
+    before: { pt: [verb, aux], not: { label: continuative } }

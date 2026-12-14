@@ -13,8 +13,6 @@ rule:
       - verb
       - noun
     notAfter:
-      lemma:
-      - くださる
-      - 下さる
-      - ほしい
-      - 欲しい
+      anyOf:
+      - s: は
+      - lemma: [くださる, 下さる, ほしい, 欲しい]

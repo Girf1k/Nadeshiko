@@ -86,6 +86,7 @@ related:
 rule:
   patterns:
     - seq: [{ s: ので, d: ので }]
+      notAfter: { s: [さえ, も] }
       before:
         anyOf:
           - { pt: [verb, aux, exp] }
@@ -93,4 +94,5 @@ rule:
           - { pt: adj, sRe: "い$" }
     # 学生なので (joined)
     - seq: [{ s: [なので, んので] }]
+      notAfter: { s: [さえ, も] }
       before: { pt: [noun, pron, suf, adj] }

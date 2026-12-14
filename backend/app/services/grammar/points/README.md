@@ -40,7 +40,10 @@ whose sentence fits it, and never the same sentence twice. So:
 ## Rules
 
 Read `../matcher.ts` for the token tests (`s`, `sRe`, `d`, `lemma`, `pt`, `kind`, `label`, `outer`, `labelSeq`,
-`anyOf`, `not`, `optional`, `gap`, `before`, `notBefore`, `after`, `notAfter`). Tokens are our parser's
+`anyOf`, `not`, `optional`, `gap`, `before`, `notBefore`, `after`, `notAfter`).
+`notEarlierPair` rejects two adjacent token tests anywhere before the match in the same sentence.
+`notAfterPair` checks the two tokens immediately after it. Both use the symbol-filtered token stream
+and stop at sentence ends. Neither adds context tokens to the highlighted span. Tokens are our parser's
 (`Segment.tokens`): look at real ones before writing a rule:
 
 ```sql

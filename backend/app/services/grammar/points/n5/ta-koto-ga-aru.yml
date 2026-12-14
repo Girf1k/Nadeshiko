@@ -82,18 +82,27 @@ related:
 
 rule:
   patterns:
+    # やり残したことがある describes unfinished business. Keep negative experience (〜たことがない).
+    - seq:
+        - { s: [やり残した, 気付いた, 気づいた, 思いついた] }
+        - { sRe: "^こと(が|は|も)?(ない|なかっ|ありません)" }
+    - seq:
+        - { s: [やり残した, 気付いた, 気づいた, 思いついた] }
+        - { s: こと }
+        - { s: [が, は, も, なんて, など], optional: true }
+        - { anyOf: [{ d: [ない, 無い] }, { label: negative }] }
     # 聞いた ことがある (the parser joins ことがある into one expression)
     - seq:
-        - { sRe: "[ただ]$", not: { anyOf: [{ pt: [prt, aux] }, { d: [大した, たいした] }, { lemma: [越す, 超す] }] } }
+        - { sRe: "[ただ]$", not: { anyOf: [{ pt: [prt, aux] }, { d: [大した, たいした] }, { lemma: [越す, 超す] }, { s: [やり残した, 気付いた, 気づいた, 思いついた] }] } }
         - { sRe: "^こと(が|は|も)?(ある|あり|あっ|ない|なかっ|ござ)" }
     # 聞いた こと が/は/も ある
     - seq:
-        - { sRe: "[ただ]$", not: { anyOf: [{ pt: [prt, aux] }, { d: [大した, たいした] }, { lemma: [越す, 超す] }] } }
+        - { sRe: "[ただ]$", not: { anyOf: [{ pt: [prt, aux] }, { d: [大した, たいした] }, { lemma: [越す, 超す] }, { s: [やり残した, 気付いた, 気づいた, 思いついた] }] } }
         - { s: こと }
         - { s: [が, は, も, なんて, など], optional: true }
         - { d: [ある, 有る, ない, 無い, ござる] }
     # 聞いた こと ある (casual, no particle)
     - seq:
-        - { sRe: "[ただ]$", not: { anyOf: [{ pt: [prt, aux] }, { d: [大した, たいした] }, { lemma: [越す, 超す] }] } }
+        - { sRe: "[ただ]$", not: { anyOf: [{ pt: [prt, aux] }, { d: [大した, たいした] }, { lemma: [越す, 超す] }, { s: [やり残した, 気付いた, 気づいた, 思いついた] }] } }
         - { s: こと }
         - { d: [ある, 有る, ない, 無い] }

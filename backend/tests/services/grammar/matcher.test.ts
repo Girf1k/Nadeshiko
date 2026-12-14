@@ -49,6 +49,33 @@ describe('testToken', () => {
   });
 });
 
+describe('adjacent context pairs', () => {
+  const contextual = rule([
+    {
+      seq: [{ s: '対象' }],
+      notEarlierPair: [{ s: '夢' }, { s: 'は' }],
+      notAfterPair: [{ pt: 'verb' }, { s: 'か' }],
+    },
+  ]);
+  const compiled = compileGrammarRules([contextual]);
+
+  it('only checks earlier adjacent tokens within the sentence, without changing offsets', () => {
+    const tokens = toks(['夢'], ['は'], ['対象'], ['。', '。', '', 'symbol'], ['対象'], ['夢'], ['は']);
+    const expected = [{ slug: 'x', b: 5, e: 7 }];
+    expect(matchRule(tokens, contextual)).toEqual(expected);
+    expect(compiled.match(tokens)).toEqual(expected);
+    expect(compiled.match(toks(['夢'], ['だけ'], ['は'], ['対象']))).toHaveLength(1);
+  });
+
+  it('checks both tokens immediately following a match, without crossing a sentence boundary', () => {
+    expect(compiled.match(toks(['対象'], ['行く', '行く', 'verb'], ['か']))).toEqual([]);
+    expect(compiled.match(toks(['対象'], ['行く', '行く', 'verb']))).toHaveLength(1);
+    expect(compiled.match(toks(['対象'], ['行く', '行く', 'verb'], ['？', '？', '', 'symbol'], ['か']))).toHaveLength(
+      1,
+    );
+  });
+});
+
 describe('matchRule', () => {
   const temoii = rule([{ seq: [{ sRe: '[てで]$' }, { s: 'も' }, { d: ['いい', '良い'] }] }]);
 

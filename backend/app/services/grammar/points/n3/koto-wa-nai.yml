@@ -13,7 +13,7 @@ rule:
       - ことはありません
       pt: exp
     notBefore:
-      label: past
+      anyOf: [{ label: [past, negative] }, { sRe: "ない$" }]
   - seq:
     - d:
       - こと
@@ -28,4 +28,4 @@ rule:
     before:
       pt: verb
       not:
-        label: past
+        anyOf: [{ label: [past, negative] }, { sRe: "ない$" }]

@@ -13,6 +13,7 @@ rule:
       - prt
       - conj
       - exp
+    notAfter: { s: [ため, 為, ために] }
   - seq:
     - s: もの
       pt: noun
@@ -22,5 +23,4 @@ rule:
       anyOf:
       - label: past
       - d: そう言った
-    notAfter:
-      pt: noun
+    notAfter: { anyOf: [{ pt: noun }, { s: [ため, 為, ために] }] }

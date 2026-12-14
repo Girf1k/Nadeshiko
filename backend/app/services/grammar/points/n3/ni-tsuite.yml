@@ -12,6 +12,7 @@ rule:
       - について
       - につきまして
       pt: exp
+    notAfter: { lemma: [くれる, くる, 来る, いく, 行く, いる] }
   - seq:
     - s: に
       pt: prt
@@ -20,3 +21,4 @@ rule:
       - ついては
       - ついても
       lemma: つく
+    notAfter: { lemma: [くれる, くる, 来る, いく, 行く, いる] }

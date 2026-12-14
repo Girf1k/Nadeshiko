@@ -8,18 +8,23 @@ lesson: false
 rule:
   patterns:
   - seq:
-    - d:
-      - ことになる
-      - ことになります
-      - ことになった
-      pt: exp
+    - { d: [ことになる, ことになります, ことになった], pt: exp }
+    # The parser retains noun POS on inflected suru verbs and groups phrases like 顔を合わせる.
+    before: &predicate
+      anyOf:
+      - pt: verb
+      - { pt: noun, kind: inflected, sRe: "(る|う|ない|た)$" }
+      - { pt: exp, sRe: "([うくぐすつぬぶむるた]|って)$" }
+      - s: [って, という, と言う, そういう]
   - seq:
-    - d:
-      - こと
-      - 事
-    - s: に
-      pt: prt
-    - lemma:
-      - なる
-      - 成る
-      pt: verb
+    - d: [こと, 事]
+    - { s: に, pt: prt }
+    - { lemma: [なる, 成る], pt: verb }
+    before: *predicate
+  # 〜て(も)いいことになった with いいこと stored as one adjective.
+  - seq:
+    - { s: も, pt: prt, optional: true }
+    - { s: いいこと, pt: adj }
+    - { s: に, pt: prt }
+    - { lemma: [なる, 成る], pt: verb }
+    before: { label: te-form }

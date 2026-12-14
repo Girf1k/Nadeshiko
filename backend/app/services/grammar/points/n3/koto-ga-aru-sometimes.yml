@@ -7,29 +7,39 @@ meaning: sometimes, there are times when
 lesson: false
 rule:
   patterns:
+  # An explicit frequency adverb can disambiguate 話すことがある ("sometimes talk").
+  - seq:
+    - { s: [言う, いう, 話す, 謝る, やる], pt: verb }
+    - d: [こと, 事]
+    - { s: が, pt: prt }
+    - lemma: ある
+    before: { s: [時々, ときどき, たまに, よく, しばしば] }
+  - seq:
+    - { s: [言う, いう, 話す, 謝る, やる], pt: verb }
+    - { d: ことがある, pt: exp }
+    before: { s: [時々, ときどき, たまに, よく, しばしば] }
   - seq:
     - pt: verb
       not:
-        label:
-        - past
-        - desiderative
-        - te-form
-        - continuative
+        anyOf:
+        - label: [past, desiderative, te-form, continuative]
+        - s: [いけない, 言う, いう, 話す, 謝る, やる]
     - d: ことがある
       pt: exp
   - seq:
     - pt: verb
       not:
-        label:
-        - past
-        - desiderative
-        - te-form
-        - continuative
+        anyOf:
+        - label: [past, desiderative, te-form, continuative]
+        - s: [いけない, 言う, いう, 話す, 謝る, やる]
     - d:
       - こと
       - 事
-    - s:
-      - が
-      - も
+    - s: が
       pt: prt
+    - lemma: ある
+  - seq:
+    - { pt: verb, not: { label: [past, desiderative, te-form, continuative] } }
+    - d: [こと, 事]
+    - { s: も, pt: prt }
     - lemma: ある

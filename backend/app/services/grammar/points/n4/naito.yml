@@ -14,6 +14,8 @@ rule:
       pt: prt
     notAfter:
       lemma:
+      - 見える
+      - みえる
       - 思う
       - おもう
       - 言う

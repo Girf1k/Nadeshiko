@@ -8,8 +8,21 @@ lesson: false
 rule:
   patterns:
   - seq:
-    - d:
-      - こと
-      - 事
-    - s: から
-      pt: prt
+    - d: [こと, 事]
+    - { s: から, pt: prt }
+    before:
+      anyOf:
+      - pt: [verb, adj, aux]
+      - { pt: noun, kind: inflected }
+      - { pt: exp, sRe: "[うくぐすつぬぶむるただい]$" }
+      - s: [この, その, 以上の]
+    notAfter:
+      anyOf:
+      - s: [は, か]
+      - lemma: [逃げる, 始める, 始まる, はじめる, はじまる, 学ぶ, 覚える]
+  # 以上の can also be two tokens. Keep arbitrary noun + の out.
+  - seq:
+    - { s: の, pt: prt }
+    - d: [こと, 事]
+    - { s: から, pt: prt }
+    before: { s: 以上 }

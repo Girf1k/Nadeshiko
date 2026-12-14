@@ -10,6 +10,7 @@ rule:
   - seq:
     - d: にとって
       pt: exp
+    notAfter: { lemma: [もらう, 貰う, くれる, やる] }
   - seq:
     - s: に
       pt: prt
@@ -17,3 +18,4 @@ rule:
       - とって
       - とっては
       - とっても
+    notAfter: { lemma: [もらう, 貰う, くれる, やる] }
