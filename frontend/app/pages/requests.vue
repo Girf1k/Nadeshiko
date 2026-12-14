@@ -955,25 +955,22 @@ function isTouchDevice(): boolean {
               :placeholder="t('requests.form.urlPlaceholder')"
             >
           </label>
-          <div
+          <UiCallout
             v-if="existingTitle"
+            :variant="existingTitle.complete ? 'tip' : 'info'"
+            :title="t(existingTitle.complete ? 'requests.form.alreadyComplete' : 'requests.form.alreadyHere')"
             data-testid="requests-existing"
-            class="flex items-center justify-between gap-3 rounded-lg border px-4 py-3 text-sm"
-            :class="existingTitle.complete ? 'border-emerald-500/25 bg-emerald-500/10' : 'border-brand/30 bg-brand/10'"
           >
-            <div class="min-w-0">
-              <p class="font-semibold text-ink">
-                {{ t(existingTitle.complete ? 'requests.form.alreadyComplete' : 'requests.form.alreadyHere') }}
-              </p>
-              <p class="text-ink-muted">{{ existingCount }}</p>
-            </div>
-            <NuxtLink
-              :to="localePath(`/media/${existingTitle.media.slug}`)"
-              class="shrink-0 font-semibold text-brand hover:underline"
-            >
-              {{ t('requests.searchIt') }}
-            </NuxtLink>
-          </div>
+            <p>{{ existingCount }}</p>
+            <template #actions>
+              <NuxtLink
+                :to="localePath(`/media/${existingTitle.media.slug}`)"
+                class="shrink-0 font-semibold text-white underline hover:text-white/80"
+              >
+                {{ t('requests.searchIt') }}
+              </NuxtLink>
+            </template>
+          </UiCallout>
           <label v-if="needsTitle" class="block">
             <span class="mb-1.5 block text-sm font-semibold text-ink">{{ t('requests.form.titleLabel') }}</span>
             <input v-model="title" maxlength="180" class="nd-input w-full" data-testid="requests-title">
@@ -992,13 +989,14 @@ function isTouchDevice(): boolean {
               :placeholder="t(existingTitle ? 'requests.form.noteMissingPlaceholder' : 'requests.form.notePlaceholder')"
             />
           </label>
-          <p
+          <UiCallout
             v-if="formError"
+            variant="danger"
+            role="alert"
             data-testid="requests-form-error"
-            class="rounded-lg border border-red-500/25 bg-red-500/10 px-4 py-3 text-sm text-red-200"
           >
             {{ formError }}
-          </p>
+          </UiCallout>
           <div class="flex justify-end gap-2 pt-1">
             <button type="button" class="nd-btn" @click="closeForm">{{ t('requests.form.cancel') }}</button>
             <button type="submit" class="nd-btn-accent" :disabled="submitting || !!existingTitle?.complete">
@@ -1127,9 +1125,9 @@ function isTouchDevice(): boolean {
         class="min-h-[26rem] transition-opacity duration-150"
         :class="pending && hasLoadedOnce ? 'opacity-65' : 'opacity-100'"
       >
-        <div v-if="error" class="mt-5 rounded-xl border border-red-500/25 bg-red-500/10 p-5 text-sm text-red-200">
+        <UiCallout v-if="error" variant="danger" role="alert" class="mt-5">
           {{ t('requests.loadError') }}
-        </div>
+        </UiCallout>
 
         <div v-else-if="pending && !hasLoadedOnce" class="mt-4 overflow-hidden rounded-xl border border-hairline bg-surface divide-y divide-hairline">
           <div v-for="n in 5" :key="n" class="flex items-center gap-3.5 px-4 py-3.5 sm:gap-4 sm:px-5 sm:py-4">

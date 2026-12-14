@@ -45,6 +45,8 @@ const signupNudge = useSignupNudge();
 type Props = {
   content: SearchResult;
   hideContextButton?: boolean;
+  /** Card Health selects an existing clip to update a note. */
+  picking?: boolean;
   /**
    * True while any card's expansion is being built. The composable drops expand
    * clicks that land during one, so the controls have to say so -- unbound, a
@@ -188,7 +190,7 @@ const openAnkiModal = () => {
 };
 
 const openAnkiSettings = () => {
-  void router.push(localePath('/user/sync'));
+  void router.push(localePath('/studio/anki'));
 };
 
 const addToCollection = async (collection: CollectionOption, isQuickAdd = false) => {
@@ -246,7 +248,7 @@ const sharedMediaName = computed(() =>
 );
 </script>
 <template>
-  <SearchDropdownContainer data-testid="save-dropdown" class="mr-2 my-1 text-xs" dropdownId="nd-dropdown-with-header" teleport>
+  <SearchDropdownContainer v-if="!picking" data-testid="save-dropdown" class="mr-2 my-1 text-xs" dropdownId="nd-dropdown-with-header" teleport>
     <template #default>
       <SearchDropdownMainButton segment-hover-border dropdownId="nd-dropdown-with-header"
         :aria-label="$t('searchpage.main.buttons.add')" @click="openAddMenu">
@@ -348,7 +350,7 @@ const sharedMediaName = computed(() =>
     </template>
   </SearchDropdownContainer>
 
-  <SearchDropdownContainer data-testid="download-dropdown" class="mr-2 my-1 text-xs" dropdownId="nd-dropdown-with-header" teleport>
+  <SearchDropdownContainer v-if="!picking" data-testid="download-dropdown" class="mr-2 my-1 text-xs" dropdownId="nd-dropdown-with-header" teleport>
     <template #default>
       <SearchDropdownMainButton segment-hover-border dropdownId="nd-dropdown-with-header"
         :aria-label="$t('searchpage.main.buttons.download')">
@@ -379,7 +381,7 @@ const sharedMediaName = computed(() =>
     </template>
   </SearchDropdownContainer>
 
-  <SearchDropdownContainer data-testid="copy-dropdown" class="mr-2 my-1 text-xs" dropdownId="nd-dropdown-with-header" teleport>
+  <SearchDropdownContainer v-if="!picking" data-testid="copy-dropdown" class="mr-2 my-1 text-xs" dropdownId="nd-dropdown-with-header" teleport>
     <template #default>
       <SearchDropdownMainButton segment-hover-border dropdownId="nd-dropdown-with-header"
         :aria-label="$t('searchpage.main.buttons.copyclipboard')">
@@ -408,13 +410,14 @@ const sharedMediaName = computed(() =>
     </template>
   </SearchDropdownContainer>
 
-  <UiButtonPrimaryAction v-if="!hideContextButton" segment-hover-border class="mr-2 text-xs py-2.5 px-3"
+  <UiButtonPrimaryAction v-if="!hideContextButton" data-testid="open-context" :aria-label="$t('searchpage.main.buttons.context')" segment-hover-border class="mr-2 text-xs py-2.5 px-3"
     @click="openContextModal">
     <UiBaseIcon :path="mdiPlusBoxOutline" />
-    <span class="hidden min-[1250px]:inline">{{ $t('searchpage.main.buttons.context') }}</span>
+    <span :class="picking ? 'ms-1 hidden min-[360px]:inline' : 'hidden min-[1250px]:inline'">{{ $t('searchpage.main.buttons.context') }}</span>
   </UiButtonPrimaryAction>
 
   <UiButtonPrimaryAction
+    v-if="!picking"
     segment-hover-border
     data-testid="share-button"
     class="mr-2 text-xs py-2.5 px-3"
@@ -424,7 +427,7 @@ const sharedMediaName = computed(() =>
     <UiBaseIcon :path="mdiShareVariantOutline" />
   </UiButtonPrimaryAction>
 
-  <SearchDropdownContainer data-testid="more-dropdown" class="mr-2 my-1" dropdownId="nd-dropdown-with-header"
+  <SearchDropdownContainer v-if="!picking" data-testid="more-dropdown" class="mr-2 my-1" dropdownId="nd-dropdown-with-header"
     teleport teleportAlign="end"
     dropdownContainerClass="z-50 min-w-60">
     <template #default>
@@ -435,19 +438,22 @@ const sharedMediaName = computed(() =>
     </template>
     <template #content>
       <SearchDropdownContent :header="$t('searchpage.main.buttons.more')">
-        <SearchDropdownItem v-if="isExpanded" :is-disabled="isExpanding" :text="$t('segment.revert')"
-          :iconPath="mdiClose" @click="revertConcat" />
-        <SearchDropdownItem data-testid="expand-previous-action" :is-disabled="isExpanding"
-          :text="isExpanding ? $t('segment.expanding') : $t('searchpage.main.buttons.expandLeft')"
-          :iconPath="mdiTransferLeft" @click="concatSentence('backward')" />
-        <SearchDropdownItem data-testid="expand-both-action" :is-disabled="isExpanding"
-          :text="isExpanding ? $t('segment.expanding') : $t('searchpage.main.buttons.expandBoth')"
-          :iconPath="mdiArrowExpandHorizontal" @click="concatSentence('both')" />
-        <SearchDropdownItem data-testid="expand-next-action" :is-disabled="isExpanding"
-          :text="isExpanding ? $t('segment.expanding') : $t('searchpage.main.buttons.expandRight')"
-          :iconPath="mdiTransferRight" @click="concatSentence('forward')" />
+        <!-- Selecting a replacement saves a single source clip, including its original audio. -->
+        <template v-if="!picking">
+          <SearchDropdownItem v-if="isExpanded" :is-disabled="isExpanding" :text="$t('segment.revert')"
+            :iconPath="mdiClose" @click="revertConcat" />
+          <SearchDropdownItem data-testid="expand-previous-action" :is-disabled="isExpanding"
+            :text="isExpanding ? $t('segment.expanding') : $t('searchpage.main.buttons.expandLeft')"
+            :iconPath="mdiTransferLeft" @click="concatSentence('backward')" />
+          <SearchDropdownItem data-testid="expand-both-action" :is-disabled="isExpanding"
+            :text="isExpanding ? $t('segment.expanding') : $t('searchpage.main.buttons.expandBoth')"
+            :iconPath="mdiArrowExpandHorizontal" @click="concatSentence('both')" />
+          <SearchDropdownItem data-testid="expand-next-action" :is-disabled="isExpanding"
+            :text="isExpanding ? $t('segment.expanding') : $t('searchpage.main.buttons.expandRight')"
+            :iconPath="mdiTransferRight" @click="concatSentence('forward')" />
+        </template>
         <div :class="{ 'hidden min-[1250px]:block': !user.isLoggedIn }">
-          <div class="nd-menu-divider" />
+          <div v-if="!picking" class="nd-menu-divider" />
           <SearchDropdownItem data-testid="report-segment-action" :text="$t('reports.reportSegment')" :iconPath="mdiFlagOutline"
             :isDisabled="!user.isLoggedIn"
             :tooltip="!user.isLoggedIn ? $t('reports.loginRequired') : undefined"

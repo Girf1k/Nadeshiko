@@ -6,6 +6,8 @@ const store = userStore();
 </script>
 
 <template>
-  <DictionarySettings v-if="store.customDictionariesAvailable" />
-  <DictionaryPreferencesCard />
+  <div>
+    <DictionarySettings v-if="store.customDictionariesAvailable" />
+    <DictionaryPreferencesCard />
+  </div>
 </template>

@@ -121,6 +121,7 @@ describe('Support section', () => {
     expect(cells('boosts')).toEqual(['—', ...SUPPORT_TIERS.map((tier) => String(tier.requestBoostsPerMonth))]);
 
     for (const [key, free, patron] of [
+      ['cardHealth', 'cardHealth.weekly({"count":5})', 'support.limits.unlimited'],
       ['grammarCombos', 'support.limits.grammarCombosFree', 'support.limits.unlimited'],
       ['dictionaries', String(PATRON_LIMITS.customDictionaries.free), String(PATRON_LIMITS.customDictionaries.patron)],
       ['openRequests', String(PATRON_LIMITS.openRequests.free), String(PATRON_LIMITS.openRequests.patron)],

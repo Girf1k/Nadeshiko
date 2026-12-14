@@ -3,6 +3,10 @@ import { mount, flushPromises } from '@vue/test-utils';
 import { describe, test, expect, beforeEach, vi } from 'vitest';
 import { ref } from 'vue';
 
+const route = { query: {} as Record<string, string>, hash: '' };
+const replace = vi.fn();
+vi.stubGlobal('useRoute', () => route);
+vi.stubGlobal('useRouter', () => ({ replace }));
 const fetchMock = vi.fn();
 vi.stubGlobal('$fetch', fetchMock);
 vi.stubGlobal('useI18n', () => ({ t: (k: string) => k }));
@@ -111,6 +115,7 @@ function mountPage() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  route.query = {};
   loading.value = false;
   working.value = false;
   ankiProgress.value = null;
@@ -169,7 +174,32 @@ beforeEach(() => {
   });
 });
 
-describe('user/vocabulary.vue', () => {
+describe('studio/vocabulary.vue', () => {
+  test('opens related forms from the vocabulary tabs', async () => {
+    const wrapper = mountPage();
+    await flushPromises();
+    await wrapper
+      .get('nav')
+      .findAll('button')
+      .find((b) => b.text().includes('mining.menu.preferences'))!
+      .trigger('click');
+    expect(wrapper.find('[data-testid="derivation-groups"]').exists()).toBe(true);
+    expect(replace).toHaveBeenCalledWith({ query: { tab: 'preferences' }, hash: '' });
+    wrapper.unmount();
+  });
+
+  test('opens preferences from a bookmark before importing words', async () => {
+    route.query = { tab: 'preferences' };
+    hasProfile.value = false;
+    const wrapper = mountPage();
+    await flushPromises();
+    expect(wrapper.find('[data-testid="derivation-groups"]').exists()).toBe(true);
+    await wrapper.get('nav').findAll('button')[1]!.trigger('click');
+    await wrapper.get('nav button').trigger('click');
+    expect(wrapper.text()).toContain('vocabulary.onboarding.subtitle');
+    wrapper.unmount();
+  });
+
   test('renders onboarding when user has no profile and applies a preset', async () => {
     hasProfile.value = false;
     overview.value = makeOverview({
@@ -263,4 +293,23 @@ describe('user/vocabulary.vue', () => {
     await addBtn!.trigger('click');
     await flushPromises();
   });
+});
+
+test('opens the Studio vocabulary search and state in the first request', async () => {
+  route.query = { q: '鼓動', state: 'learning' };
+  const page = mountPage();
+  await flushPromises();
+  const params = new URL(fetchMock.mock.calls[0]![0], 'https://example.org').searchParams;
+  expect(params.get('q')).toBe('鼓動');
+  expect(params.get('state')).toBe('learning');
+  page.unmount();
+});
+
+test('opens the add words dialog from Studio and consumes the action', async () => {
+  route.query = { add: '1' };
+  const page = mountPage();
+  await flushPromises();
+  expect(page.text()).toContain('vocabulary.addModal.title');
+  expect(replace).toHaveBeenCalledWith({ query: { add: undefined }, hash: '' });
+  page.unmount();
 });

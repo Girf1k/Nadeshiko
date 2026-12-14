@@ -1,3 +1,4 @@
+import { AppDataSource } from '@config/database';
 import { PgBoss, Job } from 'pg-boss';
 import { UserActivity } from '@app/models/UserActivity';
 import { LessThan } from 'typeorm';
@@ -33,6 +34,11 @@ async function handleRetentionCleanup(): Promise<void> {
     // The notification centre's retention (task 52) rides the same nightly delete window.
     const notifications = await pruneNotifications();
     logger.info({ count: notifications }, 'Notification retention cleanup complete');
+
+    await AppDataSource.query(`DELETE FROM "StudioDaily" WHERE day < (now() AT TIME ZONE 'UTC')::date - 365`);
+    await AppDataSource.query('UPDATE "CardHealthRescue" SET undo = NULL WHERE undo IS NOT NULL AND rescued_at <= $1', [
+      Date.now() - 7 * 86400000,
+    ]);
 
     const emailSends = await pruneEmailSends();
     logger.info({ count: emailSends }, 'Email send log retention cleanup complete');

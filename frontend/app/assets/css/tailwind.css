@@ -37,6 +37,7 @@
    * horizontal padding; below md is full-bleed. The shared navbar gap belongs to main, not this class.
    */
   .nd-page,
+  .nd-page-studio,
   .nd-page-narrow {
     @apply w-full mx-auto;
   }
@@ -44,6 +45,10 @@
   @screen md {
     .nd-page {
       max-width: min(var(--page-width), var(--page-max-width));
+    }
+    /* Studio tools (Vocabulary, Kanji, Card Health, Anki) share one column width so switching between them does not jump. */
+    .nd-page-studio {
+      max-width: min(var(--page-width), var(--page-studio-max-width));
     }
     /* Content pages (Supporters, Requests, Stats, blog, About and the other markdown pages) read better narrower. */
     .nd-page-narrow {
@@ -231,6 +236,41 @@
     @apply flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-6;
   }
 
+  /* Settings sidebar navigation. */
+  .nd-settings-nav-item {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    padding: 0.45rem 0.625rem;
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    color: var(--ink-muted);
+    transition:
+      background-color 0.15s ease,
+      color 0.15s ease;
+  }
+
+  .nd-settings-nav-item:hover {
+    background: var(--surface-lift);
+    color: var(--ink);
+  }
+
+  .nd-settings-nav-item.active {
+    background: var(--lift-strong);
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  .mobile-settings-tabs {
+    scrollbar-width: none; /* Firefox */
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .mobile-settings-tabs::-webkit-scrollbar {
+    display: none; /* Chrome, Safari, Edge */
+  }
+
   /* Settings selects read as crisp current values inside grouped cards. */
   .nd-settings-group select.nd-select,
   .nd-settings-card select.nd-select {
@@ -322,6 +362,185 @@
   .nd-admin-table > tbody > tr.is-clickable:hover > td,
   .nd-admin-table > tbody > tr.is-active > td {
     background: var(--surface-hover);
+  }
+
+  /* Settings and Mining share these controls. Teleported pickers opt in explicitly. */
+  .nd-settings-switch {
+    @apply relative inline-flex h-[1.375rem] w-9 appearance-none shrink-0 cursor-pointer items-center rounded-full p-[3px] align-middle transition-colors disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none;
+    background: var(--ink-faint);
+  }
+  input[type="checkbox"].nd-settings-switch {
+    background-image: none;
+    border: 0;
+    background-color: var(--ink-faint);
+  }
+  input[type="checkbox"].nd-settings-switch:checked {
+    @apply bg-brand-solid;
+  }
+  .nd-settings-switch::after {
+    content: "";
+    @apply size-4 rounded-full bg-[#fff] shadow-sm transition-transform motion-reduce:transition-none;
+  }
+  .nd-settings-switch:is([aria-checked="true"], [aria-pressed="true"], :checked) {
+    @apply bg-brand-solid;
+  }
+  .nd-settings-switch:is([aria-checked="true"], [aria-pressed="true"], :checked)::after {
+    transform: translateX(14px);
+  }
+  [dir="rtl"] .nd-settings-switch:is([aria-checked="true"], [aria-pressed="true"], :checked)::after {
+    transform: translateX(-14px);
+  }
+
+  .nd-settings-segments {
+    @apply inline-flex max-w-full items-center gap-0.5 rounded-[0.625rem] bg-surface p-[3px];
+  }
+  .nd-settings-segments > button {
+    @apply inline-flex min-h-7 shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-medium text-ink-muted transition-colors hover:text-ink;
+  }
+  .nd-settings-segments > button[aria-pressed="true"] {
+    @apply bg-surface-lift text-ink shadow-sm;
+  }
+  .nd-settings-segments.nd-settings-inset {
+    @apply bg-background;
+  }
+  .nd-settings-segments.nd-settings-inset > button {
+    @apply px-2;
+  }
+  .nd-settings-switch:focus-visible,
+  .nd-settings-segments > button:focus-visible {
+    @apply outline outline-2 outline-brand -outline-offset-2;
+  }
+
+  /* The settings sidebar can leave a narrow panel even on a tablet. */
+  .nd-settings-group.nd-settings-table-wrap {
+    @apply overflow-x-auto px-4 md:px-5;
+  }
+  .nd-settings-table {
+    @apply w-full text-start text-sm text-ink;
+  }
+  .nd-settings-table > thead > tr > th {
+    @apply py-3 text-start text-[0.8125rem] font-medium text-ink-muted;
+  }
+  .nd-settings-table > tbody > tr > td {
+    @apply border-t py-3.5 align-middle;
+    border-color: color-mix(in srgb, var(--ink) 8%, transparent);
+  }
+  .nd-settings-table > :is(thead, tbody) > tr > :is(th, td):not(:last-child) {
+    @apply pe-4;
+  }
+  .nd-settings-table > tbody > tr.is-clickable {
+    @apply cursor-pointer transition-colors;
+  }
+  .nd-settings-table > tbody > tr.is-clickable:is(:hover, :focus-within),
+  .nd-settings-table > tbody > tr.is-active {
+    background: color-mix(in srgb, var(--ink) 4%, transparent);
+  }
+  .compact-settings-table {
+    @apply table-fixed text-ink-muted;
+  }
+  .compact-settings-table th {
+    overflow-wrap: anywhere;
+  }
+  .compact-settings-table .row-actions {
+    @apply text-end;
+  }
+  .compact-settings-table .compact-label {
+    display: none;
+  }
+  @container (max-width: 50rem) {
+    .compact-settings-table .wide-column {
+      display: none;
+    }
+  }
+  @container (max-width: 38rem) {
+    .compact-settings-table,
+    .compact-settings-table tbody {
+      display: block;
+    }
+    .compact-settings-table .compact-label {
+      display: inline;
+    }
+    .compact-settings-table thead,
+    .compact-settings-table .date-column {
+      display: none;
+    }
+    .compact-settings-table tr {
+      @apply grid items-center gap-x-2 gap-y-1 border-t border-line-subtle py-3;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+    }
+    .compact-settings-table > tbody > tr > td,
+    .compact-settings-table > tbody > tr > td:not(:last-child) {
+      @apply border-0 p-0 text-xs;
+    }
+    .collections-table tbody tr:first-child {
+      border-top: 0;
+    }
+    .compact-settings-table td:first-child {
+      @apply col-span-2 text-sm;
+    }
+    .compact-settings-table .row-actions {
+      grid-area: 1 / 3 / 3 / 4;
+    }
+    .compact-settings-table td:nth-child(2) {
+      grid-column: 1 / 3;
+    }
+    .collections-table td:nth-child(2) {
+      grid-column: 1;
+    }
+  }
+
+  .nd-settings-content {
+    container-type: inline-size;
+  }
+  .nd-settings-content h1 {
+    @apply md:text-[1.75rem] md:leading-9;
+  }
+  .nd-settings-content :is(.nd-settings-card, .nd-settings-group) {
+    @apply rounded-[0.875rem];
+    border-color: color-mix(in srgb, var(--ink) 9%, transparent);
+  }
+  .nd-settings-content .nd-settings-item + .nd-settings-item {
+    border-top-color: color-mix(in srgb, var(--ink) 8%, transparent);
+  }
+  .nd-settings-content .nd-settings-row-title {
+    @apply text-[0.9375rem] leading-6;
+  }
+  .nd-settings-content .nd-settings-section {
+    @apply mb-8 last:mb-0;
+  }
+  .nd-settings-content .nd-settings-section-label {
+    @apply mb-3 px-0 text-[1.0625rem] text-ink;
+  }
+  .nd-settings-content .nd-settings-group > .nd-settings-item {
+    @apply mx-4 px-0 py-3.5 md:mx-5;
+  }
+  .nd-settings-content .nd-settings-row-desc {
+    @apply text-sm leading-[1.45];
+  }
+  .nd-settings-content .nd-settings-row > select.nd-select {
+    @apply w-full max-w-full text-ellipsis sm:w-60;
+  }
+  @container (max-width: 34rem) {
+    .nd-settings-content .nd-settings-row {
+      @apply flex-col items-stretch gap-2.5;
+    }
+    .nd-settings-content .nd-settings-row > select.nd-select {
+      width: 100%;
+    }
+  }
+  .nd-settings-content .nd-btn,
+  .nd-settings-content select.nd-select {
+    @apply rounded-lg text-ink;
+  }
+  .nd-settings-content :is(.nd-settings-group, .nd-settings-card) select.nd-select {
+    @apply h-9 font-normal;
+  }
+  .nd-settings-content :is(.nd-settings-group, .nd-settings-card) select.nd-select:not(:hover):not(:focus) {
+    background-color: var(--control);
+    border-color: color-mix(in srgb, var(--ink) 7%, transparent);
+  }
+  .nd-settings-content .nd-btn:not(:disabled):hover {
+    background-color: var(--surface-lift);
   }
 
   /* Small field label used across admin forms. */
@@ -807,8 +1026,9 @@
     /* Width of the page content column -- see `.nd-page`. */
     --page-width: 90%;
     --page-max-width: 1800px;
-    /* Content pages -- see `.nd-page-narrow`. */
-    --page-narrow-max-width: 72rem;
+    /* Studio, Explore and Community pages share one 86rem column width. */
+    --page-studio-max-width: 86rem;
+    --page-narrow-max-width: 86rem;
 
     /* Shared sticky-bar height for sidebar positioning: 69px with pb-3 and py-3 tabs. */
     --search-controls-height: 4.3125rem;

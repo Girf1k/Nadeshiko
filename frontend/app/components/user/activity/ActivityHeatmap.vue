@@ -115,24 +115,22 @@ const heatmapMonthGroups = computed<MonthGroup[]>(() => {
 </script>
 
 <template>
-  <div class="nd-settings-card">
-    <div class="flex items-center justify-between flex-wrap gap-2">
+  <section class="nd-settings-section">
+    <div class="flex items-center justify-between flex-wrap gap-3">
       <div>
-        <h2 class="nd-settings-title">{{ t('accountSettings.activity.heatmap.title') }}</h2>
-        <p class="text-sm text-gray-400 mt-1">{{ t('accountSettings.activity.heatmap.description', { days: HEATMAP_DAYS }) }}</p>
+        <h2 class="nd-settings-section-label !mb-0">{{ t('accountSettings.activity.heatmap.title') }}</h2>
+        <p class="text-sm text-ink-muted mt-1">{{ t('accountSettings.activity.heatmap.description', { days: HEATMAP_DAYS }) }}</p>
       </div>
+      <UserActivityTypeFilter
+        :model-value="filter"
+        @update:model-value="emit('update:filter', $event)"
+      />
     </div>
 
-    <UserActivityTypeFilter
-      class="mt-3"
-      :model-value="filter"
-      @update:model-value="emit('update:filter', $event)"
-    />
-
-    <div v-if="loading" class="mt-4 text-gray-400">{{ t('accountSettings.activity.heatmap.loading') }}</div>
+    <div v-if="loading" class="mt-4 text-ink-muted">{{ t('accountSettings.activity.heatmap.loading') }}</div>
     <div
       v-else
-      class="heatmap mt-4 overflow-x-auto rounded-lg border border-white/10 bg-black/20 p-4 sm:p-5"
+      class="heatmap mt-4 overflow-x-auto rounded-xl bg-surface p-4 sm:p-5"
     >
       <div class="flex w-full">
         <div class="heatmap-day-labels flex flex-col shrink-0 mr-1">
@@ -140,19 +138,20 @@ const heatmapMonthGroups = computed<MonthGroup[]>(() => {
           <div
             v-for="(label, i) in DAY_LABELS"
             :key="i"
-            class="heatmap-cell flex items-center justify-end pr-1"
+            class="heatmap-cell flex items-center justify-end pr-1 !w-6"
           >
-            <span class="text-[10px] text-gray-500 leading-none">{{ label }}</span>
+            <span class="text-[10px] text-ink-muted leading-none">{{ label }}</span>
           </div>
         </div>
 
         <div class="heatmap-months flex min-w-max w-full justify-between">
           <div v-for="(group, gi) in heatmapMonthGroups" :key="gi" class="flex flex-col">
-            <div class="heatmap-month-label text-xs text-gray-400">{{ group.label }}</div>
-            <div class="heatmap-grid grid grid-flow-col grid-rows-7">
+            <div class="heatmap-month-label text-[11px] text-ink-muted">{{ group.label }}</div>
+            <div class="heatmap-grid grid grid-flow-col grid-rows-7 justify-start">
               <!-- biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: day filter is pointer-only until the grid gets arrow-key navigation -->
               <div
-                v-for="day in group.days"
+                v-for="(day, index) in group.days"
+                :style="index === 0 ? { gridRowStart: ((day.dayOfWeek + 6) % 7) + 1 } : undefined"
                 :key="day.key"
                 :title="`${day.label}: ${heatmapTooltipUnit(day.count)}`"
                 :class="[
@@ -167,7 +166,7 @@ const heatmapMonthGroups = computed<MonthGroup[]>(() => {
         </div>
       </div>
 
-      <div class="mt-3 flex items-center gap-2 text-xs text-gray-400">
+      <div class="mt-3 flex items-center justify-end gap-2 text-xs text-ink-muted">
         <span>{{ t('accountSettings.activity.heatmap.less') }}</span>
         <span :class="['heatmap-legend-cell rounded-sm border', activePalette[0]]" />
         <span :class="['heatmap-legend-cell rounded-sm border', activePalette[1]]" />
@@ -177,38 +176,14 @@ const heatmapMonthGroups = computed<MonthGroup[]>(() => {
         <span>{{ t('accountSettings.activity.heatmap.more') }}</span>
       </div>
     </div>
-  </div>
+  </section>
 </template>
 
 <style scoped>
 .heatmap {
-  --cell: 10px;
+  --cell: clamp(9px, calc(1.45cqi - 3px), 14px);
   --gap: 2px;
-  --month-gap: 6px;
-}
-
-@media (min-width: 640px) {
-  .heatmap {
-    --cell: 12px;
-    --gap: 3px;
-    --month-gap: 10px;
-  }
-}
-
-@media (min-width: 1024px) {
-  .heatmap {
-    --cell: 14px;
-    --gap: 3px;
-    --month-gap: 14px;
-  }
-}
-
-@media (min-width: 1280px) {
-  .heatmap {
-    --cell: 16px;
-    --gap: 4px;
-    --month-gap: 18px;
-  }
+  --month-gap: 5px;
 }
 
 .heatmap-cell {

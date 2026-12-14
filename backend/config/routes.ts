@@ -204,6 +204,10 @@ import {
   upsertManualMark,
   upsertVocabularyAlias,
 } from '@app/controllers/vocabularyController';
+import { checkCardExamples, handleCardRescueQuota } from '@app/controllers/cardHealthController';
+import { kanjiGrid, saveKanjiStudy } from '@app/controllers/kanjiGridController';
+import { syncCardHealth } from '@app/controllers/cardHealthSyncController';
+import { getLeechClips, listLeechRescue } from '@app/controllers/leechRescueController';
 import {
   getComprehensionCounts,
   getMediaComprehension,
@@ -805,6 +809,45 @@ router.get(
   setRouteTemplate('/v1/user/vocabulary/words'),
   requireSessionAuth,
   listUserVocabularyWords,
+);
+router.get(
+  '/v1/user/vocabulary/leeches',
+  noCache,
+  setRouteTemplate('/v1/user/vocabulary/leeches'),
+  requireSessionAuth,
+  searchInFlightLimit,
+  listLeechRescue,
+);
+const gridPath = '/v1/user/vocabulary/kanji';
+router.post(gridPath, noCache, setRouteTemplate(gridPath), requireSessionAuth, searchInFlightLimit, saveKanjiStudy);
+router.get(gridPath, noCache, setRouteTemplate(gridPath), requireSessionAuth, searchInFlightLimit, kanjiGrid);
+const healthSyncPath = '/v1/user/vocabulary/card-health/sync';
+router.post(
+  healthSyncPath,
+  noCache,
+  setRouteTemplate(healthSyncPath),
+  requireSessionAuth,
+  searchInFlightLimit,
+  syncCardHealth,
+);
+const rescueQuotaPath = '/v1/user/vocabulary/card-health/quota';
+router.get(rescueQuotaPath, noCache, setRouteTemplate(rescueQuotaPath), requireSessionAuth, handleCardRescueQuota);
+router.post(rescueQuotaPath, noCache, setRouteTemplate(rescueQuotaPath), requireSessionAuth, handleCardRescueQuota);
+router.post(
+  '/v1/user/vocabulary/card-health/examples',
+  noCache,
+  setRouteTemplate('/v1/user/vocabulary/card-health/examples'),
+  requireSessionAuth,
+  searchInFlightLimit,
+  checkCardExamples,
+);
+router.post(
+  '/v1/user/vocabulary/leeches/clips',
+  noCache,
+  setRouteTemplate('/v1/user/vocabulary/leeches/clips'),
+  requireSessionAuth,
+  searchInFlightLimit,
+  getLeechClips,
 );
 router.get(
   '/v1/user/vocabulary/export',

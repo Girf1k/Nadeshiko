@@ -1,7 +1,11 @@
 <script setup lang="ts">
-import AnkiSync from '~/components/user/AnkiSync.vue';
+definePageMeta({
+  middleware: defineNuxtRouteMiddleware((to) => navigateTo({
+    path: useLocalePath()('/studio/anki'),
+    query: to.query,
+    hash: to.hash,
+  }, { replace: true })),
+});
 </script>
 
-<template>
-  <AnkiSync />
-</template>
+<template><div /></template>

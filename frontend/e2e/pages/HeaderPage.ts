@@ -25,13 +25,18 @@ export class HeaderPage {
     await this.profileButton.click();
   }
 
+  async openStudio() {
+    await this.page.getByTestId('nav-menu-studio').click();
+  }
+
   async expectAuthLinks() {
     await expect(this.settingsLink).toBeVisible();
-    await expect(this.ankiLink).toBeVisible();
-    await expect(this.collectionsLink).toBeVisible();
     await expect(this.activityLink).toBeVisible();
     await expect(this.mediaLink).toBeVisible();
     await expect(this.loginButton).not.toBeVisible();
+    await this.openStudio();
+    await expect(this.ankiLink).toBeVisible();
+    await expect(this.collectionsLink).toBeVisible();
   }
 
   async expectGuestLinks() {

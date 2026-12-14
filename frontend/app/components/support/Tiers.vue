@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { mdiCheck, mdiCheckCircleOutline, mdiHelpCircleOutline, mdiLinkVariant, mdiPatreon, mdiPlus } from '@mdi/js';
+import { mdiCheck, mdiHelpCircleOutline, mdiLinkVariant, mdiPatreon, mdiPlus } from '@mdi/js';
 import { handleApiError } from '~/utils/apiError';
 import { posthog } from '~/utils/posthogClient';
 import {
@@ -144,29 +144,25 @@ const faq = computed(() => [
       </i18n-t>
       <p class="mt-4 text-center text-base text-ink-muted md:text-lg" data-reveal>{{ t('support.tiersIntro') }}</p>
 
-      <div
+      <UiCallout
         v-if="activeSupportTier"
+        variant="tip"
+        :title="t('support.activeBanner.title', { tier: tierName(activeSupportTier) })"
         data-testid="support-active-banner"
-        class="mt-6 flex flex-col gap-3 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
+        class="mt-6"
       >
-        <div class="flex items-start gap-3">
-          <UiBaseIcon :path="mdiCheckCircleOutline" :size="20" class="mt-0.5 shrink-0 text-emerald-400" />
-          <div>
-            <p class="text-sm font-semibold text-ink">
-              {{ t('support.activeBanner.title', { tier: tierName(activeSupportTier) }) }}
-            </p>
-            <p v-if="quota?.limit" class="mt-0.5 text-xs text-ink-muted">
-              {{ t('support.activeBanner.quota', { limit: formatNumber(quota.limit) }) }}
-            </p>
-          </div>
-        </div>
-        <NuxtLink
-          :to="localePath('/user/connections')"
-          class="inline-flex h-9 shrink-0 items-center justify-center rounded-lg border border-hairline bg-surface-lift px-3.5 text-xs font-semibold text-ink transition-colors hover:border-brand/50 hover:bg-surface-hover"
-        >
-          {{ t('support.activeBanner.manage') }}
-        </NuxtLink>
-      </div>
+        <p v-if="quota?.limit">
+          {{ t('support.activeBanner.quota', { limit: formatNumber(quota.limit) }) }}
+        </p>
+        <template #actions>
+          <NuxtLink
+            :to="localePath('/user/connections')"
+            class="inline-flex h-9 shrink-0 items-center justify-center rounded-lg border border-hairline bg-surface-lift px-3.5 text-xs font-semibold text-ink transition-colors hover:border-brand/50 hover:bg-surface-hover"
+          >
+            {{ t('support.activeBanner.manage') }}
+          </NuxtLink>
+        </template>
+      </UiCallout>
 
       <!-- Tiers: 4 aligned internal sections via CSS subgrid on lg+. -->
       <ul class="tier-cards-grid mt-12 grid gap-5 lg:grid-cols-3" data-testid="support-tier-cards">

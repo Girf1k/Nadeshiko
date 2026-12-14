@@ -1,19 +1,14 @@
 <script setup lang="ts">
 import { DISCORD_INVITE_URL } from '#shared/utils/socialLinks';
-import { NAV_MENU } from '~/utils/navMenu';
+import { menuSections, navMenu } from '~/utils/navMenu';
 import {
   mdiAccountCircleOutline,
   mdiMagnify,
-  mdiApi,
-  mdiInformationOutline,
-  mdiNewspaperVariantOutline,
   mdiCogOutline,
-  mdiSync,
-  mdiFormatListBulletedSquare,
+  mdiViewDashboardOutline,
   mdiLogin,
   mdiLogout,
   mdiMessageTextOutline,
-  mdiHandHeartOutline,
   mdiShieldCrownOutline,
   mdiWeatherNight,
   mdiWhiteBalanceSunny,
@@ -21,6 +16,7 @@ import {
 
 const store = userStore();
 const isAuth = computed(() => store.isLoggedIn);
+const groups = computed(() => navMenu(isAuth.value));
 const isAdmin = computed(() => store.isAdmin);
 const localePath = useLocalePath();
 const { attribute: themeAttribute, setPreference: setThemePreference } = useThemePreference();
@@ -121,25 +117,15 @@ watch(isAuth, () => void loadOpenPolls(true));
                 </div>
             </div>
 
-            <!-- From xl, not xl: with the three menus the Spanish header needs ~1,090px, so at 1024px the Profile menu
-                 was pushed off screen. -->
             <div class="hidden xl:flex xl:flex-1 xl:items-center xl:ps-5">
                 <div class="gap-6 flex xl:flex-row xl:mr-auto whitespace-nowrap">
-                    <LayoutNavMenu />
-                    <NuxtLink to="/docs/api/index.html" external
-                        class="text-sm font-semibold text-white transition-all duration-200 hover:text-opacity-80">
+                    <LayoutNavMenu :groups="groups" />
+                    <NuxtLink to="/docs/api/index.html" external data-testid="nav-api"
+                        class="text-sm font-semibold text-white transition-colors hover:text-white/80">
                         {{ $t("navbar.buttons.api") }}
                     </NuxtLink>
-                    <NuxtLink :to="localePath('/blog')" data-testid="nav-blog"
-                        class="text-sm font-semibold text-white transition-all duration-200 hover:text-opacity-80">
-                        {{ $t("navbar.buttons.blog") }}
-                    </NuxtLink>
-                    <NuxtLink :to="localePath('/about')" data-testid="nav-about"
-                        class="text-sm font-semibold text-white transition-all duration-200 hover:text-opacity-80">
-                        {{ $t("navbar.buttons.about") }}
-                    </NuxtLink>
                     <NuxtLink :to="localePath('/plus')" data-testid="nav-plus"
-                        class="text-sm font-semibold text-white transition-all duration-200 hover:text-opacity-80">
+                        class="text-sm font-semibold text-white transition-colors hover:text-white/80">
                         {{ $t("navbar.buttons.supporters") }}
                     </NuxtLink>
                 </div>
@@ -190,12 +176,6 @@ watch(isAuth, () => void loadOpenPolls(true));
                                 <ClientOnly>
                                     <NuxtLink v-if="isAuth" :to="localePath('/user/settings')" data-testid="nav-settings" :prefetch="false">
                                         <SearchDropdownItem :text="$t('navbar.buttons.settings')" :icon-path="mdiCogOutline" />
-                                    </NuxtLink>
-                                    <NuxtLink v-if="isAuth" :to="localePath('/user/sync')" data-testid="nav-anki" :prefetch="false">
-                                        <SearchDropdownItem :text="$t('accountSettings.tabs.sync')" :icon-path="mdiSync" />
-                                    </NuxtLink>
-                                    <NuxtLink v-if="isAuth" :to="localePath('/user/collections')" data-testid="nav-collections" :prefetch="false">
-                                        <SearchDropdownItem :text="$t('navbar.buttons.collections')" :icon-path="mdiFormatListBulletedSquare" />
                                     </NuxtLink>
                                     <NuxtLink v-if="isAdmin" :to="localePath('/admin')" data-testid="nav-admin" :prefetch="false">
                                         <SearchDropdownItem :text="$t('navbar.buttons.admin')" :icon-path="mdiShieldCrownOutline" />
@@ -262,44 +242,52 @@ watch(isAuth, () => void loadOpenPolls(true));
             </div>
 
             <div class="flex flex-col py-2">
-                <template v-for="group in NAV_MENU" :key="group.key">
-                    <p class="px-5 pb-1 pt-3 text-xs font-semibold uppercase tracking-wide text-ink-faint">
+                <template v-for="group in groups" :key="group.key">
+                    <NuxtLink v-if="group.to" :to="localePath(group.to)" :data-testid="`nav-${group.key}-mobile`" :prefetch="false"
+                        class="nd-sidebar-link flex items-center gap-3 px-5 py-3 text-sm font-medium text-ink">
+                        <UiBaseIcon :path="mdiViewDashboardOutline" size="18" />{{ $t(`navbar.menu.${group.key}`) }}
+                    </NuxtLink>
+                    <p v-else class="px-5 pb-1 pt-3 text-xs font-semibold uppercase tracking-wide text-ink-faint">
                         {{ $t(`navbar.menu.${group.key}`) }}
                     </p>
-                    <NuxtLink v-for="item in group.items" :key="item.key"
-                        :to="localePath(item.to)"
-                        class="nd-sidebar-link flex items-start gap-3 px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-neutral-300 dark:hover:bg-neutral-700">
-                        <UiBaseIcon :path="item.icon" :size="18" class="mt-0.5 shrink-0" />
-                        <span class="min-w-0">
-                            <span class="flex items-center gap-1.5">
-                                {{ $t(`navbar.buttons.${item.key}`) }}
-                                <ClientOnly>
-                                    <span v-if="item.pollDot && hasPendingPoll" class="size-1.5 rounded-full bg-brand" />
-                                </ClientOnly>
+                    <div v-for="section in menuSections(group)" :key="section.title ?? group.key" :class="{ contents: !section.title }">
+                      <h3 v-if="section.title && section.title !== group.key" class="px-5 pt-2 pb-1 text-xs font-medium text-ink-muted">{{ $t(`navbar.menu.${section.title}`) }}</h3>
+                      <template v-for="item in section.items" :key="item.key">
+                        <button v-if="item.requiresAuth && !isAuth" type="button"
+                            class="nd-sidebar-link flex w-full cursor-pointer items-start gap-3 px-5 py-2.5 text-start text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-neutral-300 dark:hover:bg-neutral-700"
+                            @click="closeNavSidebar(); showLoginModal('mining')">
+                            <UiBaseIcon :path="item.icon" :size="18" class="mt-0.5 shrink-0" />
+                            <span class="min-w-0">
+                                <span class="flex items-center gap-1.5">
+                                    {{ $t(`navbar.buttons.${item.key}`) }}
+                                </span>
+                                <span class="block text-xs font-normal text-ink-muted">{{ $t(`navbar.descriptions.${item.key}`) }}</span>
                             </span>
-                            <span class="block text-xs font-normal text-ink-muted">{{ $t(`navbar.descriptions.${item.key}`) }}</span>
-                        </span>
-                    </NuxtLink>
+                        </button>
+                        <NuxtLink v-else
+                            :to="localePath(item.to)"
+                            class="nd-sidebar-link flex items-start gap-3 px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-neutral-300 dark:hover:bg-neutral-700">
+                            <UiBaseIcon :path="item.icon" :size="18" class="mt-0.5 shrink-0" />
+                            <span class="min-w-0">
+                                <span class="flex items-center gap-1.5">
+                                    {{ $t(`navbar.buttons.${item.key}`) }}
+                                    <ClientOnly>
+                                        <span v-if="item.pollDot && hasPendingPoll" class="size-1.5 rounded-full bg-brand" />
+                                    </ClientOnly>
+                                </span>
+                                <span class="block text-xs font-normal text-ink-muted">{{ $t(`navbar.descriptions.${item.key}`) }}</span>
+                            </span>
+                        </NuxtLink>
+                      </template>
+                    </div>
                 </template>
                 <div class="nd-menu-divider my-2" />
-                <NuxtLink to="/docs/api/index.html" external
+                <NuxtLink to="/docs/api/index.html" external data-testid="nav-api-mobile"
                     class="nd-sidebar-link flex items-center gap-3 px-5 py-3 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-neutral-300 dark:hover:bg-neutral-700">
-                    <UiBaseIcon :path="mdiApi" :size="18" />
                     {{ $t("navbar.buttons.api") }}
                 </NuxtLink>
-                <NuxtLink :to="localePath('/blog')"
+                <NuxtLink :to="localePath('/plus')" data-testid="nav-plus-mobile"
                     class="nd-sidebar-link flex items-center gap-3 px-5 py-3 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-neutral-300 dark:hover:bg-neutral-700">
-                    <UiBaseIcon :path="mdiNewspaperVariantOutline" :size="18" />
-                    {{ $t("navbar.buttons.blog") }}
-                </NuxtLink>
-                <NuxtLink :to="localePath('/about')"
-                    class="nd-sidebar-link flex items-center gap-3 px-5 py-3 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-neutral-300 dark:hover:bg-neutral-700">
-                    <UiBaseIcon :path="mdiInformationOutline" :size="18" />
-                    {{ $t("navbar.buttons.about") }}
-                </NuxtLink>
-                <NuxtLink :to="localePath('/plus')"
-                    class="nd-sidebar-link flex items-center gap-3 px-5 py-3 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-neutral-300 dark:hover:bg-neutral-700">
-                    <UiBaseIcon :path="mdiHandHeartOutline" :size="18" />
                     {{ $t("navbar.buttons.supporters") }}
                 </NuxtLink>
                 <!-- The floating button is hidden below `sm`, so on a phone this
@@ -319,16 +307,6 @@ watch(isAuth, () => void loadOpenPolls(true));
                             class="nd-sidebar-link flex items-center gap-3 px-5 py-3 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-neutral-300 dark:hover:bg-neutral-700">
                             <UiBaseIcon :path="mdiCogOutline" :size="18" />
                             {{ $t('navbar.buttons.settings') }}
-                        </NuxtLink>
-                        <NuxtLink :to="localePath('/user/sync')"
-                            class="nd-sidebar-link flex items-center gap-3 px-5 py-3 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-neutral-300 dark:hover:bg-neutral-700">
-                            <UiBaseIcon :path="mdiSync" :size="18" />
-                            {{ $t('accountSettings.tabs.sync') }}
-                        </NuxtLink>
-                        <NuxtLink :to="localePath('/user/collections')"
-                            class="nd-sidebar-link flex items-center gap-3 px-5 py-3 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-neutral-300 dark:hover:bg-neutral-700">
-                            <UiBaseIcon :path="mdiFormatListBulletedSquare" :size="18" />
-                            {{ $t('navbar.buttons.collections') }}
                         </NuxtLink>
                         <NuxtLink v-if="isAdmin" :to="localePath('/admin')" data-testid="nav-admin-mobile"
                             class="nd-sidebar-link flex items-center gap-3 px-5 py-3 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-neutral-300 dark:hover:bg-neutral-700">

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import type { Token } from '@brigadasos/nadeshiko-sdk';
 import { enrichTokens, type SlimToken, type EnrichedToken } from '~/utils/tokenEnrichment';
 import { tabStop, tokenKeyAction } from '~/utils/tokenNavigation';
 import {
@@ -44,7 +43,9 @@ import { NESTED_IN_TOKEN_TOOLTIP_KEY } from '~/composables/useDropdownState';
 import { useVocabulary, type VocabStateName } from '~/composables/useVocabulary';
 
 type Props = {
-  tokens: Token[];
+  tokens: SlimToken[];
+  /** Local notes should only trigger dictionary requests on explicit activation. */
+  disablePrefetch?: boolean;
   highlight?: string;
   /**
    * The segment these tokens came from, which the card mines into Anki.
@@ -67,7 +68,7 @@ const emit = defineEmits<{
 }>();
 
 const enrichedTokens = computed<EnrichedToken[]>(() => {
-  return enrichTokens(props.tokens as SlimToken[], props.highlight);
+  return enrichTokens(props.tokens, props.highlight);
 });
 
 const { isEnabled: vocabEnabled, markWord, sessionOverrides, level: comprehensionLevel } = useVocabulary();
@@ -95,7 +96,7 @@ const currentJmdictWordId = computed<number | null>(() => {
 });
 function onWordStateChanged(state: VocabStateName | null) {
   if (state === 'known' || state === 'ignored') {
-    hoveredToken.value = null;
+    closeTooltip();
   }
 }
 
@@ -390,6 +391,7 @@ function reportCardOutcome(token: EnrichedToken, answer: WordLookup, fromCache: 
 let prefetchTimer: ReturnType<typeof setTimeout> | null = null;
 
 const onTokenHover = (token: EnrichedToken) => {
+  if (props.disablePrefetch) return;
   // Delay until the pointer rests; fetching every crossed token would queue the clicked word behind unwanted
   // requests.
   if (prefetchTimer !== null) clearTimeout(prefetchTimer);
@@ -591,6 +593,8 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+  onTokenHoverEnd();
+  if (hoveredToken.value) closeTooltip();
   // Unconditional: `removeEventListener` for a listener that was never added is
   // a no-op, and matching the flag here would strand the listeners if it ever
   // changed between mount and unmount.
@@ -905,7 +909,7 @@ const mineBlockedMessage = computed(() => {
 
 const openAnkiSettings = () => {
   closeTooltip();
-  void router.push(localePath('/user/sync'));
+  void router.push(localePath('/studio/anki'));
 };
 
 const dictionaryLinks = computed(() => {

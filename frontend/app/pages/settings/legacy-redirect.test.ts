@@ -50,7 +50,12 @@ describe('where each old path now goes', () => {
     ['/settings/settings', '/en/user/settings'],
     ['/settings/dashboard', '/en/user/admin/users'],
     ['/settings/reports', '/en/user/admin/reports'],
+    ['/settings/dictionaries', '/en/user/dictionaries'],
+    ['/settings/leeches', '/en/user/leeches'],
+    ['/settings/anki', '/en/user/sync'],
+    ['/settings/preferences', '/en/user/mining-preferences'],
     ['/settings/sync', '/en/user/sync'],
+    ['/settings/vocabulary', '/en/user/vocabulary'],
     ['/settings/collections', '/en/user/collections'],
   ])('%s becomes %s', (from, to) => {
     expect(redirectFor(from)?.[0]).toBe(to);

@@ -4,29 +4,7 @@ import type { Page, Route } from '@playwright/test';
 const ANKI_ADDRESS = 'http://127.0.0.1:8765';
 const MODEL_FIELDS = ['Expression', 'Meaning'];
 
-/**
- * The field placeholder menu, and the one item in it that replaces the list
- * around it.
- *
- * Drilling into the dictionary picker swaps the whole menu body, which unmounts
- * the item the reader just clicked. That is the shape the container's
- * click-outside check used to get wrong: Vue's patch lands during the microtask
- * checkpoint between listeners, so by the time the click reached `document` the
- * clicked node was detached and `contains` reported it as outside -- dismissing
- * the menu on the way in. These tests are about the menu SURVIVING each step,
- * which is why every one of them asserts on the menu still being there rather
- * than only on what landed in the input.
- *
- * AnkiConnect is a service on the reader's own machine, mocked the same way
- * anki-deck-model.spec.ts mocks it. The dictionaries come from `/v1/user/dictionaries`,
- * so that endpoint is stubbed too -- a reader with no custom dictionaries is never
- * offered the submenu at all.
- *
- * Runs at desktop width, where the fields are a two-column table. Below `md`
- * every row becomes a block with its name above its own full-width input, which
- * is why the menu is scoped to the ROW here rather than to the page: it is an
- * ordinary absolutely-positioned menu inside the row, not a teleported one.
- */
+// The picker is teleported to the viewport so sticky toolbars and the last row cannot clip it.
 async function mockAnki(page: Page) {
   await page.route(`${ANKI_ADDRESS}/**`, async (route: Route) => {
     const body = route.request().postDataJSON() as { action: string };
@@ -51,7 +29,7 @@ async function mockAnki(page: Page) {
 
 /**
  * One uploaded custom dictionary alongside built-in JMdict, offering two rows
- * in the `{definition:<slug>}` submenu.
+ * in the `{definition:<slug>}` tab.
  */
 async function mockUserDictionaries(page: Page) {
   await page.route('**/v1/user/dictionaries', (route: Route) =>
@@ -102,36 +80,25 @@ const openFieldTable = async (page: Page) => {
 };
 
 test.describe('Anki field placeholder menu', () => {
-  test('drilling into the dictionary list keeps the menu open', async ({ authenticatedPage: page }) => {
+  test('switches between groups without closing the menu', async ({ authenticatedPage: page }) => {
     const row = await openFieldTable(page);
-    const menu = row.getByTestId('dropdown-menu');
-
-    // Focusing the input is what opens the menu -- the chevron is a second way
-    // in, not the only one.
     await row.getByTestId('anki-field-value').click();
-    await expect(menu).toBeVisible();
-
-    await row.getByTestId('anki-dictionary-submenu').click();
-
-    // The regression: the menu is still here, now showing the level below.
-    await expect(menu).toBeVisible();
-    await expect(row.getByTestId('anki-dictionary-option')).toHaveCount(2);
-    await expect(row.getByTestId('anki-dictionary-submenu')).toHaveCount(0);
+    const menu = page.getByTestId('anki-marker-picker');
+    await menu.getByTestId('anki-category-dictionary').click();
+    await expect(menu.getByTestId('anki-dictionary-option')).toHaveCount(2);
+    await menu.getByTestId('anki-category-word').click();
+    await expect(menu.locator('[data-marker="word"]')).toBeVisible();
   });
 
-  test('coming back out of the dictionary list keeps the menu open', async ({ authenticatedPage: page }) => {
+  test('search finds named dictionaries across groups and Escape closes', async ({ authenticatedPage: page }) => {
     const row = await openFieldTable(page);
-    const menu = row.getByTestId('dropdown-menu');
-
     await row.getByTestId('anki-field-value').click();
-    await row.getByTestId('anki-dictionary-submenu').click();
-    await expect(row.getByTestId('anki-dictionary-option')).toHaveCount(2);
-
-    // Back swaps the body the same way going in did, so it fails the same way.
-    await row.getByTestId('anki-dictionary-back').click();
-
-    await expect(menu).toBeVisible();
-    await expect(row.getByTestId('anki-dictionary-submenu')).toBeVisible();
+    const search = page.getByTestId('anki-marker-search');
+    await search.fill('三省堂');
+    await search.press('Enter');
+    await expect(row.getByTestId('anki-field-value')).toHaveValue('{definition:sanseido}');
+    await search.press('Escape');
+    await expect(search).toHaveCount(0);
   });
 
   /** Picking APPENDS, so the menu stays open to stack a second one -- the
@@ -141,21 +108,21 @@ test.describe('Anki field placeholder menu', () => {
     const input = row.getByTestId('anki-field-value');
 
     await input.click();
-    await row.getByTestId('anki-dictionary-submenu').click();
-    await row.getByTestId('anki-dictionary-option').first().click();
+    await page.getByTestId('anki-category-dictionary').click();
+    await page.getByTestId('anki-dictionary-option').first().click();
 
     await expect(input).toHaveValue('{definition:sanseido}');
-    await expect(row.getByTestId('dropdown-menu')).toBeVisible();
+    await expect(page.getByTestId('anki-marker-picker')).toBeVisible();
 
     // And a second, onto the same field, without reopening anything.
-    await row.getByTestId('anki-dictionary-option').nth(1).click();
+    await page.getByTestId('anki-dictionary-option').nth(1).click();
     await expect(input).toHaveValue('{definition:sanseido}<br>{definition:jmdict}');
   });
 
   /** The menu still has to close when the reader is actually done with it. */
   test('closes on a click outside it', async ({ authenticatedPage: page }) => {
     const row = await openFieldTable(page);
-    const menu = row.getByTestId('dropdown-menu');
+    const menu = page.getByTestId('anki-marker-picker');
 
     await row.getByTestId('anki-field-value').click();
     await expect(menu).toBeVisible();

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SettingsSection from './SettingsSection.vue';
 import { mdiCheck, mdiLockOutline, mdiRefresh, mdiShieldLockOutline, mdiThumbUpOutline } from '@mdi/js';
 import { useTrackerSync } from '~/composables/useTrackerSync';
 import { apiErrorDetail, apiErrorStatus, handleApiError } from '~/utils/apiError';
@@ -17,9 +18,12 @@ const { state, loading, working, load, startLink, syncNow, updateSettings, disco
 
 const showMissing = ref(false);
 
-onMounted(() => {
-  load(true);
-});
+const attemptedLoad = ref(false);
+async function refreshTracker() {
+  await load(true);
+  attemptedLoad.value = true;
+}
+onMounted(refreshTracker);
 
 const connection = computed(() => state.value?.connection ?? null);
 const coverage = computed(() => state.value?.coverage ?? null);
@@ -145,303 +149,295 @@ async function toggleSetting(key: keyof TrackerSettings) {
 </script>
 
 <template>
-  <section id="anime-tracker" class="nd-settings-section scroll-mt-24" data-testid="tracker-connection-card">
-    <h2 class="nd-settings-section-label">{{ t('connections.tracker.title') }}</h2>
-
-    <div class="nd-settings-group">
-      <!-- Disconnected state: one tracker at a time; linking another replaces it -->
-      <template v-if="!connection">
-        <div class="nd-settings-item">
-          <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-            <div class="flex items-center gap-3 min-w-0">
-              <div
-                class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-[#02a9ff] text-on-accent"
-                aria-hidden="true"
-              >
-                <UiBaseIcon :path="ANILIST_ICON_PATH" size="22" />
-              </div>
-              <div class="min-w-0">
-                <p class="nd-settings-row-title">{{ t('connections.tracker.anilistName') }}</p>
-                <p class="nd-settings-row-desc">{{ t('connections.tracker.anilistDescription') }}</p>
-              </div>
+  <SettingsSection :title="t('connections.tracker.title')" id="anime-tracker" class="scroll-mt-24" data-testid="tracker-connection-card">
+    <div v-if="attemptedLoad && !stateLoaded && !loading" class="nd-settings-item flex flex-wrap items-center justify-between gap-3">
+      <p role="alert" class="text-sm text-ink-muted">{{ t('errors.generic') }}</p>
+      <button type="button" class="nd-btn" @click="refreshTracker">{{ t('searchContainer.retryButton') }}</button>
+    </div>
+    <!-- Disconnected state: one tracker at a time; linking another replaces it -->
+    <template v-if="!connection">
+      <div class="nd-settings-item">
+        <div class="nd-settings-row">
+          <div class="flex items-center gap-3 min-w-0">
+            <div
+              class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-[#02a9ff] text-on-accent"
+              aria-hidden="true"
+            >
+              <UiBaseIcon :path="ANILIST_ICON_PATH" size="22" />
             </div>
-            <div class="flex gap-2 shrink-0">
-              <button
-                type="button"
-                class="nd-btn-accent grow sm:grow-0"
-                :disabled="working || loading || !stateLoaded || !anilistConfigured"
-                data-testid="tracker-connect-anilist"
-                @click="startLink('ANILIST')"
-              >
-                {{ anilistConfigured ? t('connections.tracker.connect') : t('connections.tracker.unavailable') }}
-              </button>
+            <div class="min-w-0">
+              <p class="nd-settings-row-title">{{ t('connections.tracker.anilistName') }}</p>
+              <p class="nd-settings-row-desc">{{ t('connections.tracker.anilistDescription') }}</p>
             </div>
           </div>
-        </div>
-
-        <div class="nd-settings-item" :class="{ 'opacity-70': !malConfigured }">
-          <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-            <div class="flex items-center gap-3 min-w-0">
-              <div
-                class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-[#2e51a2] text-on-accent"
-                aria-hidden="true"
-              >
-                <UiBaseIcon :path="MYANIMELIST_ICON_PATH" size="22" />
-              </div>
-              <div class="min-w-0">
-                <div class="flex items-center gap-2">
-                  <p class="nd-settings-row-title">{{ t('connections.tracker.malName') }}</p>
-                  <span
-                    v-if="!malConfigured"
-                    class="rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-medium text-white/70"
-                  >
-                    {{ t('connections.tracker.comingSoon') }}
-                  </span>
-                </div>
-                <p class="nd-settings-row-desc">{{ t('connections.tracker.malDescription') }}</p>
-              </div>
-            </div>
-            <div v-if="malConfigured" class="flex gap-2 shrink-0">
-              <button
-                type="button"
-                class="nd-btn-accent grow sm:grow-0"
-                :disabled="working || loading || !stateLoaded"
-                data-testid="tracker-connect-mal"
-                @click="startLink('MAL')"
-              >
-                {{ t('connections.tracker.connectMal') }}
-              </button>
-            </div>
+          <div class="flex gap-2 shrink-0">
+            <button
+              type="button"
+              class="nd-btn grow sm:grow-0"
+              :disabled="working || loading || !stateLoaded || !anilistConfigured"
+              data-testid="tracker-connect-anilist"
+              @click="startLink('ANILIST')"
+            >
+              {{ anilistConfigured ? t('connections.tracker.connect') : t('connections.tracker.unavailable') }}
+            </button>
           </div>
         </div>
-      </template>
+      </div>
 
-      <!-- Connected state -->
-      <template v-else>
-        <div class="nd-settings-item">
-          <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-            <div class="flex items-center gap-3 min-w-0">
-              <div
-                class="flex size-10 shrink-0 items-center justify-center rounded-lg text-on-accent"
-                :class="trackerBrandBgClass(connection.provider)"
-                aria-hidden="true"
-              >
-                <UiBaseIcon :path="trackerIconPath(connection.provider)" size="22" />
-              </div>
-              <div class="min-w-0">
-                <p class="nd-settings-row-title" data-testid="tracker-connected-title">
-                  {{
-                    t('connections.tracker.linkedAs', {
-                      provider: connection.provider === 'ANILIST' ? t('connections.tracker.anilistName') : t('connections.tracker.malName'),
-                      username: connection.externalUsername || t('connections.tracker.defaultAccount'),
-                    })
-                  }}
-                </p>
-                <p class="nd-settings-row-desc">
-                  {{ t('connections.tracker.lastSynced', { date: formattedLastSync }) }}
-                </p>
-              </div>
+      <div class="nd-settings-item" :class="{ 'opacity-70': !malConfigured }">
+        <div class="nd-settings-row">
+          <div class="flex items-center gap-3 min-w-0">
+            <div
+              class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-[#2e51a2] text-on-accent"
+              aria-hidden="true"
+            >
+              <UiBaseIcon :path="MYANIMELIST_ICON_PATH" size="22" />
             </div>
-
-            <div class="flex flex-wrap gap-2 shrink-0">
-              <button
-                type="button"
-                class="nd-btn inline-flex items-center gap-1.5"
-                :disabled="working || isCooldownActive"
-                :title="isCooldownActive ? t('connections.tracker.cooldownHint', { time: formattedNextSync }) : undefined"
-                data-testid="tracker-sync-now"
-                @click="syncNow()"
-              >
-                <UiBaseIcon :path="mdiRefresh" size="16" :class="{ 'animate-spin': working }" />
-                <span>
-                  {{
-                    isCooldownActive
-                      ? t('connections.tracker.syncCooldown', { time: formattedNextSync })
-                      : t('connections.tracker.syncNow')
-                  }}
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <p class="nd-settings-row-title">{{ t('connections.tracker.malName') }}</p>
+                <span
+                  v-if="!malConfigured"
+                  class="rounded-full bg-surface-lift px-2 py-0.5 text-[11px] font-medium text-ink-muted"
+                >
+                  {{ t('connections.tracker.comingSoon') }}
                 </span>
-              </button>
-              <button
-                type="button"
-                class="nd-btn"
-                :disabled="working"
-                data-testid="tracker-disconnect"
-                @click="handleDisconnect()"
-              >
-                {{ t('connections.tracker.disconnect') }}
-              </button>
+              </div>
+              <p class="nd-settings-row-desc">{{ t('connections.tracker.malDescription') }}</p>
             </div>
           </div>
-
-          <p
-            v-if="connection.lastSyncError"
-            class="mt-3 rounded-lg bg-red-500/10 px-3 py-2 text-xs text-red-300"
-            role="alert"
-            data-testid="tracker-sync-error"
-            :title="connection.lastSyncError"
-          >
-            {{ t('connections.tracker.syncFailed') }}
-          </p>
+          <div v-if="malConfigured" class="flex gap-2 shrink-0">
+            <button
+              type="button"
+              class="nd-btn grow sm:grow-0"
+              :disabled="working || loading || !stateLoaded"
+              data-testid="tracker-connect-mal"
+              @click="startLink('MAL')"
+            >
+              {{ t('connections.tracker.connectMal') }}
+            </button>
+          </div>
         </div>
+      </div>
+    </template>
 
-        <!-- Catalog coverage -->
-        <div v-if="coverage" class="nd-settings-item" data-testid="tracker-coverage">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <p class="nd-settings-row-title">
+    <!-- Connected state -->
+    <template v-else>
+      <div class="nd-settings-item">
+        <div class="nd-settings-row">
+          <div class="flex items-center gap-3 min-w-0">
+            <div
+              class="flex size-10 shrink-0 items-center justify-center rounded-lg text-on-accent"
+              :class="trackerBrandBgClass(connection.provider)"
+              aria-hidden="true"
+            >
+              <UiBaseIcon :path="trackerIconPath(connection.provider)" size="22" />
+            </div>
+            <div class="min-w-0">
+              <p class="nd-settings-row-title" data-testid="tracker-connected-title">
                 {{
-                  t('connections.tracker.coverageTitle', {
-                    inCatalog: coverage.inCatalog,
-                    total: coverage.total,
+                  t('connections.tracker.linkedAs', {
+                    provider: connection.provider === 'ANILIST' ? t('connections.tracker.anilistName') : t('connections.tracker.malName'),
+                    username: connection.externalUsername || t('connections.tracker.defaultAccount'),
                   })
                 }}
               </p>
+              <p class="nd-settings-row-desc">
+                {{ t('connections.tracker.lastSynced', { date: formattedLastSync }) }}
+              </p>
             </div>
-            <span class="text-xs font-semibold text-white/70">{{ coveragePercent }}%</span>
           </div>
 
-          <div class="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
-            <div class="h-full rounded-full bg-brand transition-all" :style="{ width: `${coveragePercent}%` }" />
-          </div>
-
-          <div v-if="state?.missingAnime.length" class="mt-3">
+          <div class="flex flex-wrap gap-2">
             <button
               type="button"
-              class="text-xs font-medium text-brand hover:text-brand-hover underline underline-offset-2"
-              data-testid="tracker-toggle-missing"
-              @click="showMissing = !showMissing"
+              class="nd-btn inline-flex items-center gap-1.5"
+              :disabled="working || isCooldownActive"
+              :title="isCooldownActive ? t('connections.tracker.cooldownHint', { time: formattedNextSync }) : undefined"
+              data-testid="tracker-sync-now"
+              @click="syncNow()"
             >
-              {{
-                showMissing
-                  ? t('connections.tracker.hideMissing')
-                  : t('connections.tracker.showMissing', { count: coverage.missing })
-              }}
+              <UiBaseIcon :path="mdiRefresh" size="16" :class="{ 'animate-spin': working }" />
+              <span>
+                {{
+                  isCooldownActive
+                    ? t('connections.tracker.syncCooldown', { time: formattedNextSync })
+                    : t('connections.tracker.syncNow')
+                }}
+              </span>
             </button>
-
-            <div v-if="showMissing" class="mt-2.5 space-y-1.5 max-h-56 overflow-y-auto pr-1">
-              <div
-                v-for="{ item, action } in missingRows"
-                :key="`${item.externalSource}-${item.externalId}`"
-                class="rounded-lg bg-white/5 px-3 py-1.5 text-xs"
-              >
-                <div class="flex items-center justify-between gap-3">
-                  <span class="truncate text-white/85">{{ item.title }}</span>
-                  <NuxtLink
-                    v-if="requestErrors[item.externalId]"
-                    :to="localePath('/requests')"
-                    class="shrink-0 font-medium text-brand hover:text-brand-hover underline underline-offset-2"
-                    data-testid="tracker-request-open-requests"
-                  >
-                    {{ t('requests.title') }}
-                  </NuxtLink>
-                  <span
-                    v-else-if="action.kind === 'declined'"
-                    class="shrink-0 font-medium text-ink-faint"
-                    data-testid="tracker-request-declined"
-                  >
-                    {{ t('requests.status.DECLINED') }}
-                  </span>
-                  <span
-                    v-else-if="action.kind === 'requested'"
-                    class="inline-flex shrink-0 items-center gap-1 font-medium text-emerald-300"
-                    data-testid="tracker-request-done"
-                  >
-                    <UiBaseIcon :path="mdiCheck" size="14" />
-                    {{
-                      action.status === 'OPEN'
-                        ? t('connections.tracker.requested')
-                        : t(`requests.status.${action.status}`)
-                    }}
-                  </span>
-                  <button
-                    v-else
-                    type="button"
-                    class="inline-flex shrink-0 items-center gap-1 font-medium text-brand hover:text-brand-hover disabled:opacity-50"
-                    :disabled="requested[item.externalId] === 'busy'"
-                    :data-testid="action.kind === 'vote' ? 'tracker-vote-missing' : 'tracker-request-missing'"
-                    @click="requestMissing(item)"
-                  >
-                    <template v-if="action.kind === 'vote'">
-                      <UiBaseIcon :path="mdiThumbUpOutline" size="14" />
-                      {{ action.voteCount }}
-                    </template>
-                    <template v-else>{{ t('connections.tracker.requestTitle') }}</template>
-                  </button>
-                </div>
-                <p
-                  v-if="requestErrors[item.externalId]"
-                  class="mt-1 text-[11px] text-amber-300/90"
-                  data-testid="tracker-request-error"
-                >
-                  {{ requestErrors[item.externalId] }}
-                </p>
-              </div>
-            </div>
+            <button
+              type="button"
+              class="nd-btn"
+              :disabled="working"
+              data-testid="tracker-disconnect"
+              @click="handleDisconnect()"
+            >
+              {{ t('connections.tracker.disconnect') }}
+            </button>
           </div>
         </div>
 
-        <!-- Patron automation & anti-spoiler controls. Free readers see the same rows locked, as a preview. -->
-        <div class="nd-settings-item space-y-3" data-testid="tracker-patron-settings">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
-              <UiBaseIcon :path="mdiShieldLockOutline" size="18" class="text-brand" />
-              <p class="nd-settings-row-title">{{ t('connections.tracker.patronSectionTitle') }}</p>
-            </div>
-            <NuxtLink
-              v-if="!canUsePatronPerks"
-              :to="localePath('/plus')"
-              class="inline-flex items-center gap-1 rounded-full bg-brand/15 px-2.5 py-0.5 text-xs font-medium text-brand hover:bg-brand/25 transition-colors"
-              data-testid="tracker-patron-cta"
-            >
-              <UiBaseIcon :path="mdiLockOutline" size="13" />
-              <span>{{ t('connections.tracker.unlockPatron') }}</span>
-            </NuxtLink>
-          </div>
+        <UiCallout
+          v-if="connection.lastSyncError"
+          variant="danger"
+          class="mt-3"
+          role="alert"
+          data-testid="tracker-sync-error"
+        >
+          <span :title="connection.lastSyncError">{{ t('connections.tracker.syncFailed') }}</span>
+        </UiCallout>
+      </div>
 
-          <div class="space-y-3">
-            <template v-for="setting in PATRON_SETTINGS" :key="setting.key">
-              <div v-if="canUsePatronPerks" class="flex items-center justify-between gap-4">
-                <div class="min-w-0">
-                  <p class="text-sm font-medium text-ink">{{ t(setting.label) }}</p>
-                  <p class="text-xs text-ink-muted">{{ t(setting.desc) }}</p>
-                </div>
-                <button
-                  type="button"
-                  role="switch"
-                  :aria-checked="connection.effectiveSettings[setting.key]"
-                  :disabled="working"
-                  class="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors disabled:opacity-40"
-                  :class="connection.effectiveSettings[setting.key] ? 'bg-brand' : 'bg-white/15'"
-                  :data-testid="setting.testId"
-                  @click="toggleSetting(setting.key)"
+      <!-- Catalog coverage -->
+      <div v-if="coverage" class="nd-settings-item" data-testid="tracker-coverage">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p class="nd-settings-row-title">
+              {{
+                t('connections.tracker.coverageTitle', {
+                  inCatalog: coverage.inCatalog,
+                  total: coverage.total,
+                })
+              }}
+            </p>
+          </div>
+          <span class="text-xs font-semibold text-ink-muted">{{ coveragePercent }}%</span>
+        </div>
+
+        <div class="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-surface-lift">
+          <div class="h-full rounded-full bg-brand transition-all" :style="{ width: `${coveragePercent}%` }" />
+        </div>
+
+        <div v-if="state?.missingAnime.length" class="mt-3">
+          <button
+            type="button"
+            class="text-xs font-medium text-brand hover:text-brand-hover underline underline-offset-2"
+            data-testid="tracker-toggle-missing"
+            @click="showMissing = !showMissing"
+          >
+            {{
+              showMissing
+                ? t('connections.tracker.hideMissing')
+                : t('connections.tracker.showMissing', { count: coverage.missing })
+            }}
+          </button>
+
+          <div v-if="showMissing" class="mt-2.5 space-y-1.5 max-h-56 overflow-y-auto pr-1">
+            <div
+              v-for="{ item, action } in missingRows"
+              :key="`${item.externalSource}-${item.externalId}`"
+              class="rounded-lg bg-surface px-3 py-1.5 text-xs"
+            >
+              <div class="flex items-center justify-between gap-3">
+                <span class="truncate text-ink">{{ item.title }}</span>
+                <NuxtLink
+                  v-if="requestErrors[item.externalId]"
+                  :to="localePath('/requests')"
+                  class="shrink-0 font-medium text-brand hover:text-brand-hover underline underline-offset-2"
+                  data-testid="tracker-request-open-requests"
                 >
-                  <span
-                    class="inline-block size-4 rounded-full bg-fixed-white transition-transform"
-                    :class="connection.effectiveSettings[setting.key] ? 'translate-x-6' : 'translate-x-1'"
-                  />
+                  {{ t('requests.title') }}
+                </NuxtLink>
+                <span
+                  v-else-if="action.kind === 'declined'"
+                  class="shrink-0 font-medium text-ink-faint"
+                  data-testid="tracker-request-declined"
+                >
+                  {{ t('requests.status.DECLINED') }}
+                </span>
+                <span
+                  v-else-if="action.kind === 'requested'"
+                  class="inline-flex shrink-0 items-center gap-1 font-medium text-emerald-300"
+                  data-testid="tracker-request-done"
+                >
+                  <UiBaseIcon :path="mdiCheck" size="14" />
+                  {{
+                    action.status === 'OPEN'
+                      ? t('connections.tracker.requested')
+                      : t(`requests.status.${action.status}`)
+                  }}
+                </span>
+                <button
+                  v-else
+                  type="button"
+                  class="inline-flex shrink-0 items-center gap-1 font-medium text-brand hover:text-brand-hover disabled:opacity-50"
+                  :disabled="requested[item.externalId] === 'busy'"
+                  :data-testid="action.kind === 'vote' ? 'tracker-vote-missing' : 'tracker-request-missing'"
+                  @click="requestMissing(item)"
+                >
+                  <template v-if="action.kind === 'vote'">
+                    <UiBaseIcon :path="mdiThumbUpOutline" size="14" />
+                    {{ action.voteCount }}
+                  </template>
+                  <template v-else>{{ t('connections.tracker.requestTitle') }}</template>
                 </button>
               </div>
-              <NuxtLink
-                v-else
-                :to="localePath('/plus')"
-                class="-mx-2 flex items-center justify-between gap-4 rounded-lg px-2 py-1 hover:bg-white/5 transition-colors"
-                :data-testid="`${setting.testId}-locked`"
+              <p
+                v-if="requestErrors[item.externalId]"
+                class="mt-1 text-[11px] text-amber-300/90"
+                data-testid="tracker-request-error"
               >
-                <div class="min-w-0">
-                  <p class="text-sm font-medium text-ink/80">{{ t(setting.label) }}</p>
-                  <p class="text-xs text-ink-muted">{{ t(setting.desc) }}</p>
-                </div>
-                <span
-                  class="inline-flex h-6 w-11 shrink-0 items-center justify-center rounded-full bg-white/10 text-ink-muted"
-                  :aria-label="t('connections.tracker.unlockPatron')"
-                >
-                  <UiBaseIcon :path="mdiLockOutline" size="14" />
-                </span>
-              </NuxtLink>
-            </template>
+                {{ requestErrors[item.externalId] }}
+              </p>
+            </div>
           </div>
         </div>
-      </template>
-    </div>
-  </section>
+      </div>
+
+      <!-- Patron automation & anti-spoiler controls. Free readers see the same rows locked, as a preview. -->
+      <div class="nd-settings-item space-y-3" data-testid="tracker-patron-settings">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <UiBaseIcon :path="mdiShieldLockOutline" size="18" class="text-brand" />
+            <p class="nd-settings-row-title">{{ t('connections.tracker.patronSectionTitle') }}</p>
+          </div>
+          <NuxtLink
+            v-if="!canUsePatronPerks"
+            :to="localePath('/plus')"
+            class="inline-flex items-center gap-1 rounded-full bg-brand/15 px-2.5 py-0.5 text-xs font-medium text-brand hover:bg-brand/25 transition-colors"
+            data-testid="tracker-patron-cta"
+          >
+            <UiBaseIcon :path="mdiLockOutline" size="13" />
+            <span>{{ t('connections.tracker.unlockPatron') }}</span>
+          </NuxtLink>
+        </div>
+
+        <div class="space-y-3">
+          <template v-for="setting in PATRON_SETTINGS" :key="setting.key">
+            <div v-if="canUsePatronPerks" class="flex items-center justify-between gap-4">
+              <div class="min-w-0">
+                <p class="nd-settings-row-title">{{ t(setting.label) }}</p>
+                <p class="nd-settings-row-desc">{{ t(setting.desc) }}</p>
+              </div>
+              <button
+                type="button" class="nd-settings-switch"
+                role="switch" :aria-label="t(setting.label)"
+                :aria-checked="connection.effectiveSettings[setting.key]"
+                :disabled="working"
+                :data-testid="setting.testId"
+                @click="toggleSetting(setting.key)" />
+            </div>
+            <NuxtLink
+              v-else
+              :to="localePath('/plus')"
+              class="-mx-2 flex items-center justify-between gap-4 rounded-lg px-2 py-1 hover:bg-surface transition-colors"
+              :data-testid="`${setting.testId}-locked`"
+            >
+              <div class="min-w-0">
+                <p class="nd-settings-row-title">{{ t(setting.label) }}</p>
+                <p class="nd-settings-row-desc">{{ t(setting.desc) }}</p>
+              </div>
+              <span
+                class="inline-flex h-6 w-11 shrink-0 items-center justify-center rounded-full bg-surface-lift text-ink-muted"
+                :aria-label="t('connections.tracker.unlockPatron')"
+              >
+                <UiBaseIcon :path="mdiLockOutline" size="14" />
+              </span>
+            </NuxtLink>
+          </template>
+        </div>
+      </div>
+    </template>
+  </SettingsSection>
 </template>

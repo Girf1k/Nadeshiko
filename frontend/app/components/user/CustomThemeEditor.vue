@@ -34,9 +34,9 @@ const edit = (patch: Partial<CustomTheme>) => {
 </script>
 
 <template>
-  <div class="mt-4 rounded-xl border border-hairline p-4" data-testid="custom-theme-editor">
+  <div class="mt-4 border-t border-line-subtle pt-4" data-testid="custom-theme-editor">
     <div class="grid gap-3 sm:grid-cols-3">
-      <label class="flex flex-col gap-1 text-sm text-gray-300">
+      <label class="flex flex-col gap-1 text-sm text-ink">
         {{ t('accountSettings.account.customTheme.base') }}
         <select
           class="nd-select"
@@ -48,7 +48,7 @@ const edit = (patch: Partial<CustomTheme>) => {
           <option value="light">{{ t('accountSettings.account.themeOptions.light') }}</option>
         </select>
       </label>
-      <label class="flex flex-col gap-1 text-sm text-gray-300">
+      <label class="flex flex-col gap-1 text-sm text-ink">
         {{ t('accountSettings.account.customTheme.accent') }}
         <input
           type="color"
@@ -58,7 +58,7 @@ const edit = (patch: Partial<CustomTheme>) => {
           @input="edit({ accent: ($event.target as HTMLInputElement).value })"
         />
       </label>
-      <label class="flex flex-col gap-1 text-sm text-gray-300">
+      <label class="flex flex-col gap-1 text-sm text-ink">
         {{ t('accountSettings.account.customTheme.background') }}
         <input
           type="color"
@@ -83,7 +83,7 @@ const edit = (patch: Partial<CustomTheme>) => {
       </div>
     </div>
 
-    <ul v-if="warnings.length" class="mt-3 space-y-1 text-sm text-amber-300" data-testid="custom-theme-warnings">
+    <ul v-if="warnings.length" class="mt-3 space-y-1 text-sm text-amber-700 dark:text-amber-300" data-testid="custom-theme-warnings">
       <li v-for="warning in warnings" :key="warning">
         {{ t(`accountSettings.account.customTheme.warning_${warning}`) }}
       </li>

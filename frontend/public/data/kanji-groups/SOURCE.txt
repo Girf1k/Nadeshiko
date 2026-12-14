@@ -1,0 +1,3 @@
+Unmodified grouping data from Kanji Grid Kuuuube, AGPL-3.0. See LICENSE.
+https://github.com/Kuuuube/kanjigrid/tree/d235cae7bc8d6ad66c7b363fb5a4234b3dd66400/data
+Original data sources are listed in each file.

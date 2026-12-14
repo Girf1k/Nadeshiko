@@ -320,6 +320,8 @@ interface PlayerState {
    */
   isBuffering: boolean;
   showPlayer: boolean;
+  /** A single clip controlled by its source view, independent of listening mode. */
+  isPreview: boolean;
   currentAudio: HTMLAudioElement | null;
   /** The url `currentAudio` was built from, so a stale element can be spotted. */
   currentSource: string | null;
@@ -355,6 +357,7 @@ export const usePlayerStore = defineStore('player', {
     isPlaying: false,
     isBuffering: false,
     showPlayer: false,
+    isPreview: false,
     currentAudio: null,
     currentSource: null,
     autoplay: false,
@@ -410,10 +413,20 @@ export const usePlayerStore = defineStore('player', {
   },
 
   actions: {
-    setPlaylist(results: SearchResult[], startIndex: number) {
+    playPreview(result: SearchResult) {
+      if (this.isPreview && this.currentResult?.segment.publicId === result.segment.publicId) {
+        if (this.isPlaying || this.isBuffering) this.pause();
+        else this.play();
+        return;
+      }
+      this.setPlaylist([result], 0, 'preview');
+    },
+
+    setPlaylist(results: SearchResult[], startIndex: number, mode: 'bar' | 'preview' = 'bar') {
       this.playlist = results;
       this.currentIndex = startIndex;
-      this.showPlayer = true;
+      this.isPreview = mode === 'preview';
+      this.showPlayer = !this.isPreview;
       this.isImmersive = false;
 
       // An earlier click whose play never started still counts as a click.
@@ -435,6 +448,7 @@ export const usePlayerStore = defineStore('player', {
     },
 
     handleEnded() {
+      if (this.isPreview) return this.hidePlayer();
       this.timesPlayed++;
       // Practice settings act only in listening mode; outside it the gap is 0 and every branch
       // below runs straight away, as it always has.
@@ -516,6 +530,7 @@ export const usePlayerStore = defineStore('player', {
      * advance past it.
      */
     handleClipUnplayable() {
+      if (this.isPreview) return this.hidePlayer();
       if (this.autoplay) {
         this.next('autoplay');
         return;
@@ -1015,6 +1030,7 @@ export const usePlayerStore = defineStore('player', {
       this.releaseAudio();
       dropPrefetch();
       useYoutubeSegmentPlayer().stop();
+      this.isPreview = false;
       this.showPlayer = false;
       this.playlist = [];
       this.currentIndex = null;

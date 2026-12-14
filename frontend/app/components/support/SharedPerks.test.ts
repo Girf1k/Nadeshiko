@@ -31,6 +31,26 @@ describe('Shared perks', () => {
     expect(render().get('[data-testid="support-shared-perks"]').attributes('id')).toBe('perks');
   });
 
+  test('Card Health swaps a difficult example for an i+1 clip and lets visitors undo it', async () => {
+    const card = render().get('[data-testid="perk-card-health"]');
+    expect(card.text()).toContain('support.shared.descriptions.cardHealth');
+    const button = card.get('[data-testid="perk-rescue"]');
+    expect(button.text()).toContain('support.shared.tryRescue');
+    expect(card.text()).toContain('i+3');
+    expect(card.get('img').attributes('src')).toBe('/assets/supporters/smart/blessing.webp');
+
+    await button.trigger('click');
+    expect(card.text()).toContain('それはすごい勇気ですね');
+    expect(card.text()).toContain('i+1');
+    expect(card.get('img').attributes('src')).toBe('/assets/supporters/smart/outstanding.webp');
+    expect(button.text()).toContain('support.shared.undoRescue');
+
+    await button.trigger('click');
+    expect(card.text()).toContain('知恵と勇気を持つ者に 神の祝福あれ');
+    expect(card.text()).toContain('i+3');
+    expect(button.text()).toContain('support.shared.tryRescue');
+  });
+
   test('a theme dot switches the screenshot and marks itself picked', async () => {
     const wrapper = render();
 

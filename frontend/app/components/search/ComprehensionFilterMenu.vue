@@ -160,7 +160,7 @@ function trackPaywallCta(source: 'search-chip' | 'search-dialog') {
         </div>
         <NuxtLink
           v-if="overview"
-          :to="localePath('/user/vocabulary')"
+          :to="localePath('/studio/vocabulary')"
           :title="`${t('comprehensionFilter.manage')} · ${t('comprehensionFilter.knownSummary', { count: formatNumber(overview.counts.known) })}`"
           :aria-label="t('comprehensionFilter.manage')"
           class="flex shrink-0 items-center border-l border-hairline px-3 text-ink-muted hover:text-ink hover:bg-surface-hover rounded-tr-lg"

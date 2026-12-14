@@ -78,6 +78,32 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
+test('mouse hover is opt-in and clicking keeps the preview open', async () => {
+  vi.useFakeTimers();
+  try {
+    const regular = render();
+    await regular.trigger('pointerenter', { pointerType: 'mouse' });
+    expect(menus()).toHaveLength(0);
+    const menu = render({ dropdownId: 'studio', openOnHover: true });
+    await menu.trigger('pointerenter', { pointerType: 'touch' });
+    expect(menus()).toHaveLength(0);
+    await menu.trigger('pointerenter', { pointerType: 'mouse' });
+    expect(menus()).toHaveLength(1);
+    await menu.trigger('pointerleave', { pointerType: 'mouse' });
+    await vi.advanceTimersByTimeAsync(200);
+    expect(menus()).toHaveLength(0);
+    await menu.trigger('pointerenter', { pointerType: 'mouse' });
+    await menu.get('.trigger').trigger('click');
+    await menu.trigger('pointerleave', { pointerType: 'mouse' });
+    await vi.advanceTimersByTimeAsync(200);
+    expect(menus()).toHaveLength(1);
+    await menu.get('.trigger').trigger('click');
+    expect(menus()).toHaveLength(0);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 describe('rendering', () => {
   test('a CLOSED menu is not in the document at all', async () => {
     // `v-if`, not `v-show`. A word page holds 123 of these; under `v-show` the

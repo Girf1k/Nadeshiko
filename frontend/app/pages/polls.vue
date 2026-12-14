@@ -75,9 +75,9 @@ watch(
       {{ t('polls.title') }}
     </h1>
 
-    <div v-if="failed" class="mt-5 rounded-xl border border-red-500/25 bg-red-500/10 p-5 text-sm text-red-200">
+    <UiCallout v-if="failed" variant="danger" role="alert" class="mt-5">
       {{ t('errors.generic') }}
-    </div>
+    </UiCallout>
 
     <div v-else-if="loading" class="mt-6 flex flex-col gap-4" aria-busy="true">
       <div v-for="n in 2" :key="n" class="h-44 animate-pulse rounded-xl border border-hairline bg-surface" />

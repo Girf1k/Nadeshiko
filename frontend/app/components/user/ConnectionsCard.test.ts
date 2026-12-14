@@ -126,6 +126,11 @@ describe('connecting and disconnecting Patreon', () => {
     mounted.push(wrapper);
     for (let i = 0; i < 5; i++) await nextTick();
 
+    expect(wrapper.find('[data-testid="patreon-connection-toggle"]').exists()).toBe(false);
+    $fetch.mockResolvedValueOnce({ connection: null, patreonUrl: 'https://www.patreon.com/c/NadeshikoApp' });
+    await wrapper.get('button').trigger('click');
+    await nextTick();
+    expect(toggle(wrapper).text()).toBe('connections.patreon.connect');
     expect(handleApiError).toHaveBeenCalledWith('patreonConnection.load', expect.anything(), { toastKey: false });
   });
 });

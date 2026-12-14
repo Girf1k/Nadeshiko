@@ -198,6 +198,15 @@ describe('which tokens a reader can press', () => {
     expect(wrapper.text()).toContain('猫');
   });
 
+  test('shows the search match and unfamiliar vocabulary together', async () => {
+    const wrapper = render([token('勇気'), token('を'), token('出して')], {
+      segment: { comprehension: { unknownTokens: [{ idx: 2, wordId: 42, word: '出す' }] } },
+    });
+    await wrapper.setProps({ highlight: '<em>勇気</em>を出して' });
+    expect(wrapper.get('.token--match').text()).toBe('勇気');
+    expect(wrapper.get('.token--unknown').text()).toBe('出して');
+  });
+
   test('a word is pressable', () => {
     expect(clickableTokens(render([token('猫')]))).toHaveLength(1);
   });
@@ -244,6 +253,28 @@ describe('opening the card', () => {
 
     expect(cardEl()?.textContent).not.toContain('looking');
     expect(fetchWord).not.toHaveBeenCalled();
+  });
+
+  test('local notes only look up a word on activation and display its pitch', async () => {
+    const wrapper = render([token('猫')]);
+    await wrapper.setProps({ disablePrefetch: true });
+    const word = clickableTokens(wrapper)[0]!;
+    vi.useFakeTimers();
+    try {
+      await word.trigger('mouseenter');
+      await word.trigger('focus');
+      await vi.advanceTimersByTimeAsync(300);
+      expect(fetchWord).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+    peekWord.mockReturnValue({
+      candidates: [candidate('猫', 'noun', { reading: 'ねこ', pitch: [{ downstep: 1 }] })],
+      reason: null,
+      nameOnly: false,
+    });
+    await word.trigger('click');
+    expect(cardEl()?.querySelector('.token-tooltip__pitch')).toBeTruthy();
   });
 
   test('an uncached word is asked for', async () => {

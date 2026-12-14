@@ -15,7 +15,7 @@ test.describe('Language switching', () => {
     await expect(page).toHaveURL(/\/es/, { timeout: 10_000 });
 
     // Verify navbar text changed to Spanish
-    await expect(page.locator('header').getByTestId('nav-about')).toHaveText('Sobre Nadeshiko', { timeout: 10_000 });
+    await expect(page.locator('header').getByTestId('nav-menu-explore')).toHaveText('Explorar', { timeout: 10_000 });
   });
 
   test('switching to Japanese navigates to /ja and updates UI text', async ({ page }) => {
@@ -38,7 +38,7 @@ test.describe('Language switching', () => {
     await langSelector.getByTestId('dropdown-menu').getByText('Español').click();
 
     await expect(page).toHaveURL(/\/es/, { timeout: 10_000 });
-    await expect(page.locator('header').getByTestId('nav-about')).toHaveText('Sobre Nadeshiko', { timeout: 10_000 });
+    await expect(page.locator('header').getByTestId('nav-menu-explore')).toHaveText('Explorar', { timeout: 10_000 });
 
     await page.locator('header').getByTestId('nav-menu-explore').click();
     await page.locator('header').getByTestId('nav-catalog').click();

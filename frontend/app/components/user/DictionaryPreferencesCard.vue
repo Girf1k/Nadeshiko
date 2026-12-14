@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SettingsSection from './SettingsSection.vue';
 import { mdiCheck } from '@mdi/js';
 import { useI18n } from 'vue-i18n';
 
@@ -42,73 +43,64 @@ const { presets: dictionaryPresets, isDictionaryEnabled, setDictionaryEnabled } 
 </script>
 
 <template>
-  <section class="nd-settings-section">
-    <h2 class="nd-settings-section-label">{{ $t('accountSettings.general.readingSectionTitle') }}</h2>
-
-    <div class="nd-settings-group">
-      <div class="nd-settings-item">
-        <div class="nd-settings-row">
-          <div class="min-w-0 flex-1">
-            <p class="nd-settings-row-title">{{ $t('accountSettings.account.definitionSize') }}</p>
-            <p class="nd-settings-row-desc">{{ $t('accountSettings.account.definitionSizeDescription') }}</p>
-          </div>
-          <fieldset
-            :aria-label="$t('accountSettings.account.definitionSize')"
-            data-testid="definition-size"
-            class="inline-flex shrink-0 self-start sm:self-center rounded-lg border border-hairline bg-background p-0.5"
-          >
-            <button
-              v-for="size in DEFINITION_SIZES"
-              :key="size"
-              type="button"
-              :aria-pressed="definitionTextSize === size"
-              :disabled="savingPreferences"
-              :data-testid="`definition-size-${size}`"
-              :class="[
-                'rounded-md px-3 py-1 text-xs sm:text-sm transition-colors disabled:opacity-50',
-                definitionTextSize === size
-                  ? 'bg-lift-strong text-ink font-medium shadow-sm'
-                  : 'text-ink-muted hover:text-ink',
-              ]"
-              @click="size !== definitionTextSize && updateDefinitionSize(size)"
-            >
-              {{ $t(`accountSettings.account.definitionSizeOptions.${size}`) }}
-            </button>
-          </fieldset>
+  <SettingsSection :title="$t('accountSettings.general.readingSectionTitle')">
+    <div class="nd-settings-item">
+      <div class="nd-settings-row">
+        <div class="min-w-0 flex-1">
+          <p class="nd-settings-row-title">{{ $t('accountSettings.account.definitionSize') }}</p>
+          <p class="nd-settings-row-desc">{{ $t('accountSettings.account.definitionSizeDescription') }}</p>
         </div>
-      </div>
-
-      <div class="nd-settings-item">
-        <p class="nd-settings-row-title">{{ $t('accountSettings.account.dictionaryLinks') }}</p>
-        <p class="nd-settings-row-desc">{{ $t('accountSettings.account.dictionaryLinksDescription') }}</p>
-        <div class="mt-3 flex flex-wrap gap-2">
-          <label
-            v-for="preset in dictionaryPresets"
-            :key="preset.id"
-            :class="[
-              'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm cursor-pointer transition-colors select-none focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand/60',
-              isDictionaryEnabled(preset.id)
-                ? 'nd-accent-bg-faint border-brand/50 text-ink font-medium'
-                : 'border-line-subtle bg-transparent text-ink-muted hover:border-hairline hover:bg-lift hover:text-ink',
-            ]"
+        <fieldset
+          :aria-label="$t('accountSettings.account.definitionSize')"
+          data-testid="definition-size"
+          class="nd-settings-segments min-w-0 flex-wrap self-start sm:self-center"
+        >
+          <button
+            v-for="size in DEFINITION_SIZES"
+            :key="size"
+            type="button"
+            :aria-pressed="definitionTextSize === size"
+            :disabled="savingPreferences"
+            :data-testid="`definition-size-${size}`"
+            class="flex-1 disabled:opacity-50"
+            @click="size !== definitionTextSize && updateDefinitionSize(size)"
           >
-            <input
-              type="checkbox"
-              :checked="isDictionaryEnabled(preset.id)"
-              class="sr-only"
-              @change="setDictionaryEnabled(preset.id, ($event.target as HTMLInputElement).checked)"
-            />
-            <UiBaseIcon
-              v-if="isDictionaryEnabled(preset.id)"
-              :path="mdiCheck"
-              size="15"
-              class="shrink-0 text-brand"
-              aria-hidden="true"
-            />
-            <span>{{ preset.label }}</span>
-          </label>
-        </div>
+            {{ $t(`accountSettings.account.definitionSizeOptions.${size}`) }}
+          </button>
+        </fieldset>
       </div>
     </div>
-  </section>
+
+    <div class="nd-settings-item">
+      <p class="nd-settings-row-title">{{ $t('accountSettings.account.dictionaryLinks') }}</p>
+      <p class="nd-settings-row-desc">{{ $t('accountSettings.account.dictionaryLinksDescription') }}</p>
+      <div class="mt-3 flex flex-wrap gap-2">
+        <label
+          v-for="preset in dictionaryPresets"
+          :key="preset.id"
+          :class="[
+            'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm cursor-pointer transition-colors select-none focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand/60',
+            isDictionaryEnabled(preset.id)
+              ? 'nd-accent-bg-faint border-brand/50 text-ink font-medium'
+              : 'border-line-subtle bg-transparent text-ink-muted hover:border-hairline hover:bg-lift hover:text-ink',
+          ]"
+        >
+          <input
+            type="checkbox"
+            :checked="isDictionaryEnabled(preset.id)"
+            class="sr-only"
+            @change="setDictionaryEnabled(preset.id, ($event.target as HTMLInputElement).checked)"
+          />
+          <UiBaseIcon
+            v-if="isDictionaryEnabled(preset.id)"
+            :path="mdiCheck"
+            size="15"
+            class="shrink-0 text-brand"
+            aria-hidden="true"
+          />
+          <span>{{ preset.label }}</span>
+        </label>
+      </div>
+    </div>
+  </SettingsSection>
 </template>

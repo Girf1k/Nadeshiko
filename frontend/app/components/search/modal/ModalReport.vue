@@ -144,12 +144,9 @@ const submitReport = async () => {
       </div>
 
       <div class="p-4 overflow-y-auto max-h-[70dvh] space-y-4">
-        <div
-          v-if="errorMessage"
-          class="p-3 text-sm text-red-400 bg-red-900/20 border border-red-700 rounded-lg"
-        >
+        <UiCallout v-if="errorMessage" variant="danger" role="alert">
           {{ errorMessage }}
-        </div>
+        </UiCallout>
 
         <div class="flex gap-1 bg-neutral-800/60 p-1 rounded-lg">
           <button

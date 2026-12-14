@@ -414,7 +414,7 @@ function openCoverageSetup() {
     useLoginModal().openLoginModal('smart_search');
     return;
   }
-  void router.push(localePath('/user/vocabulary'));
+  void router.push(localePath('/studio/vocabulary'));
 }
 
 async function openMediaComprehension(mediaInfo: Media, targetLevel: 0 | 1 | 2) {
@@ -667,7 +667,7 @@ watch(
 </script>
 
 <template>
-  <div class="nd-page-narrow min-h-screen px-4 md:px-0 pb-6">
+  <div class="nd-page-narrow min-h-screen px-4 pb-6 pt-5 md:px-0 sm:pt-7">
       <div class="inline-flex justify-between items-center w-full mb-3">
         <h1 class="text-[2.5rem] font-extrabold dark:text-white pl-4 leading-tight relative before:content-[''] before:absolute before:left-0 before:top-1 before:bottom-1 before:w-1 before:bg-button-accent-main before:rounded-sm">
           {{ $t('animeList.fullListTitle') }}
@@ -777,7 +777,7 @@ watch(
           <span>{{ t('mediaBrowse.coverageHookTitle') }}</span>
         </div>
         <NuxtLink
-          :to="localePath('/user/vocabulary')"
+          :to="localePath(user.isLoggedIn ? '/studio/vocabulary' : '/mining/vocabulary')"
           class="nd-btn-accent inline-flex h-8 shrink-0 items-center px-3 text-xs font-semibold"
         >
           {{ t('mediaBrowse.coverageHookCta') }}

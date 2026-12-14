@@ -113,8 +113,8 @@ describe('vocabulary importers', () => {
     );
 
     expect(res.matched).toEqual([
-      { wordId: 1196010, state: VOCAB_STATE.LEARNING, observedAtMs: 5_000 },
-      { wordId: 1358280, state: VOCAB_STATE.KNOWN, observedAtMs: 5_000 },
+      { wordId: 1196010, state: VOCAB_STATE.LEARNING, observedAtMs: 5_000, noteId: 2 },
+      { wordId: 1358280, state: VOCAB_STATE.KNOWN, observedAtMs: 5_000, noteId: 1 },
     ]);
     expect(res.ambiguous.map((a) => a.noteId)).toEqual([3]);
     expect(res.unmatched.map((u) => [u.noteId, u.reason])).toEqual([
@@ -151,10 +151,27 @@ describe('vocabulary importers', () => {
     );
 
     expect(res.matched).toEqual([
-      { wordId: 1196010, state: VOCAB_STATE.LEARNING, observedAtMs: 9_000 },
-      { wordId: 1358280, state: VOCAB_STATE.NEW, observedAtMs: 9_000 },
+      { wordId: 1196010, state: VOCAB_STATE.LEARNING, observedAtMs: 9_000, noteId: 3 },
+      { wordId: 1358280, state: VOCAB_STATE.NEW, observedAtMs: 9_000, noteId: 1 },
     ]);
     expect(res.skipped).toBe(1);
+  });
+
+  it('links the leech note even if another note for the same word has more lapses', () => {
+    const lookup = buildWordAttributionLookup(
+      [makeWord(1358280, '食べる', 'たべる', ['v1'], 300)],
+      [{ key: '食べる', word_id: 1358280 }],
+    );
+    const notes = [
+      { noteId: 1, rawWord: '食べる', intervalDays: 45, reps: 20, lapses: 10 },
+      { noteId: 2, rawWord: '食べる', intervalDays: 5, reps: 10, lapses: 8, isLeech: true },
+    ];
+    for (const items of [notes, [...notes].reverse()]) {
+      const { matched } = matchAnkiItems(items, lookup, new Map(), { nowMs: 5_000 });
+      expect(matched).toEqual([
+        { wordId: 1358280, state: VOCAB_STATE.KNOWN, observedAtMs: 5_000, noteId: 2, lapses: 10, isLeech: true },
+      ]);
+    }
   });
 
   it('parses plain text, TSV, CSV, and Anki .txt exports into matchable items', () => {

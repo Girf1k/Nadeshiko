@@ -4,18 +4,20 @@ import {
   mdiBellRing,
   mdiBookOpenPageVariantOutline,
   mdiEyeOffOutline,
+  mdiHeartPulse,
   mdiLock,
   mdiMagnify,
   mdiRocketLaunch,
   mdiSync,
   mdiThumbUp,
+  mdiUndoVariant,
 } from '@mdi/js';
 import { CUSTOM_DICTIONARY_LIMITS } from '@brigadasos/nadeshiko-shared/accountLimits';
 import { ANILIST_ICON_PATH, MYANIMELIST_ICON_PATH } from '~/utils/trackerIcons';
 
 /**
  * What every paid tier unlocks, one card per perk: a short title, then a stage with a small working demo of it.
- * Each demo plays by itself until the reader touches it (never with reduced motion). Frames and sentences are real
+ * Most demos play until the reader touches them (never with reduced motion). Frames and sentences are real
  * catalogue data saved under public/assets/supporters; the requests are real titles with made-up votes, and the
  * dictionaries and lists are made up.
  */
@@ -227,6 +229,13 @@ const GRAMMAR_SCENARIOS = [
   },
 ] as const;
 
+// The two 勇気 examples from Smart Search. Keep the action manual so it never changes under the pointer.
+const rescued = ref(false);
+const rescueExample = computed(() => rescued.value
+  ? { shot: 'outstanding', show: 'Death Note', before: 'それはすごい', after: 'ですね', level: 1 }
+  : { shot: 'blessing', show: 'Spice and Wolf II', before: '知恵と', after: 'を持つ者に 神の祝福あれ', level: 3 },
+);
+
 const watched = ref(3);
 const activeDictionary = ref(0);
 const hidePlanning = ref(true);
@@ -345,6 +354,58 @@ const progress = computed(() => (synced.value ? EPISODES : EPISODES - 1));
     </i18n-t>
 
     <ul class="mt-12 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+      <li class="perk-card perk-wide md:col-span-2 lg:col-span-3" data-reveal style="--reveal-step: 0" data-testid="perk-card-health">
+        <div class="lg:self-center">
+          <div class="perk-head">
+            <h3 class="perk-title">{{ t('mining.tabs.leeches') }}</h3>
+            <span class="perk-example">{{ t('support.shared.example') }}</span>
+          </div>
+          <p class="perk-desc">{{ t('support.shared.descriptions.cardHealth') }}</p>
+        </div>
+
+        <div class="perk-stage !h-auto min-w-0 p-3 sm:p-4">
+          <div class="perk-sub p-3 sm:p-4">
+            <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+              <span lang="ja" class="text-2xl font-bold text-ink">勇気</span>
+              <span lang="ja" class="text-sm text-ink-muted">ゆうき</span>
+              <span class="ms-auto text-xs text-ink-muted">{{ t('vocabulary.wordsTable.lapsesCount', { n: 12 }) }}</span>
+            </div>
+            <div aria-live="polite" aria-atomic="true">
+              <div class="my-3 flex min-h-20 items-center gap-3">
+                <img
+                  :src="'/assets/supporters/smart/' + rescueExample.shot + '.webp'"
+                  alt=""
+                  loading="lazy"
+                  class="aspect-video w-1/3 max-w-36 shrink-0 rounded-lg object-cover"
+                />
+                <div class="min-w-0">
+                  <p lang="ja" class="text-base font-medium leading-snug text-ink">{{ rescueExample.before }}<strong class="text-brand">勇気</strong>{{ rescueExample.after }}</p>
+                  <p class="mt-1 text-xs text-ink-muted">{{ rescueExample.show }}</p>
+                </div>
+              </div>
+              <span class="sr-only">i+{{ rescueExample.level }}</span>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span
+                class="rounded-full px-2.5 py-1 text-xs font-bold tabular-nums"
+                :class="rescued ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-amber-500/15 text-amber-700 dark:text-amber-400'"
+                aria-hidden="true"
+              >i+{{ rescueExample.level }}</span>
+              <button
+                type="button"
+                class="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold transition-colors"
+                :class="rescued ? 'bg-surface-lift text-ink-muted hover:text-ink' : 'bg-brand-solid text-on-accent'"
+                data-testid="perk-rescue"
+                @click="rescued = !rescued"
+              >
+                <UiBaseIcon :path="rescued ? mdiUndoVariant : mdiHeartPulse" :size="16" />
+                {{ rescued ? t('support.shared.undoRescue') : t('support.shared.tryRescue') }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </li>
+
       <!-- Grammar combinations: 3 interactive scenarios (combine, bind verb, exclude) with glossed sentences -->
       <li class="perk-card perk-wide md:col-span-2 lg:col-span-3" data-reveal style="--reveal-step: 0" data-testid="perk-grammar">
         <div class="lg:self-center">

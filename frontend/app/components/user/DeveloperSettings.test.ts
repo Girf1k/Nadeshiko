@@ -150,10 +150,12 @@ describe('the quota block', () => {
     expect(wrapper.text()).not.toContain('Infinity');
   });
 
-  test('a failed `me` falls back rather than blanking the panel', async () => {
+  test('a failed quota request leaves the key list usable and hides placeholder usage', async () => {
     const wrapper = await render([], null);
 
-    expect(wrapper.find('[data-testid="api-keys-load-error"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="quota-load-error"]').exists()).toBe(true);
+    expect(wrapper.find('[role="progressbar"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="api-keys-load-error"]').exists()).toBe(false);
     expect(wrapper.text()).not.toContain('NaN');
   });
 });

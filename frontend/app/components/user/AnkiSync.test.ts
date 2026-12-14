@@ -15,6 +15,7 @@ const activeProfile = ref<Record<string, unknown> | null>(null);
 const connectFailure = ref<string | null>(null);
 
 const store = {
+  executeAction: vi.fn().mockResolvedValue(null),
   get activeProfile() {
     return activeProfile.value;
   },
@@ -26,6 +27,7 @@ const store = {
   profiles: [{ id: 'p1', name: 'Default' }] as unknown[],
   availableDecks: ['Mining', 'Default'],
   availableModels: ['Lapis', 'Basic'],
+  getAllTags: vi.fn().mockResolvedValue([]),
   updateActiveProfile,
   loadAnkiData,
   getAllModelFieldNames,
@@ -82,11 +84,6 @@ async function render(attachToDocument = false) {
         CommonBaseModal: { props: ['open'], template: '<div v-if="open"><slot /></div>' },
         SearchDropdownContainer: { template: '<div><slot /><slot name="content" /></div>' },
         SearchDropdownMainButton: { template: '<button><slot /></button>' },
-        SearchDropdownItem: {
-          props: ['text'],
-          emits: ['click'],
-          template: '<button @click="$emit(\'click\')">{{ text }}</button>',
-        },
         UiBaseIcon: true,
         NuxtLink: { props: ['to'], template: '<a><slot /></a>' },
       },
@@ -154,6 +151,246 @@ describe('loading the reader’s profile into the form', () => {
       .findAll('span > span')
       .map((chip) => chip.text());
     expect(chips).toEqual(['mining', 'anime']);
+  });
+});
+
+describe('Anki settings layout', () => {
+  test('keeps the active profile alongside the section controls and outside the page heading', async () => {
+    const wrapper = await render();
+    const profileButton = wrapper.get('[data-testid="anki-profile-toggle"]');
+    expect(profileButton.text()).toContain('Default');
+    expect(wrapper.get('header').text()).not.toContain('Default');
+    expect(wrapper.get('nav').element.parentElement?.contains(profileButton.element)).toBe(true);
+  });
+
+  test('switches sections without losing the field search or saving the profile', async () => {
+    activeProfile.value = profile({ fields: [{ key: 'Expression', value: '{word}' }] });
+    const wrapper = await render(true);
+    const [fields, options, style] = wrapper.findAll('nav button');
+    const search = wrapper.get('[data-testid="anki-field-search"]');
+    const volume = wrapper.get('[data-testid="anki-export-volume"]');
+    expect(fields!.attributes('aria-pressed')).toBe('true');
+    expect(volume.isVisible()).toBe(false);
+    await search.setValue('expr');
+    await options!.trigger('click');
+    expect(volume.isVisible()).toBe(true);
+    expect(search.isVisible()).toBe(false);
+    await style!.trigger('click');
+    expect(wrapper.get('pre').isVisible()).toBe(true);
+    expect(volume.isVisible()).toBe(false);
+    await fields!.trigger('click');
+    expect(search.isVisible()).toBe(true);
+    expect((search.element as HTMLInputElement).value).toBe('expr');
+    expect(wrapper.get('pre').isVisible()).toBe(false);
+    await vi.advanceTimersByTimeAsync(400);
+    expect(updateActiveProfile).not.toHaveBeenCalled();
+  });
+
+  test('collapses a healthy connection and allows editing the server address on demand', async () => {
+    const wrapper = await render();
+    const toggle = wrapper.get('[data-testid="anki-connection-toggle"]');
+    expect(toggle.attributes('aria-expanded')).toBe('false');
+    await toggle.trigger('click');
+    expect(toggle.attributes('aria-expanded')).toBe('true');
+    expect(wrapper.get('[data-testid="anki-address"]').isVisible()).toBe(true);
+  });
+
+  test('shows connection settings immediately when Anki is unavailable', async () => {
+    loadAnkiData.mockRejectedValueOnce(new Error('offline'));
+    const wrapper = await render();
+    expect(wrapper.get('[data-testid="anki-connection-toggle"]').attributes('aria-expanded')).toBe('true');
+    expect(wrapper.get('[data-testid="anki-test-connection"]').isVisible()).toBe(true);
+    await wrapper.get('[data-testid="anki-connection-toggle"]').trigger('click');
+    expect(wrapper.get('[data-testid="anki-connection-toggle"]').attributes('aria-expanded')).toBe('false');
+  });
+
+  test('showing only mapped fields respects search and keeps empty fields in the profile', async () => {
+    activeProfile.value = profile({
+      fields: [
+        { key: 'Expression', value: '{word}' },
+        { key: 'Notes', value: '' },
+      ],
+    });
+    const wrapper = await render();
+    await wrapper.get('[data-testid="anki-mapped-only"]').setValue(true);
+    expect(fieldInputs(wrapper)).toEqual(['{word}']);
+    await wrapper.get('[data-testid="anki-field-search"]').setValue('notes');
+    expect(fieldInputs(wrapper)).toEqual([]);
+    await wrapper.get('[data-testid="anki-mapped-only"]').setValue(false);
+    expect(fieldInputs(wrapper)).toEqual(['']);
+    await vi.advanceTimersByTimeAsync(400);
+    expect(updateActiveProfile).not.toHaveBeenCalled();
+  });
+
+  test('editing a filtered field saves every mapping and clearing the search restores the list', async () => {
+    activeProfile.value = profile({
+      fields: [
+        { key: 'Expression', value: '{word}' },
+        { key: 'Meaning', value: '' },
+      ],
+    });
+    const wrapper = await render();
+    const search = wrapper.get('[data-testid="anki-field-search"]');
+    await search.setValue('mean');
+    expect(fieldInputs(wrapper)).toEqual(['']);
+    await wrapper.get('[data-testid="anki-field-value"]').setValue('{definition}');
+    await vi.advanceTimersByTimeAsync(400);
+    expect(updateActiveProfile).toHaveBeenCalledWith({
+      fields: [
+        { key: 'Expression', value: '{word}' },
+        { key: 'Meaning', value: '{definition}' },
+      ],
+    });
+    await search.setValue('');
+    expect(fieldInputs(wrapper)).toEqual(['{word}', '{definition}']);
+  });
+});
+
+describe('Anki template editor', () => {
+  test('pairs a dictionary recording with the audio and image of the matching safe clip', async () => {
+    const { loadCardSample } = await import('~/utils/ankiCardSample');
+    vi.mocked($fetch)
+      .mockResolvedValueOnce({
+        candidates: [{ id: '1', headword: '猫', reading: 'ねこ', pitch: [{ downstep: 1, audioUrl: 'cat.mp3' }] }],
+      })
+      .mockResolvedValueOnce({
+        segments: [
+          { contentRating: 'SAFE', textJa: { content: '犬' }, urls: { audioUrl: 'dog.mp3' } },
+          { contentRating: 'SAFE', textJa: { content: '猫だ' }, urls: { audioUrl: 'line.mp3', imageUrl: 'cat.webp' } },
+        ],
+      });
+    const result = await loadCardSample('猫', 'en', new AbortController().signal);
+    expect(result?.values['sentence-jp']).toBe('猫だ');
+    expect(result?.audio).toEqual({ 'word-audio': 'cat.mp3', 'sentence-audio': 'line.mp3' });
+    expect(result?.image).toBe('cat.webp');
+  });
+
+  test('switches sample recordings locally and stops when changing words or closing the panel', async () => {
+    const play = vi.fn().mockResolvedValue(undefined);
+    const pause = vi.fn();
+    const audio = vi.spyOn(window, 'Audio').mockImplementation(function FakeAudio() {
+      return { play, pause } as unknown as HTMLAudioElement;
+    });
+    const examples = await import('~/utils/ankiCardSample');
+    const load = vi.spyOn(examples, 'loadCardSample').mockImplementation(async (query) => ({
+      values: { word: query },
+      image: '',
+      audio: { 'word-audio': 'word.mp3', 'sentence-audio': 'sentence.mp3' },
+    }));
+    try {
+      activeProfile.value = profile({
+        fields: [{ key: 'Expression', value: '{word}<br>{word-audio}<br>{sentence-audio}' }],
+      });
+      const wrapper = await render();
+      await wrapper.get('[data-testid="anki-preview-toggle"]').trigger('click');
+      await vi.advanceTimersByTimeAsync(10);
+      const preview = wrapper.get('[data-testid="anki-preview"]');
+      await preview.get('[data-testid="anki-word-audio"]').trigger('click');
+      expect(audio).toHaveBeenCalledWith('word.mp3');
+      await preview.get('[data-testid="anki-sentence-audio"]').trigger('click');
+      expect(audio).toHaveBeenCalledWith('sentence.mp3');
+      expect(pause).toHaveBeenCalledTimes(1);
+      await preview.get('input').setValue('猫');
+      await preview.get('form').trigger('submit');
+      await vi.advanceTimersByTimeAsync(400);
+      expect(preview.text()).toContain('猫');
+      expect(pause).toHaveBeenCalledTimes(2);
+      await preview.get('[data-testid="anki-word-audio"]').trigger('click');
+      await wrapper.get('[data-testid="anki-preview-toggle"]').trigger('click');
+      expect(pause).toHaveBeenCalledTimes(3);
+      expect(updateActiveProfile).not.toHaveBeenCalled();
+    } finally {
+      audio.mockRestore();
+      load.mockRestore();
+    }
+  });
+
+  test('provides a dark canvas when a night template sets only the foreground', async () => {
+    document.documentElement.classList.add('dark');
+    try {
+      store.executeAction.mockResolvedValueOnce({
+        result: [
+          { 'Mining Card': { Front: '{{Expression}}', Back: '{{FrontSide}}' } },
+          { css: '.night_mode { color: white; }' },
+        ],
+      });
+      const wrapper = await render();
+      await wrapper.get('[data-testid="anki-preview-toggle"]').trigger('click');
+      await vi.advanceTimersByTimeAsync(10);
+      const html = wrapper.get('[data-testid="anki-preview"] iframe').attributes('srcdoc');
+      expect(html).toContain('--canvas:#2c2c2c');
+      expect(html).toContain('body.nightMode{background-color:var(--canvas)');
+      expect(html).toContain('勇気');
+    } finally {
+      document.documentElement.classList.remove('dark');
+    }
+  });
+
+  test('renders both sides with the model CSS, without saving or executing card scripts', async () => {
+    store.executeAction.mockResolvedValueOnce({
+      result: [
+        {
+          result: {
+            Reading: {
+              Front: '<b>{{Expression}}</b><script>bad()</script>',
+              Back: '{{FrontSide}}<hr>{{#Expression}}{{Deck}}{{/Expression}}',
+            },
+            Writing: { Front: 'second', Back: 'answer' },
+          },
+        },
+        { result: { css: '.card {color: blue}' } },
+      ],
+    });
+    const wrapper = await render();
+    await wrapper.get('[data-testid="anki-preview-toggle"]').trigger('click');
+    await vi.advanceTimersByTimeAsync(10);
+    const preview = wrapper.get('[data-testid="anki-preview"]');
+    const frame = preview.get('iframe');
+    expect(frame.attributes('sandbox')).toBe('');
+    expect(frame.attributes('srcdoc')).toContain('<b>勇気</b>');
+    expect(frame.attributes('srcdoc')).toContain('.card {color: blue}');
+    expect(frame.attributes('srcdoc')).not.toContain('<script>');
+    await preview.get('button[aria-pressed="false"]').trigger('click');
+    expect(frame.attributes('srcdoc')).toContain('<b>勇気</b><hr>Mining');
+    expect(updateActiveProfile).not.toHaveBeenCalled();
+    await wrapper.get('[data-testid="anki-field-value"]').setValue('{word-reading}');
+    expect(frame.attributes('srcdoc')).toContain('ゆうき');
+    await preview.get('select').setValue('1');
+    expect(frame.attributes('srcdoc')).toContain('second');
+    expect(store.executeAction).toHaveBeenCalledTimes(1);
+  });
+
+  test('removing a marker preserves custom content and the other mappings', async () => {
+    const meaning = { key: 'Meaning', value: 'custom: {definition:jmdict}' };
+    activeProfile.value = profile({ fields: [{ key: 'Expression', value: '{word}<br>{sentence-jp}' }, meaning] });
+    const wrapper = await render();
+    const markers = wrapper.findAll('[data-testid="anki-marker"]');
+    expect(markers).toHaveLength(3);
+    await markers[0]!.get('button').trigger('click');
+    await vi.advanceTimersByTimeAsync(400);
+    expect(updateActiveProfile).toHaveBeenCalledWith({
+      fields: [{ key: 'Expression', value: '{sentence-jp}' }, meaning],
+    });
+  });
+
+  test('preview follows edits across filters and keeps template markup inert', async () => {
+    activeProfile.value = profile({
+      fields: [
+        { key: 'Expression', value: '{word}' },
+        { key: 'Meaning', value: '{word-reading}' },
+      ],
+    });
+    const wrapper = await render();
+    await wrapper.get('[data-testid="anki-preview-toggle"]').trigger('click');
+    const preview = wrapper.get('[data-testid="anki-preview"]');
+    expect(preview.text()).toContain('勇気');
+    await wrapper.get('[data-testid="anki-field-search"]').setValue('exp');
+    await vi.advanceTimersByTimeAsync(400);
+    expect(updateActiveProfile).not.toHaveBeenCalled();
+    await wrapper.get('[data-testid="anki-field-value"]').setValue('<script>alert(1)</script>{sentence-jp}');
+    expect(preview.text()).toContain('気持ちを伝える');
+    expect(preview.text()).toContain('ゆうき');
+    expect(preview.find('script').exists()).toBe(false);
   });
 });
 
@@ -231,17 +468,29 @@ describe('autosaving', () => {
 });
 
 describe('adding a placeholder to a field', () => {
+  test('searches across groups, handles Yomitan keywords and inserts native codes with Enter', async () => {
+    const wrapper = await render();
+    const picker = wrapper.get('[data-testid="anki-marker-picker"]');
+    const search = picker.get('input');
+    await search.setValue('glossary');
+    await search.trigger('keydown', { key: 'Enter' });
+    expect(fieldInputs(wrapper)[0]).toBe('{word}<br>{definition}');
+    await search.setValue('{sentence-audio}');
+    await search.trigger('keydown', { key: 'Enter' });
+    expect(fieldInputs(wrapper)[0]).toBe('{word}<br>{definition}<br>{sentence-audio}');
+    await search.setValue('no-such-marker');
+    expect(picker.findAll('[role="option"]')).toHaveLength(0);
+    await search.trigger('keydown', { key: 'Enter' });
+    expect(fieldInputs(wrapper)[0]).toBe('{word}<br>{definition}<br>{sentence-audio}');
+  });
+
   test('ADDS to what is already there rather than replacing it', async () => {
     // It used to replace, which made the menu a one-of-these picker and put a
     // silent ceiling on what a field could say: there was no way to build
     // `{definition:a}<br>{definition:b}` except by typing both by hand.
     const wrapper = await render();
-    // The menu item shows a TRANSLATED label; the placeholder it inserts is an
-    // argument to the click handler, so it never appears in the button's text.
-    const item = wrapper.findAll('button').find((b) => b.text() === 'searchpage.main.buttons.jpsentence');
-    if (!item) throw new Error('no placeholder menu item found');
-
-    await item.trigger('click');
+    await wrapper.get('[data-testid="anki-category-sentence"]').trigger('click');
+    await wrapper.get('[data-marker="sentence-jp"]').trigger('click');
     await nextTick();
 
     expect(fieldInputs(wrapper)[0]).toBe('{word}<br>{sentence-jp}');
@@ -250,12 +499,8 @@ describe('adding a placeholder to a field', () => {
   test('an empty field takes the placeholder alone, with no separator', async () => {
     activeProfile.value = profile({ fields: [{ key: 'Expression', value: '' }] });
     const wrapper = await render();
-    // The menu item shows a TRANSLATED label; the placeholder it inserts is an
-    // argument to the click handler, so it never appears in the button's text.
-    const item = wrapper.findAll('button').find((b) => b.text() === 'searchpage.main.buttons.jpsentence');
-    if (!item) throw new Error('no placeholder menu item found');
-
-    await item.trigger('click');
+    await wrapper.get('[data-testid="anki-category-sentence"]').trigger('click');
+    await wrapper.get('[data-marker="sentence-jp"]').trigger('click');
     await nextTick();
 
     expect(fieldInputs(wrapper)[0]).toBe('{sentence-jp}');

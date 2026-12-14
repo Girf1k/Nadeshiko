@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { mdiDotsVertical, mdiPencilOutline, mdiDeleteOutline, mdiEyeOutline, mdiEyeOffOutline } from '@mdi/js';
+import { mdiPlus, mdiDotsVertical, mdiPencilOutline, mdiDeleteOutline, mdiEyeOutline, mdiEyeOffOutline } from '@mdi/js';
 import type { Collection } from '@brigadasos/nadeshiko-sdk';
 import { handleApiError } from '~/utils/apiError';
 
@@ -182,9 +182,9 @@ const submitDelete = async () => {
 
 <template>
   <section class="nd-settings-section">
-    <div class="mb-2 flex flex-wrap items-center justify-between gap-2 px-1">
+    <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
       <h2 class="sr-only">{{ t('accountSettings.collections.title') }}</h2>
-      <p v-if="collections.length > 0" class="text-xs text-ink-muted">
+      <p v-if="collections.length > 0" class="text-sm text-ink-muted tabular-nums">
         {{ t('accountSettings.collections.count', { count: formatNumber(collections.length) }) }}
       </p>
       <span v-else />
@@ -194,117 +194,114 @@ const submitDelete = async () => {
         data-testid="create-collection-button"
         @click="openCreate"
       >
+        <UiBaseIcon :path="mdiPlus" size="16" />
         {{ t('accountSettings.collections.createButton') }}
       </button>
     </div>
 
-    <div class="nd-settings-card !mb-0">
-      <div>
-      <!-- This one already drops its two date columns below `sm`/`lg`, so the
-           stack only has to deal with four: the name and the menu on one line,
-           the count and visibility beneath. The count is a bare number once the
-           header naming it is gone, so it says what it is. -->
-      <table v-if="collections.length > 0" class="block w-full md:table md:min-w-full md:divide-y md:divide-gray-200 md:dark:divide-white/20">
-        <thead class="hidden md:table-header-group">
-          <tr>
-            <th class="py-2 text-left text-xs font-medium text-white/90 uppercase">{{ t('accountSettings.collections.table.name') }}</th>
-            <th class="py-2 text-center text-xs font-medium text-white/90 uppercase">{{ t('accountSettings.collections.table.segments') }}</th>
-            <th class="py-2 text-left text-xs font-medium text-white/90 uppercase">{{ t('accountSettings.collections.table.visibility') }}</th>
-            <th class="py-2 text-left text-xs font-medium text-white/90 uppercase hidden sm:table-cell">{{ t('accountSettings.collections.table.created') }}</th>
-            <th class="py-2 text-left text-xs font-medium text-white/90 uppercase hidden lg:table-cell">{{ t('accountSettings.collections.table.updated') }}</th>
-            <th class="py-2 text-left text-xs font-medium text-white/90 uppercase"></th>
-          </tr>
-        </thead>
-        <tbody class="block md:table-row-group md:divide-y md:divide-gray-200 md:dark:divide-white/10">
-          <tr
-            v-for="collection in collections"
-            :key="collection.publicId"
-            data-testid="collection-row"
-            class="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-white/10 py-3 last:border-0 md:table-row md:border-0 md:py-0"
-          >
-            <td class="order-1 min-w-0 flex-1 text-sm text-gray-100 md:flex-none md:table-cell md:py-3 md:max-w-[20rem]">
-              <NuxtLink
-                :to="`/collection/${collection.publicId}`"
-                class="font-medium truncate block hover:text-blue-400 transition-colors"
-              >
-                {{ collection.name }}
-              </NuxtLink>
-            </td>
-            <td class="order-3 text-xs text-gray-400 tabular-nums md:order-none md:table-cell md:py-3 md:text-sm md:text-gray-300 md:text-center">
-              {{ formatNumber(collection.segmentCount ?? 0) }}<span class="md:hidden"> {{ t('accountSettings.collections.table.segments').toLowerCase() }}</span>
-            </td>
-            <td class="order-4 text-sm md:order-none md:table-cell md:py-3">
-              <span
-                class="text-xs px-2 py-0.5 rounded-full border"
-                :class="collection.visibility === 'PUBLIC'
-                  ? 'border-emerald-700/50 text-emerald-400/80'
-                  : 'border-white/10 text-gray-500'"
-              >
-                {{ t(`accountSettings.collections.visibility.${collection.visibility}`) }}
-              </span>
-            </td>
-            <td class="hidden text-sm text-gray-300 sm:table-cell sm:py-3">
-              {{ formatDate(collection.createdAt) }}
-            </td>
-            <td class="hidden text-sm text-gray-300 lg:table-cell lg:py-3">
-              {{ formatDate(collection.updatedAt) }}
-            </td>
-            <td class="order-2 ml-auto text-sm md:ml-0 md:table-cell md:py-3 md:text-right">
-              <SearchDropdownContainer
-                dropdown-id="nd-collection-actions"
-                teleport
-                teleport-align="end"
-                dropdown-container-class="z-60 min-w-[10rem]"
-              >
-                <SearchDropdownMainButton
-                  :show-chevron="false"
-                  test-id="collection-menu-toggle"
-                  dropdown-button-class="p-1 rounded-md text-gray-500 hover:text-white hover:bg-white/10 transition-colors"
+    <div class="nd-settings-group">
+      <div class="nd-settings-item !py-0">
+        <table v-if="collections.length > 0" class="nd-settings-table compact-settings-table collections-table" :aria-label="t('accountSettings.collections.title')">
+          <thead>
+            <tr>
+              <th scope="col">{{ t('accountSettings.collections.table.name') }}</th>
+              <th scope="col" class="w-[17%]">{{ t('accountSettings.collections.table.segments') }}</th>
+              <th scope="col" class="w-[18%]">{{ t('accountSettings.collections.table.visibility') }}</th>
+              <th scope="col" class="w-[19%] wide-column">{{ t('accountSettings.collections.table.created') }}</th>
+              <th scope="col" class="w-[19%]">{{ t('accountSettings.collections.table.updated') }}</th>
+              <th class="w-10" scope="col"><span class="sr-only">{{ t('accountSettings.account.manageMediaTableActions') }}</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="collection in collections"
+              :key="collection.publicId"
+              data-testid="collection-row"
+            >
+              <td class="min-w-0">
+                <NuxtLink
+                  :to="`/collection/${collection.publicId}`"
+                  class="font-medium truncate block text-ink hover:text-brand transition-colors"
                 >
-                  <UiBaseIcon :path="mdiDotsVertical" size="18" />
-                </SearchDropdownMainButton>
-                <template #content>
-                  <SearchDropdownItem
-                    data-testid="collection-rename-action"
-                    :text="t('accountSettings.collections.rename')"
-                    :icon-path="mdiPencilOutline"
-                    @click="openRename(collection)"
-                  />
-                  <SearchDropdownItem
-                    data-testid="collection-visibility-action"
-                    :text="collection.visibility === 'PUBLIC'
-                      ? t('accountSettings.collections.makePrivate')
-                      : t('accountSettings.collections.makePublic')"
-                    :icon-path="collection.visibility === 'PUBLIC' ? mdiEyeOffOutline : mdiEyeOutline"
-                    @click="openToggleVisibility(collection)"
-                  />
-                  <SearchDropdownItem
-                    v-if="collection.type !== 'ANKI_EXPORT'"
-                    data-testid="collection-delete-action"
-                    danger
-                    :text="t('accountSettings.collections.delete')"
-                    :icon-path="mdiDeleteOutline"
-                    @click="openDelete(collection)"
-                  />
-                </template>
-              </SearchDropdownContainer>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+                  {{ collection.name }}
+                </NuxtLink>
+              </td>
+              <td class="tabular-nums">
+                {{ formatNumber(collection.segmentCount ?? 0) }}<span class="compact-label ms-1"> {{ t('accountSettings.collections.table.segments').toLowerCase() }}</span>
+              </td>
+              <td class="visibility">
+                <span
+                  class="inline-block text-xs px-2 py-0.5 rounded-full"
+                  :class="collection.visibility === 'PUBLIC'
+                    ? 'bg-emerald-500/10 text-ink'
+                    : 'bg-lift text-ink-muted'"
+                >
+                  {{ t(`accountSettings.collections.visibility.${collection.visibility}`) }}
+                </span>
+              </td>
+              <td class="wide-column">
+                {{ formatDate(collection.createdAt) }}
+              </td>
+              <td class="date-column">
+                {{ formatDate(collection.updatedAt) }}
+              </td>
+              <td class="row-actions">
+                <SearchDropdownContainer
+                  :dropdown-id="`nd-collection-actions-${collection.publicId}`"
+                  teleport
+                  teleport-align="end"
+                  dropdown-container-class="z-60 min-w-[10rem]"
+                >
+                  <SearchDropdownMainButton
+                    :show-chevron="false"
+                    test-id="collection-menu-toggle"
+                    :aria-label="`${t('accountSettings.account.manageMediaTableActions')} · ${collection.name}`"
+                    dropdown-button-class="nd-btn !size-9 !p-0"
+                  >
+                    <UiBaseIcon :path="mdiDotsVertical" size="18" />
+                  </SearchDropdownMainButton>
+                  <template #content>
+                    <SearchDropdownItem
+                      data-testid="collection-rename-action"
+                      :text="t('accountSettings.collections.rename')"
+                      :icon-path="mdiPencilOutline"
+                      @click="openRename(collection)"
+                    />
+                    <SearchDropdownItem
+                      data-testid="collection-visibility-action"
+                      :text="collection.visibility === 'PUBLIC'
+                        ? t('accountSettings.collections.makePrivate')
+                        : t('accountSettings.collections.makePublic')"
+                      :icon-path="collection.visibility === 'PUBLIC' ? mdiEyeOffOutline : mdiEyeOutline"
+                      @click="openToggleVisibility(collection)"
+                    />
+                    <SearchDropdownItem
+                      v-if="collection.type !== 'ANKI_EXPORT'"
+                      data-testid="collection-delete-action"
+                      danger
+                      :text="t('accountSettings.collections.delete')"
+                      :icon-path="mdiDeleteOutline"
+                      @click="openDelete(collection)"
+                    />
+                  </template>
+                </SearchDropdownContainer>
+              </td>
+            </tr>
+          </tbody>
+        </table>
 
-      <div v-else-if="loadFailed" class="text-sm" data-testid="collections-load-error">
-        <p class="text-red-400">{{ t('accountSettings.collections.loadError') }}</p>
-        <button
-          type="button"
-          class="nd-btn mt-2"
-          @click="retryLoad"
-        >
-          {{ t('searchContainer.retryButton') }}
-        </button>
-      </div>
+        <div v-else-if="loadFailed" role="alert" class="flex flex-wrap items-center justify-between gap-2 py-4 text-sm" data-testid="collections-load-error">
+          <p class="text-red-400">{{ t('accountSettings.collections.loadError') }}</p>
+          <button
+            type="button"
+            class="nd-btn"
+            @click="retryLoad"
+          >
+            {{ t('searchContainer.retryButton') }}
+          </button>
+        </div>
 
-      <p v-else class="text-gray-400 text-sm">{{ t('accountSettings.collections.noCollections') }}</p>
+        <p v-else class="py-8 text-center text-ink-muted text-sm">{{ t('accountSettings.collections.noCollections') }}</p>
       </div>
     </div>
 
@@ -314,10 +311,10 @@ const submitDelete = async () => {
       panel-class="w-full max-w-md mx-4 rounded-xl bg-background border border-hairline shadow-xl"
       @close="renameTarget = null"
     >
-      <div class="px-4 py-3 border-b border-modal-border">
-        <h3 id="nd-collection-rename-title" class="font-bold text-white">{{ t('accountSettings.collections.renameTitle') }}</h3>
+      <div class="px-5 pt-5">
+        <h3 id="nd-collection-rename-title" class="font-semibold text-ink">{{ t('accountSettings.collections.renameTitle') }}</h3>
       </div>
-      <div class="p-4">
+      <div class="p-5">
         <input
           id="nd-rename-input"
           ref="renameInput"
@@ -330,7 +327,7 @@ const submitDelete = async () => {
           v-on="renameEnterSubmit"
         />
       </div>
-      <div class="flex justify-end gap-2 px-4 py-3 border-t border-modal-border">
+      <div class="flex flex-wrap justify-end gap-2 px-5 pb-5">
         <button
           type="button"
           class="nd-btn"
@@ -360,11 +357,11 @@ const submitDelete = async () => {
       panel-class="w-full max-w-md mx-4 rounded-xl bg-background border border-hairline shadow-xl"
       @close="showCreateModal = false"
     >
-      <div class="px-4 py-3 border-b border-modal-border">
-        <h3 id="nd-collection-create-title" class="font-bold text-white">{{ t('accountSettings.collections.createTitle') }}</h3>
+      <div class="px-5 pt-5">
+        <h3 id="nd-collection-create-title" class="font-semibold text-ink">{{ t('accountSettings.collections.createTitle') }}</h3>
       </div>
-      <div class="p-4">
-        <label class="block text-sm text-gray-400 mb-1.5" for="nd-create-collection-input">{{ t('accountSettings.collections.nameLabel') }}</label>
+      <div class="p-5">
+        <label class="block text-sm text-ink-muted mb-1.5" for="nd-create-collection-input">{{ t('accountSettings.collections.nameLabel') }}</label>
         <input
           id="nd-create-collection-input"
           v-model="createName"
@@ -376,7 +373,7 @@ const submitDelete = async () => {
           v-on="createEnterSubmit"
         />
       </div>
-      <div class="flex justify-end gap-2 px-4 py-3 border-t border-modal-border">
+      <div class="flex flex-wrap justify-end gap-2 px-5 pb-5">
         <button
           type="button"
           class="nd-btn"
@@ -406,17 +403,17 @@ const submitDelete = async () => {
       panel-class="w-full max-w-md mx-4 rounded-xl bg-background border border-hairline shadow-xl"
       @close="visibilityTarget = null"
     >
-      <div class="px-4 py-3 border-b border-modal-border">
-        <h3 id="nd-collection-visibility-title" class="font-bold text-white">{{ t('accountSettings.collections.visibilityTitle') }}</h3>
+      <div class="px-5 pt-5">
+        <h3 id="nd-collection-visibility-title" class="font-semibold text-ink">{{ t('accountSettings.collections.visibilityTitle') }}</h3>
       </div>
-      <div class="p-4">
-        <p v-if="visibilityTarget" class="text-sm text-gray-300">
+      <div class="p-5">
+        <p v-if="visibilityTarget" class="text-sm text-ink-muted">
           {{ visibilityTarget.visibility === 'PUBLIC'
             ? t('accountSettings.collections.makePrivateMessage', { name: visibilityTarget.name })
             : t('accountSettings.collections.makePublicMessage', { name: visibilityTarget.name }) }}
         </p>
       </div>
-      <div class="flex justify-end gap-2 px-4 py-3 border-t border-modal-border">
+      <div class="flex flex-wrap justify-end gap-2 px-5 pb-5">
         <button
           type="button"
           class="nd-btn"
@@ -446,15 +443,15 @@ const submitDelete = async () => {
       panel-class="w-full max-w-md mx-4 rounded-xl bg-background border border-hairline shadow-xl"
       @close="deleteTarget = null"
     >
-      <div class="px-4 py-3 border-b border-modal-border">
-        <h3 id="nd-collection-delete-title" class="font-bold text-white">{{ t('accountSettings.collections.deleteTitle') }}</h3>
+      <div class="px-5 pt-5">
+        <h3 id="nd-collection-delete-title" class="font-semibold text-ink">{{ t('accountSettings.collections.deleteTitle') }}</h3>
       </div>
-      <div class="p-4">
-        <p v-if="deleteTarget" class="text-sm text-gray-300">
+      <div class="p-5">
+        <p v-if="deleteTarget" class="text-sm text-ink-muted">
           {{ t('accountSettings.collections.deleteMessage', { name: deleteTarget.name }) }}
         </p>
       </div>
-      <div class="flex justify-end gap-2 px-4 py-3 border-t border-modal-border">
+      <div class="flex flex-wrap justify-end gap-2 px-5 pb-5">
         <button
           type="button"
           class="nd-btn"

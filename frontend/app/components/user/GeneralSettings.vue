@@ -6,6 +6,8 @@ import { MEDIA_CARD_DEFAULTS } from '~/composables/useMediaCardDefault';
 import { MOTION_LEVELS, type MotionLevel } from '~/composables/useMotionPreference';
 import { normalizeTranslationLanguages, type TranslationLanguage } from '~/composables/useTranslationLanguages';
 import { useToastSuccess } from '~/utils/toast';
+import SettingsSection from './SettingsSection.vue';
+import SettingsSelectRow from './SettingsSelectRow.vue';
 
 const { t, locale } = useI18n();
 const user_store = userStore();
@@ -55,6 +57,12 @@ const mediaNameExample = computed(() => {
   return mediaNameExamples[lang] ?? mediaNameExamples.ENGLISH;
 });
 
+const exampleLanguage = computed(() => {
+  const language = user_store.preferences?.mediaNameLanguage;
+  if (language === 'ROMAJI') return 'ja-Latn';
+  return language === 'JAPANESE' ? 'ja' : 'en';
+});
+
 const updateMediaNameLanguage = (value: string) => updatePreference('mediaNameLanguage', value);
 
 const translationLanguageSelection = computed(() =>
@@ -87,102 +95,60 @@ const { preference: motionPreference, setPreference: setMotionPreference } = use
 </script>
 
 <template>
-  <section class="nd-settings-section">
-    <h2 class="nd-settings-section-label">{{ $t('accountSettings.general.displaySectionTitle') }}</h2>
+  <SettingsSection :title="$t('accountSettings.general.displaySectionTitle')">
+    <SettingsSelectRow
+      :label="$t('accountSettings.account.mediaNameLanguage')"
+      :description="$t('accountSettings.account.mediaNameLanguageDescription', { language: mediaNameLanguageLabel })"
+      :value="user_store.preferences?.mediaNameLanguage || 'ENGLISH'"
+      :disabled="savingPreferences"
+      @change="updateMediaNameLanguage(($event.target as HTMLSelectElement).value)"
+    >
+      <template #example>
+        <em :lang="exampleLanguage">{{ mediaNameExample }}</em>
+      </template>
+      <option value="ENGLISH">{{ $t('accountSettings.account.mediaNameLanguageOptions.ENGLISH') }}</option>
+      <option value="JAPANESE">{{ $t('accountSettings.account.mediaNameLanguageOptions.JAPANESE') }}</option>
+      <option value="ROMAJI">{{ $t('accountSettings.account.mediaNameLanguageOptions.ROMAJI') }}</option>
+    </SettingsSelectRow>
+    <SettingsSelectRow
+      :label="$t('accountSettings.account.translationLanguages')"
+      :description="$t('accountSettings.account.translationLanguagesDescription')"
+      data-testid="translation-languages"
+      :value="translationLanguageSelection"
+      :disabled="savingPreferences"
+      @change="updateTranslationLanguages(($event.target as HTMLSelectElement).value)"
+    >
+      <option value="EN">{{ $t('accountSettings.account.translationLanguageOptions.EN') }}</option>
+      <option value="ES">{{ $t('accountSettings.account.translationLanguageOptions.ES') }}</option>
+      <option value="EN,ES">{{ $t('accountSettings.account.translationLanguageOptions.EN_ES') }}</option>
+      <option value="ES,EN">{{ $t('accountSettings.account.translationLanguageOptions.ES_EN') }}</option>
+    </SettingsSelectRow>
+  </SettingsSection>
 
-    <div class="nd-settings-group">
-      <div class="nd-settings-item">
-        <div class="nd-settings-row">
-          <div class="min-w-0 flex-1">
-            <p class="nd-settings-row-title">{{ $t('accountSettings.account.mediaNameLanguage') }}</p>
-            <p class="nd-settings-row-desc">
-              {{ $t('accountSettings.account.mediaNameLanguageDescription', { language: mediaNameLanguageLabel }) }}
-              <span lang="ja" class="text-ink/80 italic">{{ mediaNameExample }}</span>
-            </p>
-          </div>
-          <select
-            :aria-label="$t('accountSettings.account.mediaNameLanguage')"
-            :value="user_store.preferences?.mediaNameLanguage || 'ENGLISH'"
-            :disabled="savingPreferences"
-            class="nd-select"
-            @change="updateMediaNameLanguage(($event.target as HTMLSelectElement).value)"
-          >
-            <option value="ENGLISH">{{ $t('accountSettings.account.mediaNameLanguageOptions.ENGLISH') }}</option>
-            <option value="JAPANESE">{{ $t('accountSettings.account.mediaNameLanguageOptions.JAPANESE') }}</option>
-            <option value="ROMAJI">{{ $t('accountSettings.account.mediaNameLanguageOptions.ROMAJI') }}</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="nd-settings-item">
-        <div class="nd-settings-row">
-          <div class="min-w-0 flex-1">
-            <p class="nd-settings-row-title">{{ $t('accountSettings.account.translationLanguages') }}</p>
-            <p class="nd-settings-row-desc">{{ $t('accountSettings.account.translationLanguagesDescription') }}</p>
-          </div>
-          <select
-            :aria-label="$t('accountSettings.account.translationLanguages')"
-            data-testid="translation-languages"
-            :value="translationLanguageSelection"
-            :disabled="savingPreferences"
-            class="nd-select"
-            @change="updateTranslationLanguages(($event.target as HTMLSelectElement).value)"
-          >
-            <option value="EN">{{ $t('accountSettings.account.translationLanguageOptions.EN') }}</option>
-            <option value="ES">{{ $t('accountSettings.account.translationLanguageOptions.ES') }}</option>
-            <option value="EN,ES">{{ $t('accountSettings.account.translationLanguageOptions.EN_ES') }}</option>
-            <option value="ES,EN">{{ $t('accountSettings.account.translationLanguageOptions.ES_EN') }}</option>
-          </select>
-        </div>
-      </div>
-
-      <!-- The title card above a title's own search results. A starting
-           position only -- the card's row opens and closes it either way, and
-           that is deliberately not stored. -->
-      <div class="nd-settings-item">
-        <div class="nd-settings-row">
-          <div class="min-w-0 flex-1">
-            <p class="nd-settings-row-title">{{ $t('accountSettings.account.mediaCard') }}</p>
-            <p class="nd-settings-row-desc">{{ $t(`accountSettings.account.mediaCardHint_${mediaCardDefault}`) }}</p>
-          </div>
-          <select
-            :aria-label="$t('accountSettings.account.mediaCard')"
-            data-testid="media-card-default"
-            :value="mediaCardDefault"
-            :disabled="savingPreferences"
-            class="nd-select"
-            @change="updatePreference('mediaCardDefault', ($event.target as HTMLSelectElement).value)"
-          >
-            <option v-for="option in MEDIA_CARD_DEFAULTS" :key="option" :value="option">
-              {{ $t(`accountSettings.account.mediaCardOptions.${option}`) }}
-            </option>
-          </select>
-        </div>
-      </div>
-
-      <!-- Motion lives in a cookie rather than the stored preferences, so it
-           applies the moment it is picked and needs no round trip -- and so it
-           is already right in the server's first render. `savingPreferences`
-           therefore does not gate it. -->
-      <div class="nd-settings-item">
-        <div class="nd-settings-row">
-          <div class="min-w-0 flex-1">
-            <p class="nd-settings-row-title">{{ $t('accountSettings.account.motion') }}</p>
-            <p class="nd-settings-row-desc">{{ $t(`accountSettings.account.motionHint_${motionPreference}`) }}</p>
-          </div>
-          <select
-            :aria-label="$t('accountSettings.account.motion')"
-            data-testid="motion-preference"
-            :value="motionPreference"
-            class="nd-select"
-            @change="setMotionPreference(($event.target as HTMLSelectElement).value as MotionLevel)"
-          >
-            <option v-for="option in MOTION_LEVELS" :key="option" :value="option">
-              {{ $t(`accountSettings.account.motionOptions.${option}`) }}
-            </option>
-          </select>
-        </div>
-      </div>
-    </div>
-  </section>
+  <SettingsSection :title="$t('accountSettings.general.interfaceTitle')">
+    <SettingsSelectRow
+      :label="$t('accountSettings.account.mediaCard')"
+      :description="$t(`accountSettings.account.mediaCardHint_${mediaCardDefault}`)"
+      data-testid="media-card-default"
+      :value="mediaCardDefault"
+      :disabled="savingPreferences"
+      @change="updatePreference('mediaCardDefault', ($event.target as HTMLSelectElement).value)"
+    >
+      <option v-for="option in MEDIA_CARD_DEFAULTS" :key="option" :value="option">
+        {{ $t(`accountSettings.account.mediaCardOptions.${option}`) }}
+      </option>
+    </SettingsSelectRow>
+    <!-- Motion is stored locally and remains available during account saves. -->
+    <SettingsSelectRow
+      :label="$t('accountSettings.account.motion')"
+      :description="$t(`accountSettings.account.motionHint_${motionPreference}`)"
+      data-testid="motion-preference"
+      :value="motionPreference"
+      @change="setMotionPreference(($event.target as HTMLSelectElement).value as MotionLevel)"
+    >
+      <option v-for="option in MOTION_LEVELS" :key="option" :value="option">
+        {{ $t(`accountSettings.account.motionOptions.${option}`) }}
+      </option>
+    </SettingsSelectRow>
+  </SettingsSection>
 </template>

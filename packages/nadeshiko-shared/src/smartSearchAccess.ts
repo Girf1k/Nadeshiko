@@ -15,6 +15,12 @@ export const SMART_SEARCH_FILTER_LEVELS = [0, 1, 2, 3] as const;
 /** Signed-in readers who are not Seed (or admin) may run this many i+N searches per UTC day. */
 export const FREE_DAILY_SMART_SEARCH_LIMIT = 10;
 
+// Card Health uses the same membership entitlement, with a separate weekly allowance.
+export const FREE_WEEKLY_CARD_RESCUES = 5;
+
+// Each example sends the target and the sentence to the parser in one request.
+export const CARD_HEALTH_EXAMPLE_BATCH_SIZE = 96;
+
 export function isSmartSearchFilterAllowed(
   access: SmartSearchFilterAccess | null | undefined,
   _level?: number,

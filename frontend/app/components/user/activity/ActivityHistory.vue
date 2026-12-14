@@ -85,14 +85,14 @@ const groupedActivities = computed<GroupedActivity[]>(() => {
 </script>
 
 <template>
-  <div class="nd-settings-card">
-    <div class="flex items-center justify-between flex-wrap gap-2">
+  <section class="nd-settings-section">
+    <div class="flex items-center justify-between flex-wrap gap-3">
       <div>
-        <h2 class="nd-settings-title">{{ t('accountSettings.activity.history.title') }}</h2>
-        <p class="text-sm text-gray-400 mt-1">{{ t('accountSettings.activity.history.description') }}</p>
+        <h2 class="nd-settings-section-label !mb-0">{{ t('accountSettings.activity.history.title') }}</h2>
+        <p class="text-sm text-ink-muted mt-1">{{ t('accountSettings.activity.history.description') }}</p>
       </div>
 
-      <div v-if="selectedDay" class="flex items-center gap-2">
+      <div v-if="selectedDay" class="flex flex-wrap items-center gap-2">
         <div
           class="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-red-400/40 bg-red-500/10 text-red-300 text-sm"
         >
@@ -114,16 +114,14 @@ const groupedActivities = computed<GroupedActivity[]>(() => {
           {{ clearingDay ? $t('activity.deletingDayActivity') : $t('activity.deleteDayActivity') }}
         </button>
       </div>
+      <UserActivityTypeFilter
+        :model-value="typeFilter"
+        @update:model-value="emit('update:typeFilter', $event)"
+      />
     </div>
 
-    <UserActivityTypeFilter
-      class="mt-4"
-      :model-value="typeFilter"
-      @update:model-value="emit('update:typeFilter', $event)"
-    />
-
-    <div v-if="loading" class="mt-4 text-gray-400">{{ t('accountSettings.activity.history.loading') }}</div>
-    <div v-else-if="groupedActivities.length === 0" class="mt-4 text-gray-400">
+    <div v-if="loading" class="mt-4 text-ink-muted">{{ t('accountSettings.activity.history.loading') }}</div>
+    <div v-else-if="groupedActivities.length === 0" class="mt-4 text-ink-muted">
       {{
         selectedDay
           ? t('accountSettings.activity.history.emptyForDay')
@@ -140,25 +138,25 @@ const groupedActivities = computed<GroupedActivity[]>(() => {
          on a phone the details column was left about 70px -- and the media chip
          inside it is `flex-shrink-0`, so it did not truncate into that, it
          painted straight over the date. -->
-    <div v-else class="mt-4 md:overflow-x-auto">
-      <table class="block w-full text-sm md:table md:table-fixed">
+    <div v-else class="nd-settings-group nd-settings-table-wrap mt-4">
+      <table class="nd-settings-table block md:table md:table-fixed">
         <thead class="hidden md:table-header-group">
-          <tr class="border-b border-white/10 text-left">
-            <th class="pb-2 pr-4 text-xs uppercase tracking-wide text-gray-400 font-medium w-28">{{ t('accountSettings.activity.history.table.type') }}</th>
-            <th class="pb-2 pr-4 text-xs uppercase tracking-wide text-gray-400 font-medium">{{ t('accountSettings.activity.history.table.details') }}</th>
-            <th class="pb-2 pr-4 text-xs uppercase tracking-wide text-gray-400 font-medium text-right w-36">{{ t('accountSettings.activity.history.table.date') }}</th>
-            <th class="pb-2 w-8" />
+          <tr class="text-left">
+            <th class="w-28">{{ t('accountSettings.activity.history.table.type') }}</th>
+            <th>{{ t('accountSettings.activity.history.table.details') }}</th>
+            <th class="text-right w-36">{{ t('accountSettings.activity.history.table.date') }}</th>
+            <th class="w-8" />
           </tr>
         </thead>
-        <tbody class="block md:table-row-group md:divide-y md:divide-white/5">
+        <tbody class="block md:table-row-group">
           <tr
             v-for="activity in groupedActivities"
             :key="activity.id"
             :class="[
               'group transition-colors',
-              'flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-white/5 py-3',
+              'flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line-subtle last:border-0 py-3.5',
               'md:table-row md:border-0 md:py-0',
-              activityHref(activity) && 'cursor-pointer hover:bg-white/5 focus-within:bg-white/5',
+              activityHref(activity) && 'cursor-pointer hover:bg-surface-hover focus-within:bg-surface-hover',
             ]"
             :role="activityHref(activity) ? 'link' : undefined"
             :tabindex="activityHref(activity) ? 0 : undefined"
@@ -166,7 +164,7 @@ const groupedActivities = computed<GroupedActivity[]>(() => {
             @keydown.enter="openActivity(activity)"
             @keydown.space.prevent="openActivity(activity)"
           >
-            <td class="order-1 md:table-cell md:py-2.5 md:pr-4 md:whitespace-nowrap">
+            <td class="order-1 md:table-cell max-md:!border-0 max-md:!p-0 md:pr-4 md:whitespace-nowrap">
               <span
                 :class="[
                   'inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-medium',
@@ -177,12 +175,12 @@ const groupedActivities = computed<GroupedActivity[]>(() => {
                 <span v-if="activity.count > 1" class="opacity-70">&times;{{ activity.count }}</span>
               </span>
             </td>
-            <td class="order-4 w-full min-w-0 md:order-none md:w-auto md:table-cell md:py-2.5 md:pr-4">
+            <td class="order-4 w-full min-w-0 md:order-none md:w-auto md:table-cell max-md:!border-0 max-md:!p-0 md:pr-4">
               <div
                 v-if="activity.searchQuery"
                 class="flex min-w-0 items-center gap-2"
               >
-                <span class="min-w-0 truncate text-gray-200 group-hover:text-white">{{ activity.searchQuery }}</span>
+                <span class="min-w-0 truncate text-ink">{{ activity.searchQuery }}</span>
                 <span
                   v-if="activity.mediaPublicId"
                   class="inline-flex max-w-[12rem] min-w-0 items-center truncate rounded-full border border-hairline bg-lift-strong px-2.5 py-0.5 text-xs font-medium text-ink-muted"
@@ -194,20 +192,20 @@ const groupedActivities = computed<GroupedActivity[]>(() => {
                 v-else-if="(activity.activityType === 'SEGMENT_PLAY' || activity.activityType === 'SHARE' || activity.activityType === 'ANKI_EXPORT') && activity.segmentPublicId && (activity.mediaName || activity.japaneseText)"
                 class="flex min-w-0 items-center gap-2"
               >
-                <span v-if="activity.japaneseText" class="min-w-0 truncate text-gray-200 group-hover:text-white">{{ stripTags(activity.japaneseText) }}</span>
+                <span v-if="activity.japaneseText" class="min-w-0 truncate text-ink">{{ stripTags(activity.japaneseText) }}</span>
                 <span
                   v-if="activity.mediaName"
                   class="inline-flex max-w-[12rem] min-w-0 items-center truncate rounded-full border border-hairline bg-lift-strong px-2.5 py-0.5 text-xs font-medium text-ink-muted"
                 >{{ activity.mediaName }}</span>
               </div>
-              <span v-else class="text-gray-500">{{ t('accountSettings.activity.history.noDetails') }}</span>
+              <span v-else class="text-ink-faint">{{ t('accountSettings.activity.history.noDetails') }}</span>
             </td>
-            <td class="order-2 ml-auto text-gray-400 text-xs whitespace-nowrap md:ml-0 md:table-cell md:py-2.5 md:pr-4 md:text-right">
+            <td class="order-2 ml-auto text-ink-muted text-xs whitespace-nowrap md:ml-0 md:table-cell max-md:!border-0 max-md:!p-0 md:pr-4 md:text-right">
               {{ formatDate(activity.createdAt, 'dateTime') }}
             </td>
-            <td class="order-3 md:table-cell md:py-2.5 md:text-center md:w-8">
+            <td class="order-3 md:table-cell max-md:!border-0 max-md:!p-0 md:text-center md:w-8">
               <button type="button"
-                class="opacity-60 md:opacity-0 md:group-hover:opacity-100 text-gray-500 hover:text-red-400 transition-all disabled:opacity-30"
+                class="opacity-60 md:opacity-0 md:group-hover:opacity-100 focus-visible:!opacity-100 text-ink-faint hover:text-red-400 transition-all disabled:opacity-30"
                 :title="t('accountSettings.activity.history.remove')"
                 :disabled="activity.ids.some(id => deletingIds.has(id))"
                 @click.stop="emit('delete', activity.ids)"
@@ -224,12 +222,12 @@ const groupedActivities = computed<GroupedActivity[]>(() => {
 
       <button type="button"
         v-if="hasMore"
-        class="mt-4 w-full rounded-md border border-white/15 bg-white/5 py-2 text-center text-gray-300 hover:text-white hover:bg-white/10 transition-colors"
+        class="nd-btn mt-4 w-full"
         :disabled="loadingMore"
         @click="emit('load-more')"
       >
         {{ loadingMore ? t('accountSettings.activity.history.loading') : t('accountSettings.activity.history.loadMore') }}
       </button>
     </div>
-  </div>
+  </section>
 </template>

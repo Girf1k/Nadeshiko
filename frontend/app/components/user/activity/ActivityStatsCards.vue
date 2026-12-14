@@ -15,22 +15,17 @@ const { formatNumber } = useFormat();
 </script>
 
 <template>
-  <div class="nd-settings-card">
+  <section class="nd-settings-section">
     <div class="flex items-center justify-between flex-wrap gap-2">
       <div>
-        <h2 class="nd-settings-title">{{ t('accountSettings.activity.overview.title') }}</h2>
-        <p class="text-sm text-gray-400 mt-1">{{ t('accountSettings.activity.overview.description') }}</p>
+        <h2 class="nd-settings-section-label !mb-0">{{ t('accountSettings.activity.overview.title') }}</h2>
+        <p class="text-sm text-ink-muted mt-1">{{ t('accountSettings.activity.overview.description') }}</p>
       </div>
-      <div class="flex gap-1 rounded-lg border border-white/10 bg-white/5 p-0.5">
+      <div class="nd-settings-segments">
         <button type="button"
           v-for="option in (['7d', '30d', '90d', 'all'] as const)"
           :key="option"
-          :class="[
-            'px-3 py-1 text-xs font-medium rounded-md transition-colors',
-            range === option
-              ? 'bg-red-500/80 text-on-accent'
-              : 'text-gray-400 hover:text-white hover:bg-white/10',
-          ]"
+          :aria-pressed="range === option"
           @click="emit('update:range', option)"
         >
           {{ option === 'all' ? t('accountSettings.activity.ranges.all') : option }}
@@ -38,23 +33,23 @@ const { formatNumber } = useFormat();
       </div>
     </div>
 
-    <div class="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-3">
-      <div data-testid="activity-stat-searches" class="rounded-lg border border-red-400/20 bg-red-500/5 p-4">
-        <p class="text-xs uppercase tracking-wide text-red-300/70">{{ t('accountSettings.activity.metrics.searches') }}</p>
-        <p class="mt-2 text-2xl font-semibold text-red-200">{{ formatNumber(stats?.totalSearches ?? 0) }}</p>
+    <div class="mt-4 grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div data-testid="activity-stat-searches" class="flex flex-col justify-between gap-1 rounded-xl bg-surface p-4">
+        <p class="text-sm text-ink-muted">{{ t('accountSettings.activity.metrics.searches') }}</p>
+        <p class="text-2xl font-semibold tabular-nums text-ink">{{ formatNumber(stats?.totalSearches ?? 0) }}</p>
       </div>
-      <div data-testid="activity-stat-plays" class="rounded-lg border border-emerald-400/20 bg-emerald-500/5 p-4">
-        <p class="text-xs uppercase tracking-wide text-emerald-300/70">{{ t('accountSettings.activity.metrics.plays') }}</p>
-        <p class="mt-2 text-2xl font-semibold text-emerald-200">{{ formatNumber(stats?.totalPlays ?? 0) }}</p>
+      <div data-testid="activity-stat-plays" class="flex flex-col justify-between gap-1 rounded-xl bg-surface p-4">
+        <p class="text-sm text-ink-muted">{{ t('accountSettings.activity.metrics.plays') }}</p>
+        <p class="text-2xl font-semibold tabular-nums text-ink">{{ formatNumber(stats?.totalPlays ?? 0) }}</p>
       </div>
-      <div data-testid="activity-stat-exports" class="rounded-lg border border-blue-400/20 bg-blue-500/5 p-4">
-        <p class="text-xs uppercase tracking-wide text-blue-300/70">{{ t('accountSettings.activity.metrics.exports') }}</p>
-        <p class="mt-2 text-2xl font-semibold text-blue-200">{{ formatNumber(stats?.totalExports ?? 0) }}</p>
+      <div data-testid="activity-stat-exports" class="flex flex-col justify-between gap-1 rounded-xl bg-surface p-4">
+        <p class="text-sm text-ink-muted">{{ t('accountSettings.activity.metrics.exports') }}</p>
+        <p class="text-2xl font-semibold tabular-nums text-ink">{{ formatNumber(stats?.totalExports ?? 0) }}</p>
       </div>
-      <div data-testid="activity-stat-shares" class="rounded-lg border border-purple-400/20 bg-purple-500/5 p-4">
-        <p class="text-xs uppercase tracking-wide text-purple-300/70">{{ t('accountSettings.activity.metrics.shares') }}</p>
-        <p class="mt-2 text-2xl font-semibold text-purple-200">{{ formatNumber(stats?.totalShares ?? 0) }}</p>
+      <div data-testid="activity-stat-shares" class="flex flex-col justify-between gap-1 rounded-xl bg-surface p-4">
+        <p class="text-sm text-ink-muted">{{ t('accountSettings.activity.metrics.shares') }}</p>
+        <p class="text-2xl font-semibold tabular-nums text-ink">{{ formatNumber(stats?.totalShares ?? 0) }}</p>
       </div>
     </div>
-  </div>
+  </section>
 </template>

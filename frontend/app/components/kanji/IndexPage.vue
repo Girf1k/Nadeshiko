@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { createReusableTemplate } from '@vueuse/core';
+import type ProgressPanel from './ProgressPanel.vue';
 import type { LevelRowItem } from '~/components/learn/LevelRow.vue';
 import { learnQuery } from '#shared/utils/learnSearch';
 import { DEFAULT_OG_IMAGE_PATH } from '~/utils/metaTags';
@@ -33,6 +35,29 @@ const { t, locale } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const localePath = useLocalePath();
+const account = userStore();
+const { openLoginModal } = useLoginModal();
+const mounted = ref(false);
+onMounted(() => { mounted.value = true; });
+// Shared SSR HTML is always the public dictionary. Personal data lives in the lazy panel only.
+const requested = computed(() => mounted.value && route.query.view === 'progress');
+const progress = computed(() => requested.value && account.isLoggedIn && !!account.userId);
+// The Studio entry opens the full progress map. Keep a specific level or search in context.
+const overview = ref<boolean>();
+const compact = computed(() => progress.value && (overview.value ??
+  (props.by === 'jlpt' && props.group === 'n5' && !query.value)));
+const panel = ref<InstanceType<typeof ProgressPanel>>();
+watch(progress, () => { overview.value = undefined; });
+
+function switchView(personal: boolean) {
+  const { view: _view, ...rest } = route.query;
+  void router.push({ path: route.path, query: personal ? { ...rest, view: 'progress' } : rest, hash: route.hash });
+}
+
+function indexPath(path: string) {
+  const localized = localePath(path);
+  return requested.value ? { path: localized, query: { view: 'progress' } } : localized;
+}
 
 const by = computed(() => props.by);
 const level = computed(() => props.group);
@@ -96,7 +121,7 @@ const groupingLabel = (grouping: Grouping) =>
     strokes: t('kanjiIndex.byStrokes'),
   })[grouping];
 
-const groupPath = (id: string) => localePath(buildKanjiIndexPath(by.value, id));
+const groupPath = (id: string) => indexPath(buildKanjiIndexPath(by.value, id));
 
 /** The group row: stroke pills show the number alone (about thirty share the row), the others their size too. */
 const groupItems = computed<LevelRowItem[]>(() =>
@@ -111,6 +136,22 @@ const groupItems = computed<LevelRowItem[]>(() =>
 const kanjiPath = (character: string) => localePath(buildKanjiPath(character));
 
 const currentLabel = computed(() => (data.value ? groupLabel(data.value.level) : ''));
+const pageTitle = computed(() =>
+  compact.value
+    ? t('myKanji.title')
+    : query.value || !currentLabel.value
+      ? t('kanjiIndex.title')
+      : t('learn.heading.kanji', { group: currentLabel.value }),
+);
+const selection = computed(() => ({
+  label: query.value || currentLabel.value,
+  glyphs: data.value?.kanji.map(item => item.character) ?? [],
+}));
+const tiles = computed(() => {
+  const marks = progress.value ? panel.value?.annotations : undefined;
+  return (data.value?.kanji ?? []).filter(item => !marks || marks.has(item.character))
+    .map(item => ({ ...item, mark: marks?.get(item.character) }));
+});
 const title = computed(() => t('seo.kanjiIndex.title', { group: currentLabel.value }));
 const description = computed(() =>
   t('seo.kanjiIndex.description', { group: currentLabel.value, count: data.value?.kanji.length ?? 0 }),
@@ -119,7 +160,7 @@ const description = computed(() =>
 const requestOrigin = useRequestURL().origin;
 
 useSeoMeta({
-  title: () => title.value,
+  title: () => progress.value ? t('myKanji.title') : title.value,
   description: () => description.value,
   ogTitle: () => title.value,
   ogDescription: () => description.value,
@@ -134,56 +175,134 @@ useSeoMeta({
   twitterTitle: () => title.value,
   twitterDescription: () => description.value,
 });
+const [DefineBrand, ReuseBrand] = createReusableTemplate();
+const [DefineGroupingNav, ReuseGroupingNav] = createReusableTemplate();
+const [DefineSearchBox, ReuseSearchBox] = createReusableTemplate();
+const [DefineLevelRow, ReuseLevelRow] = createReusableTemplate();
 </script>
 
 <template>
-  <div class="nd-page kanji-index px-4 md:px-0 pb-16 pt-8">
-    <header class="kanji-index__head">
-      <!-- A search looks through every kanji, so its heading names no group. -->
-      <h1 class="kanji-index__title">{{ query || !currentLabel ? $t('kanjiIndex.title') : $t('learn.heading.kanji', { group: currentLabel }) }}</h1>
-
-      <div class="kanji-index__tools">
-        <!-- How to group them: the ways a learner already counts their kanji. -->
-        <nav class="kanji-index__by" :aria-label="$t('kanjiIndex.groupBy')">
-          <NuxtLink
-            v-for="grouping in GROUPINGS"
-            :key="grouping"
-            :to="localePath(buildKanjiIndexPath(grouping))"
-            class="kanji-index__by-option"
-            :aria-current="by === grouping ? 'page' : undefined"
-            :data-testid="`kanji-index-by-${grouping}`"
-          >{{ groupingLabel(grouping) }}</NuxtLink>
-        </nav>
-        <LearnSearchBox :model-value="query" surface="kanji" @update:model-value="setQuery" />
+  <div class="nd-page-studio kanji-index px-4 md:px-0 pb-16 pt-5 sm:pt-7">
+    <DefineBrand>
+      <div class="kanji-index__brand">
+        <h1 class="kanji-index__title">{{ pageTitle }}</h1>
+        <fieldset class="kanji-index__by" :aria-label="t('kanjiIndex.title')">
+          <button type="button" class="kanji-index__by-option" :aria-pressed="!requested"
+            data-testid="kanji-explore" @click="switchView(false)">{{ t('navbar.menu.explore') }}</button>
+          <button type="button" class="kanji-index__by-option" :aria-pressed="requested"
+            data-testid="kanji-progress" @click="switchView(true)">{{ t('kanjiIndex.progress') }}</button>
+        </fieldset>
       </div>
-    </header>
+    </DefineBrand>
 
-    <template v-if="data">
-      <LearnLevelRow
+    <DefineGroupingNav>
+      <!-- How to group them: the ways a learner already counts their kanji. -->
+      <nav class="kanji-index__by" :aria-label="$t('kanjiIndex.groupBy')">
+        <NuxtLink
+          v-for="grouping in GROUPINGS"
+          :key="grouping"
+          :to="indexPath(buildKanjiIndexPath(grouping))"
+          class="kanji-index__by-option"
+          :aria-current="by === grouping ? 'page' : undefined"
+          :data-testid="`kanji-index-by-${grouping}`"
+        >{{ groupingLabel(grouping) }}</NuxtLink>
+      </nav>
+    </DefineGroupingNav>
+
+    <DefineSearchBox>
+      <LearnSearchBox class="kanji-index__search" :model-value="query" surface="kanji" @update:model-value="setQuery" />
+    </DefineSearchBox>
+
+    <DefineLevelRow>
+      <LearnLevelRow v-if="data"
         :items="groupItems"
         :current="query ? '' : data.level"
         :label="$t('kanjiIndex.groups')"
         test-id="kanji-index-group"
       />
+    </DefineLevelRow>
 
-      <p v-if="query && data.kanji.length === 0" class="kanji-index__empty">{{ $t('learn.noResults') }}</p>
+    <header v-if="!progress" class="kanji-index__head">
+      <ReuseBrand />
+    </header>
 
-      <ul class="kanji-index__grid nd-level" :data-level="data.level">
-        <li v-for="kanji in data.kanji" :key="kanji.character">
-          <NuxtLink
-            :to="kanjiPath(kanji.character)"
-            class="kanji-index__tile"
-            :class="{ 'nd-level': query && kanji.jlpt }"
-            :data-level="query && kanji.jlpt ? `n${kanji.jlpt}` : undefined"
-            data-testid="kanji-index-tile"
-          >
-            <span v-if="query && kanji.jlpt" class="kanji-index__level">N{{ kanji.jlpt }}</span>
-            <span class="kanji-index__kanji" lang="ja">{{ kanji.character }}</span>
-            <span v-if="kanji.reading" class="kanji-index__reading" lang="ja">{{ kanji.reading }}</span>
-            <span v-if="kanji.meaning" class="kanji-index__meaning">{{ kanji.meaning }}</span>
-          </NuxtLink>
-        </li>
-      </ul>
+    <template v-if="data">
+      <div v-if="!progress" class="kanji-index__bar">
+        <ReuseGroupingNav />
+        <ReuseSearchBox />
+      </div>
+
+      <ReuseLevelRow v-if="!progress" />
+
+      <UiCallout v-if="requested && !progress" variant="info" class="mb-4">
+        <p class="max-w-prose">{{ t('myKanji.hint') }}</p>
+        <template #actions>
+          <button type="button" class="nd-btn-accent shrink-0"
+            @click="openLoginModal('unknown')">{{ t('kanjiIndex.signIn') }}</button>
+        </template>
+      </UiCallout>
+
+      <LazyKanjiProgressPanel v-if="progress" ref="panel" :key="account.userId ?? undefined"
+        :selection="compact ? undefined : selection" :grouping="by" :class="{ 'mb-4': !compact }">
+        <template #selection>
+          <ReuseBrand />
+        </template>
+        <template #layout>
+          <button type="button" class="nd-btn" :aria-pressed="compact" data-testid="kanji-overview"
+            @click="overview = !compact">
+            {{ compact ? t('kanjiIndex.cards') : t('kanjiIndex.allGroups') }}
+          </button>
+        </template>
+        <template v-if="!compact" #filters>
+          <ReuseGroupingNav />
+        </template>
+        <template v-if="!compact" #search>
+          <ReuseSearchBox />
+        </template>
+        <template v-if="!compact" #levels>
+          <ReuseLevelRow />
+        </template>
+      </LazyKanjiProgressPanel>
+
+      <section v-if="!compact" class="kanji-index__box">
+        <div class="kanji-index__box-head">
+          <b class="truncate">{{ query || currentLabel }}</b>
+          <template v-if="progress && panel?.summary">
+            <span class="ms-auto h-1.5 w-1/4 shrink-0 overflow-hidden rounded-full bg-surface-lift">
+              <span class="block h-full rounded-full" :style="{ background: panel.summary.color, width: `${100 * panel.summary.familiar / panel.summary.total}%` }" />
+            </span>
+            <span class="shrink-0 text-sm tabular-nums">{{ panel.summary.familiar }} / {{ panel.summary.total }}</span>
+            <span class="w-12 text-end text-xs text-ink-muted">{{ Math.round(100 * panel.summary.familiar / panel.summary.total) }}%</span>
+          </template>
+          <span v-else class="ms-auto text-sm tabular-nums text-ink-muted">{{ tiles.length }}</span>
+        </div>
+
+        <p v-if="query && data.kanji.length === 0" class="kanji-index__empty">{{ $t('learn.noResults') }}</p>
+
+        <ul v-else class="kanji-index__grid nd-level" :data-level="data.level"
+          :style="progress && panel ? { '--scale': panel.tileSize / 40 } : undefined">
+          <li v-for="kanji in tiles" :key="kanji.character" class="flex min-w-0 flex-col"
+            :style="kanji.mark ? { '--tone': kanji.mark.color } : undefined">
+
+            <NuxtLink
+              :to="kanjiPath(kanji.character)"
+              class="kanji-index__tile" :data-mastery="kanji.mark?.state"
+              :class="{ 'nd-level': query && kanji.jlpt }"
+              :data-level="query && kanji.jlpt ? `n${kanji.jlpt}` : undefined"
+              data-testid="kanji-index-tile"
+            >
+              <span v-if="query && kanji.jlpt" class="kanji-index__level">N{{ kanji.jlpt }}</span>
+              <span class="kanji-index__kanji" lang="ja">{{ kanji.character }}</span>
+              <span v-if="kanji.reading" class="kanji-index__reading" lang="ja">{{ kanji.reading }}</span>
+              <span v-if="kanji.meaning" class="kanji-index__meaning">{{ kanji.meaning }}</span>
+            </NuxtLink>
+            <button v-if="kanji.mark" type="button" class="kanji-index__status"
+              :aria-label="`${kanji.character} · ${kanji.mark.label}`" @click="panel?.inspect(kanji.character)">
+              {{ kanji.mark.label }}
+            </button>
+          </li>
+        </ul>
+      </section>
     </template>
   </div>
 </template>
@@ -194,35 +313,64 @@ useSeoMeta({
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px 24px;
-  margin-bottom: 16px;
+  gap: 12px;
+  min-height: 2.375rem;
+  margin-bottom: 1.25rem;
 }
 
-.kanji-index__title {
-  font-size: 32px;
-  font-weight: 800;
-  color: var(--ink);
-}
-
-.kanji-index__tools {
+.kanji-index__brand {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-end;
   gap: 12px;
 }
 
+.kanji-index__title {
+  font-size: 1.5rem;
+  line-height: 2rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+}
+
+.kanji-index__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.kanji-index__search {
+  flex: 1 1 14rem;
+  width: auto;
+  min-width: 10rem;
+}
+
+.kanji-index__box {
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--surface);
+}
+
+.kanji-index__box-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 1rem;
+}
+
 .kanji-index__empty {
-  padding: 32px 0;
+  padding: 0 1rem 2rem;
   text-align: center;
   color: var(--ink-muted);
 }
 
 .kanji-index__level {
   position: absolute;
-  top: 6px;
-  right: 8px;
-  font-size: 11px;
+  top: 5px;
+  right: 7px;
+  font-size: 10px;
   font-weight: 700;
   color: var(--level);
 }
@@ -233,16 +381,23 @@ useSeoMeta({
   padding: 3px;
   border: 1px solid var(--line);
   border-radius: 999px;
+  background: var(--surface);
 }
 
 .kanji-index__by-option {
-  padding: 5px 16px;
+  padding: 4px 14px;
   border-radius: 999px;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--ink-muted);
+  transition: background-color 0.12s ease, color 0.12s ease;
 }
 
+.kanji-index__by-option:hover {
+  color: var(--ink);
+}
+
+.kanji-index__by-option[aria-pressed='true'],
 .kanji-index__by-option[aria-current='page'] {
   background: var(--surface-lift);
   color: var(--ink);
@@ -250,8 +405,9 @@ useSeoMeta({
 
 .kanji-index__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(96px * var(--scale, 1))), 1fr));
+  gap: 6px;
+  padding: 0 1rem 1rem;
 }
 
 .kanji-index__tile {
@@ -260,20 +416,50 @@ useSeoMeta({
   flex-direction: column;
   align-items: center;
   gap: 1px;
-  height: 100%;
-  padding: 12px 6px 10px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface);
+  flex: 1;
+  padding: 10px 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 0.65rem;
+  background: var(--surface-lift);
   text-align: center;
   transition:
     border-color 0.12s ease,
-    background-color 0.12s ease;
+    background-color 0.12s ease,
+    outline-color 0.12s ease;
+}
+
+.kanji-index__tile[data-mastery] {
+  border-radius: 0.65rem 0.65rem 0 0;
+  background: color-mix(in srgb, var(--tone) 20%, var(--surface));
+  border-color: color-mix(in srgb, var(--tone) 20%, transparent);
+}
+
+.kanji-index__tile[data-mastery='unseen'] {
+  background: var(--surface-lift);
+  border-color: transparent;
+}
+
+.kanji-index__status {
+  padding: 5px 4px;
+  border-radius: 0 0 0.65rem 0.65rem;
+  background: color-mix(in srgb, var(--tone) 24%, var(--surface));
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.kanji-index__status:hover {
+  text-decoration: underline;
 }
 
 .kanji-index__tile:hover {
-  border-color: var(--level);
-  background: var(--surface-lift);
+  outline: 2px solid var(--level);
+  outline-offset: 1px;
+}
+
+.kanji-index__tile[data-mastery]:hover {
+  outline-color: var(--tone);
 }
 
 .kanji-index__tile:focus-visible,
@@ -283,13 +469,13 @@ useSeoMeta({
 }
 
 .kanji-index__kanji {
-  font-size: 32px;
+  font-size: calc(30px * var(--scale, 1));
   line-height: 1.2;
   color: var(--ink);
 }
 
 .kanji-index__reading {
-  font-size: 12px;
+  font-size: 11px;
   color: var(--ink-muted);
 }
 
@@ -298,17 +484,21 @@ useSeoMeta({
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12px;
+  font-size: 11px;
   color: var(--ink-faint);
 }
 
 @media (max-width: 640px) {
+  .kanji-index__by { border-radius: 18px; }
+  .kanji-index__by-option { padding: 5px 10px; }
   .kanji-index__grid {
-    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(82px * var(--scale, 1))), 1fr));
+    gap: 5px;
+    padding: 0 0.65rem 0.65rem;
   }
 
   .kanji-index__kanji {
-    font-size: 28px;
+    font-size: calc(26px * var(--scale, 1));
   }
 }
 </style>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SettingsSection from './SettingsSection.vue';
 import type { Category } from '@brigadasos/nadeshiko-sdk';
 import { ALL_CATEGORIES, CATEGORY_LABEL_KEYS, CATEGORY_SLUG_BY_API } from '~/utils/categories';
 import { useToastSuccess } from '~/utils/toast';
@@ -34,56 +35,44 @@ const onToggle = async (category: Category) => {
 </script>
 
 <template>
-  <section class="nd-settings-section">
-    <h2 class="nd-settings-section-label">{{ t('accountSettings.account.hiddenCategories') }}</h2>
+  <SettingsSection :title="t('accountSettings.account.hiddenCategories')">
+    <div class="nd-settings-item">
+      <p class="nd-settings-row-desc !mt-0">{{ t('accountSettings.account.hiddenCategoriesDescription') }}</p>
+    </div>
 
-    <div class="nd-settings-group">
-      <div class="nd-settings-item">
-        <p class="nd-settings-row-desc !mt-0">{{ t('accountSettings.account.hiddenCategoriesDescription') }}</p>
+    <div
+      v-for="category in categories"
+      :key="category"
+      class="nd-settings-item flex items-center justify-between gap-4"
+      data-testid="hidden-category-row"
+    >
+      <div class="min-w-0">
+        <p class="nd-settings-row-title">{{ categoryLabel(category) }}</p>
+        <p class="nd-settings-row-desc">{{ categoryDescription(category) }}</p>
       </div>
 
-      <ul class="divide-y divide-line-subtle border-t border-line-subtle">
-        <li
-          v-for="category in categories"
-          :key="category"
-          class="flex items-center justify-between gap-4 px-5 py-3.5"
-          data-testid="hidden-category-row"
-        >
-          <div class="min-w-0">
-            <p class="nd-settings-row-title">{{ categoryLabel(category) }}</p>
-            <p class="nd-settings-row-desc">{{ categoryDescription(category) }}</p>
-          </div>
-
-          <div class="flex items-center gap-3 shrink-0">
-            <span class="text-xs" :class="isCategoryHidden(category) ? 'text-ink-faint' : 'text-ink-muted'">
-              {{ isCategoryHidden(category) ? t('accountSettings.account.hiddenCategoryHidden') : t('accountSettings.account.hiddenCategoryShown') }}
-            </span>
-            <!-- biome-ignore lint/a11y/noLabelWithoutControl: named by the bound aria-label -->
-            <label
-              class="relative inline-flex items-center"
-              :class="canToggleCategory(category) ? 'cursor-pointer' : 'cursor-not-allowed opacity-50'"
-              :title="canToggleCategory(category) ? undefined : t('accountSettings.account.hiddenCategoriesLastVisible')"
-            >
-              <input
-                type="checkbox"
-                class="sr-only peer"
-                :checked="!isCategoryHidden(category)"
-                :disabled="!canToggleCategory(category)"
-                :aria-label="categoryLabel(category)"
-                :data-testid="`hidden-category-toggle-${CATEGORY_SLUG_BY_API[category]}`"
-                @change="onToggle(category)"
-              />
-              <div
-                class="w-9 h-5 bg-gray-600 rounded-full peer peer-checked:bg-button-accent-main transition-colors after:content-[''] after:absolute after:top-0.5 after:start-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-full"
-              />
-            </label>
-          </div>
-        </li>
-      </ul>
-
-      <div v-if="hasLockedCategory" class="nd-settings-item border-t border-line-subtle !py-3">
-        <p class="text-xs text-ink-faint">{{ t('accountSettings.account.hiddenCategoriesLastVisible') }}</p>
+      <div class="flex items-center gap-3 shrink-0">
+        <span class="hidden text-xs sm:inline" :class="isCategoryHidden(category) ? 'text-ink-faint' : 'text-ink-muted'">
+          {{ isCategoryHidden(category) ? t('accountSettings.account.hiddenCategoryHidden') : t('accountSettings.account.hiddenCategoryShown') }}
+        </span>
+        <label class="flex min-h-9 items-center"
+          :title="canToggleCategory(category) ? undefined : t('accountSettings.account.hiddenCategoriesLastVisible')">
+          <span class="sr-only">{{ categoryLabel(category) }}</span>
+          <input
+            type="checkbox"
+            class="nd-settings-switch"
+            :checked="!isCategoryHidden(category)"
+            :disabled="!canToggleCategory(category)"
+            :aria-label="categoryLabel(category)"
+            :data-testid="`hidden-category-toggle-${CATEGORY_SLUG_BY_API[category]}`"
+            @change="onToggle(category)"
+          />
+        </label>
       </div>
     </div>
-  </section>
+
+    <div v-if="hasLockedCategory" class="nd-settings-item border-t border-line-subtle !py-3">
+      <p class="text-xs text-ink-faint">{{ t('accountSettings.account.hiddenCategoriesLastVisible') }}</p>
+    </div>
+  </SettingsSection>
 </template>

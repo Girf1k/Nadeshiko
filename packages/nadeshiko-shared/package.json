@@ -5,6 +5,8 @@
   "type": "module",
   "//": "Code that two runtimes have to agree on, byte for byte. Workspace consumers import the TypeScript source directly -- there is no build step -- the way they already do for @brigadasos/nadeshiko-sdk. Nothing here may import a `node:` module or a runtime dependency: the frontend bundles it into the client as well.",
   "exports": {
+    "./rescueState": "./src/rescueState.ts",
+    "./kanjiGrid": "./src/kanjiGrid.ts",
     "./traffic": "./src/traffic.ts",
     "./logRedaction": "./src/logRedaction.ts",
     "./wordQuery": "./src/wordQuery.ts",

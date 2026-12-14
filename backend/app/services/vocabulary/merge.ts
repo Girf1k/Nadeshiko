@@ -29,6 +29,7 @@ export interface DetailedEffectiveEntry extends EffectiveEntry {
   isLeech: boolean;
   cardCount: number;
   suspendedCount: number;
+  ankiNoteId: number | null;
   contributors: WordSourceContributor[];
 }
 
@@ -175,6 +176,7 @@ export function resolveEffectiveVocabularyDetailed(input: MergeVocabularyInput):
       isLeech: false,
       cardCount: 0,
       suspendedCount: 0,
+      ankiNoteId: null,
       contributors: [primary],
     });
   }
@@ -208,13 +210,15 @@ export function resolveEffectiveVocabularyDetailed(input: MergeVocabularyInput):
       const leechVal = Boolean(src.isLeech?.[i]);
       const cardCountVal = src.cardCount?.[i] ?? 0;
       const suspendedCountVal = src.suspendedCount?.[i] ?? 0;
-      if (lapseVal > 0 || leechVal || cardCountVal > 0 || suspendedCountVal > 0) {
+      const noteIdVal = src.source === 'anki' ? (src.noteIds?.[i] ?? 0) : 0;
+      if (lapseVal > 0 || leechVal || cardCountVal > 0 || suspendedCountVal > 0 || noteIdVal > 0) {
         const entry = detailed.get(wordId);
         if (entry) {
           if (lapseVal > entry.lapses) entry.lapses = lapseVal;
           if (leechVal) entry.isLeech = true;
           if (cardCountVal > 0) entry.cardCount += cardCountVal;
           if (suspendedCountVal > 0) entry.suspendedCount += suspendedCountVal;
+          if (noteIdVal > 0) entry.ankiNoteId = noteIdVal;
         }
       }
     }

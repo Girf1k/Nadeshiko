@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SettingsSection from './SettingsSection.vue';
 import { mdiDeleteOutline, mdiPause, mdiPlay, mdiTextBoxSearchOutline } from '@mdi/js';
 import type { ListWordWatchesResponse } from '@brigadasos/nadeshiko-sdk';
 import { useWordWatches, wordWatchErrorKey, type WordWatch } from '~/composables/useWordWatches';
@@ -82,6 +83,12 @@ type SiteCategory = (typeof SITE_CATEGORIES)[number];
 const NOTIFICATION_CATEGORIES = ['words', 'requests', 'recap', 'checkins', 'updates'] as const;
 type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number];
 
+const channels = [...new Set([...SITE_CATEGORIES, ...NOTIFICATION_CATEGORIES])].map(category => ({
+  category,
+  site: SITE_CATEGORIES.find(key => key === category),
+  email: NOTIFICATION_CATEGORIES.find(key => key === category),
+}));
+
 const emailMasterOn = computed(() => store.preferences?.productEmails?.enabled !== false);
 
 function isSiteOn(category: SiteCategory): boolean {
@@ -161,202 +168,135 @@ async function toggleEmailCategory(category: NotificationCategory) {
 </script>
 
 <template>
-  <section id="alerts" class="nd-settings-section">
-    <div class="mb-2 flex items-center justify-between gap-4 px-1">
-      <h2 class="nd-settings-section-label !mb-0 !px-0">{{ $t('notifications.alerts.title') }}</h2>
-      <span v-if="alerts" class="shrink-0 text-xs text-ink-muted" data-testid="alerts-count">
+  <SettingsSection id="alerts" :title="$t('notifications.alerts.title')">
+    <template #badge>
+      <span v-if="alerts" class="rounded-full bg-surface px-2 py-0.5 text-xs tabular-nums text-ink-muted" data-testid="alerts-count">
         {{
           alerts.limit === null
             ? alerts.activeCount
             : $t('notifications.alerts.count', { active: alerts.activeCount, limit: alerts.limit })
         }}
       </span>
+    </template>
+    <div v-if="alertsError" class="nd-settings-item flex flex-wrap items-center justify-between gap-3">
+      <p class="text-sm text-ink-muted" role="alert">{{ $t('notifications.alerts.loadError') }}</p>
+      <button type="button" class="nd-btn" @click="loadAlerts">{{ $t('searchContainer.retryButton') }}</button>
+    </div>
+    <p v-else-if="!alerts" class="nd-settings-item text-sm text-ink-muted" role="status">{{ $t('common.loading') }}</p>
+    <div v-else-if="alerts.items.length === 0" class="nd-settings-item">
+      <p class="text-sm text-ink-muted">{{ $t('notifications.alerts.empty') }}</p>
     </div>
 
-    <div class="nd-settings-group">
-      <div v-if="alertsError" class="nd-settings-item">
-        <p class="text-sm text-red-400" role="alert">{{ $t('notifications.alerts.loadError') }}</p>
-      </div>
-      <div v-else-if="alerts && alerts.items.length === 0" class="nd-settings-item">
-        <p class="text-sm text-ink-muted">{{ $t('notifications.alerts.empty') }}</p>
-      </div>
-
-      <ul v-if="alerts && alerts.items.length > 0" class="divide-y divide-line-subtle" data-testid="alerts-list">
-        <li v-for="alert in alerts.items" :key="alert.id" class="flex flex-wrap items-center gap-3 px-5 py-3.5">
-          <NuxtLink :to="localePath(wordPath(alert))" class="min-w-0 flex-1" data-testid="alert-word">
-            <span class="text-base font-semibold text-ink" lang="ja">{{ alert.query }}</span>
-            <span class="block text-xs text-ink-muted mt-0.5">{{ statusLabel(alert) }}</span>
-          </NuxtLink>
-          <div class="flex items-center gap-2">
-            <button
-              v-if="alert.status === 'FULFILLED' && alert.matchMode !== 'CONTAINS'"
-              type="button"
-              class="nd-alert-action"
-              :disabled="busy"
-              data-testid="alert-follow"
-              @click="changeAlert(alert, { mode: 'NEW_SENTENCES' })"
-            >
-              <UiBaseIcon :path="mdiTextBoxSearchOutline" :size="14" w="w-3.5" h="h-3.5" aria-hidden="true" />
-              {{ $t('notifications.alerts.followNew') }}
-            </button>
-            <button
-              v-if="alert.status === 'ACTIVE'"
-              type="button"
-              class="nd-alert-action"
-              :disabled="busy"
-              data-testid="alert-pause"
-              @click="changeAlert(alert, { paused: true })"
-            >
-              <UiBaseIcon :path="mdiPause" :size="14" w="w-3.5" h="h-3.5" aria-hidden="true" />
-              {{ $t('notifications.alerts.pause') }}
-            </button>
-            <button
-              v-if="alert.status === 'PAUSED'"
-              type="button"
-              class="nd-alert-action"
-              :disabled="busy"
-              data-testid="alert-resume"
-              @click="changeAlert(alert, { paused: false })"
-            >
-              <UiBaseIcon :path="mdiPlay" :size="14" w="w-3.5" h="h-3.5" aria-hidden="true" />
-              {{ $t('notifications.alerts.resume') }}
-            </button>
-            <button
-              type="button"
-              class="nd-alert-action"
-              :disabled="busy"
-              :aria-label="$t('notifications.alerts.removeWord', { word: alert.query })"
-              data-testid="alert-remove"
-              @click="removeAlert(alert)"
-            >
-              <UiBaseIcon :path="mdiDeleteOutline" :size="14" w="w-3.5" h="h-3.5" aria-hidden="true" />
-              {{ $t('notifications.alerts.remove') }}
-            </button>
-          </div>
-        </li>
-      </ul>
-    </div>
-  </section>
-
-  <section data-testid="site-notifications-card" class="nd-settings-section">
-    <h2 class="nd-settings-section-label">{{ $t('notifications.channels.siteSection') }}</h2>
-
-    <div class="nd-settings-group">
-      <div v-for="category in SITE_CATEGORIES" :key="category" class="nd-settings-item">
-        <div class="flex items-center justify-between gap-4">
-          <div class="min-w-0 flex-1">
-            <p class="nd-settings-row-title">{{ $t(`accountSettings.emails.${category}Title`) }}</p>
-            <p class="nd-settings-row-desc">{{ $t(`accountSettings.emails.${category}Description`) }}</p>
-          </div>
+    <ul v-else class="divide-y divide-line-subtle" data-testid="alerts-list">
+      <li v-for="alert in alerts.items" :key="alert.id" class="flex flex-wrap items-center gap-3 px-5 py-3.5">
+        <NuxtLink :to="localePath(wordPath(alert))" class="min-w-0 flex-1 basis-36 break-words hover:underline" data-testid="alert-word">
+          <span class="text-base font-semibold text-ink" lang="ja">{{ alert.query }}</span>
+          <span class="block text-xs text-ink-muted mt-0.5">{{ statusLabel(alert) }}</span>
+        </NuxtLink>
+        <div class="flex flex-wrap items-center gap-2">
           <button
+            v-if="alert.status === 'FULFILLED' && alert.matchMode !== 'CONTAINS'"
             type="button"
-            :data-testid="`channel-${category}-site`"
-            :aria-label="`${$t(`accountSettings.emails.${category}Title`)}: ${$t('notifications.channels.site')}`"
-            :aria-pressed="isSiteOn(category)"
+            class="nd-btn !h-8 !px-2.5 !text-xs"
             :disabled="busy"
-            :class="[
-              'relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none disabled:cursor-not-allowed',
-              isSiteOn(category) ? 'bg-brand-solid' : 'bg-gray-600',
-            ]"
-            @click="toggleSiteChannel(category)"
+            data-testid="alert-follow"
+            @click="changeAlert(alert, { mode: 'NEW_SENTENCES' })"
           >
-            <span
-              :class="[
-                'pointer-events-none inline-block h-5 w-5 transform rounded-full bg-fixed-white shadow ring-0 transition duration-200 ease-in-out',
-                isSiteOn(category) ? 'translate-x-5' : 'translate-x-0',
-              ]"
-            />
+            <UiBaseIcon :path="mdiTextBoxSearchOutline" :size="14" w="w-3.5" h="h-3.5" aria-hidden="true" />
+            {{ $t('notifications.alerts.followNew') }}
           </button>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section data-testid="emails-card" class="nd-settings-section">
-    <h2 class="nd-settings-section-label">{{ $t('notifications.channels.emailSection') }}</h2>
-
-    <div class="nd-settings-group">
-      <div class="nd-settings-item bg-lift">
-        <div class="flex items-center justify-between gap-4">
-          <div class="min-w-0 flex-1">
-            <p class="nd-settings-row-title">{{ $t('accountSettings.emails.allTitle') }}</p>
-            <p class="nd-settings-row-desc">{{ $t('accountSettings.emails.allDescription') }}</p>
-          </div>
           <button
+            v-if="alert.status === 'ACTIVE'"
             type="button"
-            data-testid="product-emails-toggle"
-            :aria-label="$t('accountSettings.emails.allTitle')"
+            class="nd-btn !h-8 !px-2.5 !text-xs"
             :disabled="busy"
-            :aria-pressed="emailMasterOn"
-            :class="[
-              'relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none disabled:cursor-not-allowed',
-              emailMasterOn ? 'bg-brand-solid' : 'bg-gray-600',
-            ]"
-            @click="toggleEmailMaster"
+            data-testid="alert-pause"
+            @click="changeAlert(alert, { paused: true })"
           >
-            <span
-              :class="[
-                'pointer-events-none inline-block h-5 w-5 transform rounded-full bg-fixed-white shadow ring-0 transition duration-200 ease-in-out',
-                emailMasterOn ? 'translate-x-5' : 'translate-x-0',
-              ]"
-            />
+            <UiBaseIcon :path="mdiPause" :size="14" w="w-3.5" h="h-3.5" aria-hidden="true" />
+            {{ $t('notifications.alerts.pause') }}
           </button>
-        </div>
-      </div>
-
-      <div
-        v-for="category in NOTIFICATION_CATEGORIES"
-        :key="category"
-        :class="['nd-settings-item transition-opacity', emailMasterOn ? '' : 'opacity-50']"
-      >
-        <div class="flex items-center justify-between gap-4">
-          <div class="min-w-0 flex-1">
-            <p class="nd-settings-row-title">{{ $t(`accountSettings.emails.${category}Title`) }}</p>
-            <p class="nd-settings-row-desc">{{ $t(`accountSettings.emails.${category}Description`) }}</p>
-          </div>
+          <button
+            v-if="alert.status === 'PAUSED'"
+            type="button"
+            class="nd-btn !h-8 !px-2.5 !text-xs"
+            :disabled="busy"
+            data-testid="alert-resume"
+            @click="changeAlert(alert, { paused: false })"
+          >
+            <UiBaseIcon :path="mdiPlay" :size="14" w="w-3.5" h="h-3.5" aria-hidden="true" />
+            {{ $t('notifications.alerts.resume') }}
+          </button>
           <button
             type="button"
-            :data-testid="`email-category-${category}`"
-            :aria-label="`${$t(`accountSettings.emails.${category}Title`)}: ${$t('notifications.channels.email')}`"
-            :aria-pressed="isEmailOn(category)"
-            :disabled="busy || !emailMasterOn"
-            :class="[
-              'relative inline-flex h-6 w-11 flex-shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none',
-              emailMasterOn && !busy ? 'cursor-pointer' : 'cursor-not-allowed',
-              isEmailOn(category) ? 'bg-brand-solid' : 'bg-gray-600',
-            ]"
-            @click="toggleEmailCategory(category)"
+            class="nd-btn !h-8 !px-2.5 !text-xs"
+            :disabled="busy"
+            :aria-label="$t('notifications.alerts.removeWord', { word: alert.query })"
+            data-testid="alert-remove"
+            @click="removeAlert(alert)"
           >
-            <span
-              :class="[
-                'pointer-events-none inline-block h-5 w-5 transform rounded-full bg-fixed-white shadow ring-0 transition duration-200 ease-in-out',
-                isEmailOn(category) ? 'translate-x-5' : 'translate-x-0',
-              ]"
-            />
+            <UiBaseIcon :path="mdiDeleteOutline" :size="14" w="w-3.5" h="h-3.5" aria-hidden="true" />
+            {{ $t('notifications.alerts.remove') }}
           </button>
         </div>
+      </li>
+    </ul>
+  </SettingsSection>
+
+  <SettingsSection :title="$t('notifications.channels.title')" data-testid="site-notifications-card">
+    <div class="nd-settings-item channel-row" data-testid="emails-card">
+      <div class="col-span-2 min-w-0">
+        <p class="nd-settings-row-title">{{ $t('accountSettings.emails.allTitle') }}</p>
+        <p class="nd-settings-row-desc">{{ $t('accountSettings.emails.allDescription') }}</p>
       </div>
+      <button
+        type="button" class="nd-settings-switch justify-self-center"
+        data-testid="product-emails-toggle"
+        :aria-label="$t('accountSettings.emails.allTitle')"
+        :disabled="busy"
+        :aria-pressed="emailMasterOn"
+        @click="toggleEmailMaster"
+      />
     </div>
-  </section>
+    <div class="nd-settings-item channel-row !py-2 text-center text-xs font-medium text-ink-muted" aria-hidden="true">
+      <span />
+      <span>{{ $t('notifications.channels.site') }}</span>
+      <span>{{ $t('notifications.channels.email') }}</span>
+    </div>
+    <div v-for="row in channels" :key="row.category" class="nd-settings-item channel-row">
+      <div class="min-w-0">
+        <p class="nd-settings-row-title">{{ $t(`accountSettings.emails.${row.category}Title`) }}</p>
+        <p class="nd-settings-row-desc">{{ $t(`accountSettings.emails.${row.category}Description`) }}</p>
+      </div>
+      <button
+        v-if="row.site"
+        type="button" class="nd-settings-switch justify-self-center"
+        :data-testid="`channel-${row.site}-site`"
+        :aria-label="`${$t(`accountSettings.emails.${row.site}Title`)}: ${$t('notifications.channels.site')}`"
+        :aria-pressed="isSiteOn(row.site)"
+        :disabled="busy"
+        @click="row.site && toggleSiteChannel(row.site)"
+      />
+      <span v-else aria-hidden="true" class="text-center text-ink-faint">–</span>
+      <button
+        v-if="row.email"
+        type="button" class="nd-settings-switch justify-self-center"
+        :data-testid="`email-category-${row.email}`"
+        :aria-label="`${$t(`accountSettings.emails.${row.email}Title`)}: ${$t('notifications.channels.email')}`"
+        :aria-pressed="isEmailOn(row.email)"
+        :disabled="busy || !emailMasterOn"
+        @click="row.email && toggleEmailCategory(row.email)"
+      />
+      <span v-else aria-hidden="true" class="text-center text-ink-faint">–</span>
+    </div>
+  </SettingsSection>
 </template>
 
 <style scoped>
-.nd-alert-action {
-  display: inline-flex;
+.channel-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(2, clamp(2.75rem, 8cqi, 5rem));
   align-items: center;
-  gap: 0.3rem;
-  padding: 0.3rem 0.6rem;
-  border-radius: 0.5rem;
-  font-size: 0.75rem;
-  color: var(--ink-muted);
-  background: color-mix(in srgb, var(--ink) 8%, var(--surface));
-}
-
-.nd-alert-action:hover:not(:disabled) {
-  color: var(--ink);
-}
-
-.nd-alert-action:disabled {
-  opacity: 0.5;
+  column-gap: 0.5rem;
 }
 </style>

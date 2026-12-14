@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import SettingsSelectRow from './SettingsSelectRow.vue';
+import SettingsSection from './SettingsSection.vue';
 import { useI18n } from 'vue-i18n';
 
 import type { Category, UserPreferences } from '@brigadasos/nadeshiko-sdk';
@@ -101,53 +103,37 @@ const updateContentRatingPreference = async (value: NsfwMode) => {
 </script>
 
 <template>
-  <section class="nd-settings-section">
-    <h2 class="nd-settings-section-label">{{ $t('accountSettings.general.searchSectionTitle') }}</h2>
+  <SettingsSection :title="$t('accountSettings.general.searchSectionTitle')">
+    <SettingsSelectRow
+      :label="$t('accountSettings.account.defaultSearchCategory')"
+      :description="$t('accountSettings.account.defaultSearchCategoryDescription')"
+      :aria-label="$t('accountSettings.account.defaultSearchCategory')"
+      data-testid="default-search-category"
+      :value="defaultSearchCategory"
+      :disabled="savingPreferences"
+      @change="updateDefaultSearchCategory(($event.target as HTMLSelectElement).value)"
+    >
+      <option value="ALL">{{ $t('searchContainer.categoryAll') }}</option>
+      <option v-for="category in ALL_CATEGORIES" :key="category" :value="category">
+        {{ defaultCategoryOptionLabel(category) }}
+      </option>
+      <template #details>
+        <p v-if="hiddenDefaultCategoryNotice" class="text-ink-muted text-sm mt-2">{{ hiddenDefaultCategoryNotice }}</p>
+      </template>
+    </SettingsSelectRow>
 
-    <div class="nd-settings-group">
-      <div class="nd-settings-item">
-        <div class="nd-settings-row">
-          <div class="min-w-0 flex-1">
-            <p class="nd-settings-row-title">{{ $t('accountSettings.account.defaultSearchCategory') }}</p>
-            <p class="nd-settings-row-desc">{{ $t('accountSettings.account.defaultSearchCategoryDescription') }}</p>
-          </div>
-          <select
-            :aria-label="$t('accountSettings.account.defaultSearchCategory')"
-            data-testid="default-search-category"
-            :value="defaultSearchCategory"
-            :disabled="savingPreferences"
-            class="nd-select"
-            @change="updateDefaultSearchCategory(($event.target as HTMLSelectElement).value)"
-          >
-            <option value="ALL">{{ $t('searchContainer.categoryAll') }}</option>
-            <option v-for="category in ALL_CATEGORIES" :key="category" :value="category">
-              {{ defaultCategoryOptionLabel(category) }}
-            </option>
-          </select>
-        </div>
-        <p v-if="hiddenDefaultCategoryNotice" class="text-amber-300/80 text-sm mt-2">{{ hiddenDefaultCategoryNotice }}</p>
-      </div>
-
-      <div class="nd-settings-item">
-        <div class="nd-settings-row">
-          <div class="min-w-0 flex-1">
-            <p class="nd-settings-row-title">{{ $t('accountSettings.account.questionableContent') }}</p>
-            <p class="nd-settings-row-desc">
-              {{ contentRatingDescription() }}
-            </p>
-          </div>
-          <select
-            :aria-label="$t('accountSettings.account.questionableContent')"
-            :value="user_store.preferences?.contentRatingPreferences?.nsfw || 'BLUR'"
-            :disabled="savingPreferences"
-            class="nd-select"
-            @change="updateContentRatingPreference(($event.target as HTMLSelectElement).value as NsfwMode)"
-          >
-            <option value="SHOW">{{ $t('accountSettings.account.contentRatingShow') }}</option>
-            <option value="BLUR">{{ $t('accountSettings.account.contentRatingBlur') }}</option>
-            <option value="HIDE">{{ $t('accountSettings.account.contentRatingHide') }}</option>
-          </select>
-        </div>
+    <SettingsSelectRow
+      :label="$t('accountSettings.account.questionableContent')"
+      :description="contentRatingDescription()"
+      :aria-label="$t('accountSettings.account.questionableContent')"
+      :value="user_store.preferences?.contentRatingPreferences?.nsfw || 'BLUR'"
+      :disabled="savingPreferences"
+      @change="updateContentRatingPreference(($event.target as HTMLSelectElement).value as NsfwMode)"
+    >
+      <option value="SHOW">{{ $t('accountSettings.account.contentRatingShow') }}</option>
+      <option value="BLUR">{{ $t('accountSettings.account.contentRatingBlur') }}</option>
+      <option value="HIDE">{{ $t('accountSettings.account.contentRatingHide') }}</option>
+      <template #details>
         <div v-if="previewSegment" class="mt-3.5 rounded-lg border border-line-subtle bg-lift overflow-hidden">
           <div v-if="questionableMode === 'HIDE'" class="flex items-center justify-center py-6 px-4 bg-surface-soft">
             <span class="text-ink-faint text-sm">{{ $t('accountSettings.account.contentRatingHiddenDesc') }}</span>
@@ -157,7 +143,7 @@ const updateContentRatingPreference = async (value: NsfwMode) => {
               <img
                 :src="previewSegment.segment.urls.imageUrl"
                 :alt="$t('accountSettings.account.contentRatingPreviewAlt')"
-                class="h-full w-full object-cover object-center transition-all duration-300"
+                class="h-full w-full object-cover object-center transition-[filter,transform] duration-300 motion-reduce:transition-none"
                 :class="questionableMode === 'BLUR' ? 'blur-[42px] scale-125' : ''"
               />
             </div>
@@ -168,7 +154,7 @@ const updateContentRatingPreference = async (value: NsfwMode) => {
             </div>
           </div>
         </div>
-      </div>
-    </div>
-  </section>
+      </template>
+    </SettingsSelectRow>
+  </SettingsSection>
 </template>

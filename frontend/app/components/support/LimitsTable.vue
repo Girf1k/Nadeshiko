@@ -5,9 +5,11 @@ import {
   mdiBookOpenPageVariantOutline,
   mdiBookOpenVariantOutline,
   mdiChartBar,
+  mdiCardsOutline,
   mdiRocketLaunchOutline,
   mdiThumbUpOutline,
 } from '@mdi/js';
+import { FREE_WEEKLY_CARD_RESCUES } from '@brigadasos/nadeshiko-shared/smartSearchAccess';
 import { FREE_MONTHLY_API_REQUESTS, PATRON_LIMITS, SUPPORT_TIERS, type SupportTier } from '~/utils/supportTiers';
 
 /**
@@ -50,6 +52,15 @@ const rows = computed(() => [
     free: t('support.limits.grammarCombosFree'),
     tiers: null as string[] | null,
     shared: t('support.limits.unlimited'),
+  },
+  {
+    key: 'cardHealth',
+    icon: mdiCardsOutline,
+    label: t('cardHealth.rescues'),
+    free: t('cardHealth.weekly', { count: FREE_WEEKLY_CARD_RESCUES }),
+    tiers: null,
+    shared: t('support.limits.unlimited'),
+    detail: t('cardHealth.plusRescues'),
   },
   {
     key: 'dictionaries',
@@ -134,6 +145,7 @@ const isActive = (tier: SupportTier) => props.activeTierKey === tier.key;
                 >
                 <span class="text-xs text-ink-faint">{{ t('support.limits.allPaidTiers') }}</span>
               </div>
+              <p v-if="row.detail" class="mt-1 text-pretty text-xs text-ink-muted">{{ row.detail }}</p>
             </td>
             <template v-else>
               <td

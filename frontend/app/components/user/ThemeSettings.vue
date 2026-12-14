@@ -15,6 +15,7 @@ import {
   encodeCustomTheme,
   isCustomTheme,
 } from '~/utils/customTheme';
+import SettingsSection from './SettingsSection.vue';
 import CustomThemeEditor from '~/components/user/CustomThemeEditor.vue';
 import ThemePreviewTile, { type ThemePreviewPalette } from '~/components/user/ThemePreviewTile.vue';
 
@@ -182,75 +183,71 @@ const editorStart = computed<CustomTheme>(() => ownTheme.value ?? saved.value ??
 
 <template>
   <div data-testid="theme-settings">
-    <p class="-mt-4 mb-6 text-sm text-ink-muted">{{ t('accountSettings.themes.description') }}</p>
-
-    <section class="nd-settings-section">
-      <h2 class="nd-settings-section-label">{{ t('accountSettings.themes.appearance') }}</h2>
-      <div class="nd-settings-card !mb-0">
-        <div class="flex flex-wrap gap-3 sm:gap-4" data-testid="theme-appearance">
-          <ThemePreviewTile
-            class="w-[8.5rem] sm:w-[9.5rem]"
-            v-for="option in APPEARANCE"
-            :key="option.id"
-            :palette="option.palette"
-            :split="option.split"
-            :label="t(`accountSettings.account.themeOptions.${option.id}`)"
-            :selected="preference === option.id"
-            :data-testid="`theme-option-${option.id}`"
-            @select="selectAppearance(option.id)"
-          />
+    <SettingsSection :title="t('accountSettings.themes.appearance')">
+      <div class="nd-settings-item">
+        <div class="theme-options">
+          <p class="nd-settings-row-desc">{{ t('accountSettings.themes.description') }}</p>
+          <div class="grid grid-cols-3 items-start gap-2 sm:gap-3" data-testid="theme-appearance">
+            <ThemePreviewTile
+              v-for="option in APPEARANCE"
+              :key="option.id"
+              :palette="option.palette"
+              :split="option.split"
+              :label="t(`accountSettings.account.themeOptions.${option.id}`)"
+              :selected="preference === option.id"
+              :data-testid="`theme-option-${option.id}`"
+              @select="selectAppearance(option.id)"
+            />
+          </div>
         </div>
       </div>
-    </section>
+    </SettingsSection>
 
-    <section class="nd-settings-section">
-      <div class="mb-2 flex items-center gap-2 px-1">
-        <h2 class="nd-settings-section-label !mb-0 !px-0">{{ t('accountSettings.themes.patronThemes') }}</h2>
-        <span class="rounded bg-[#ff424d] px-1.5 py-0.5 text-[0.65rem] font-semibold uppercase tracking-wide text-on-accent">
+    <SettingsSection :title="t('accountSettings.themes.patronThemes')">
+      <template #badge>
+        <span class="rounded-md bg-surface-lift px-2 py-0.5 text-xs font-medium text-ink">
           {{ t('accountSettings.account.customTheme.patronBadge') }}
         </span>
-      </div>
-
-      <div class="nd-settings-card !mb-0">
-        <p class="text-sm text-ink-muted">{{ t('accountSettings.account.customTheme.description') }}</p>
-
-        <div class="mt-4 flex flex-wrap gap-3 sm:gap-4" data-testid="theme-patron">
+      </template>
+      <div class="nd-settings-item">
+        <p class="nd-settings-row-desc">{{ t('accountSettings.account.customTheme.description') }}</p>
+        <div class="theme-presets mt-4 grid gap-2" data-testid="theme-patron">
           <ThemePreviewTile
-            class="w-[8.5rem] sm:w-[9.5rem]"
             v-for="id in PRESET_IDS"
             :key="id"
+            compact
             :palette="paletteOf(CUSTOM_THEME_PRESETS[id])"
             :label="t(`accountSettings.account.customTheme.presetNames.${id}`)"
             :selected="isActive(CUSTOM_THEME_PRESETS[id])"
+            :disabled="saving"
             :data-testid="`custom-theme-preset-${id}`"
             @select="applyCustom(CUSTOM_THEME_PRESETS[id])"
           />
           <ThemePreviewTile
-            class="w-[8.5rem] sm:w-[9.5rem]"
             v-if="ownTheme"
+            compact
             :palette="paletteOf(ownTheme)"
             :label="t('accountSettings.themes.yourTheme')"
             :selected="isActive(ownTheme)"
+            :disabled="saving"
             data-testid="custom-theme-own"
             @select="useOwnTheme(ownTheme)"
           />
-          <ThemePreviewTile
-            class="w-[8.5rem] sm:w-[9.5rem]"
-            :palette="DARK"
-            :label="t('accountSettings.themes.createOwn')"
-            :selected="editing"
-            dashed
+          <button
+            type="button"
+            class="flex items-center justify-center gap-2 rounded-xl border border-dashed border-hairline px-2 py-3 text-sm text-ink-muted hover:bg-surface hover:text-ink focus-visible:ring-2 focus-visible:ring-brand"
+            :aria-expanded="editing"
             data-testid="custom-theme-create"
-            @select="editing = !editing"
+            @click="editing = !editing"
           >
-            <span class="absolute inset-0 grid place-items-center text-gray-400 group-hover:text-white" aria-hidden="true">
-              <UiBaseIcon :path="mdiPlus" size="28" />
-            </span>
-          </ThemePreviewTile>
+            <UiBaseIcon :path="mdiPlus" size="18" class="shrink-0" :class="{ 'rotate-45': editing }" />
+            {{ editing ? t('accountSettings.themes.cancel') : t('accountSettings.themes.createOwn') }}
+          </button>
         </div>
 
         <p
           v-if="needsPatron"
+          role="status"
           class="mt-4 rounded-lg border border-hairline bg-surface-lift p-3 text-sm text-ink-muted"
           data-testid="custom-theme-needs-patron"
         >
@@ -280,6 +277,36 @@ const editorStart = computed<CustomTheme>(() => ownTheme.value ?? saved.value ??
           {{ t('accountSettings.account.customTheme.remove') }}
         </button>
       </div>
-    </section>
+    </SettingsSection>
   </div>
 </template>
+
+<style scoped>
+.theme-options {
+  display: grid;
+  align-items: center;
+  gap: 1rem;
+}
+.theme-presets {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@container (max-width: 22rem) {
+  .theme-presets > button {
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+  }
+  .theme-presets :deep(svg) {
+    margin-inline: 0;
+  }
+}
+@container (min-width: 42rem) {
+  .theme-options {
+    grid-template-columns: 1fr minmax(23rem, 45%);
+    gap: 2rem;
+  }
+  .theme-presets {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+</style>

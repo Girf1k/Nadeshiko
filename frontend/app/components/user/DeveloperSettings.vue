@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { mdiPlus, mdiCheckBold, mdiPencilOutline, mdiContentCopy, mdiDotsVertical, mdiAlertOutline } from '@mdi/js';
+import SettingsSection from './SettingsSection.vue';
+import { mdiKeyOutline, mdiPlus, mdiPencilOutline, mdiContentCopy, mdiDotsVertical, mdiAlertOutline } from '@mdi/js';
 import { useTimeoutFn } from '@vueuse/core';
 
 import type { ApiKeyListItem, ApiKeyScope } from '@/stores/api';
@@ -46,9 +47,7 @@ const renameKeyId = ref<string | null>(null);
 const renameKeyName = ref('');
 
 // Tells "no API keys yet" apart from "the list could not be loaded".
-const loadFailed = ref(false);
-
-const fetchApiKeyList = async (): Promise<unknown[]> => {
+const fetchApiKeyList = async (): Promise<unknown[] | null> => {
   const unwrap = (data: unknown): unknown[] => {
     if (Array.isArray(data)) return data;
     if (
@@ -64,10 +63,9 @@ const fetchApiKeyList = async (): Promise<unknown[]> => {
 
   const data = await sdk.authApiKeyList().catch((error: unknown) => {
     handleApiError('api-keys:list-failed', error, { toastKey: false });
-    loadFailed.value = true;
-    return [];
+    return null;
   });
-  return unwrap(data);
+  return data === null ? null : unwrap(data);
 };
 
 const fetchMe = () =>
@@ -75,14 +73,12 @@ const fetchMe = () =>
     // Quota falls back to placeholder numbers, which would otherwise read as a
     // genuine "0 requests used" to anyone whose session just failed to load.
     handleApiError('api-keys:quota-fetch-failed', error, { toastKey: false });
-    loadFailed.value = true;
     return null;
   });
 
 // These non-public routes carry the reader's session cookie during SSR, not the service key; listed keys
 // belong to them.
 const { data: apiData, refresh: refreshApiKeys } = await useAsyncData('developer-api-keys', async () => {
-  loadFailed.value = false;
   const [keysRaw, meRes] = await Promise.all([fetchApiKeyList(), fetchMe()]);
 
   const keys = (Array.isArray(keysRaw) ? keysRaw : [])
@@ -91,6 +87,8 @@ const { data: apiData, refresh: refreshApiKeys } = await useAsyncData('developer
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   return {
     keys,
+    loadFailed: keysRaw === null,
+    quotaFailed: !meRes?.quota,
     quota: {
       quotaUsed: meRes?.quota?.used ?? 0,
       quotaLimit: meRes?.quota?.limit ?? FREE_MONTHLY_API_REQUESTS,
@@ -102,6 +100,8 @@ const { data: apiData, refresh: refreshApiKeys } = await useAsyncData('developer
   };
 });
 
+const loadFailed = computed(() => apiData.value?.loadFailed ?? true);
+const quotaFailed = computed(() => apiData.value?.quotaFailed ?? true);
 const fieldOptions = computed(
   () =>
     apiData.value ?? {
@@ -231,250 +231,182 @@ const deactivateApiKey = async (item: ApiKeyListItem) => {
 </script>
 
 <template>
-    <section class="nd-settings-section">
-        <div class="mb-2 flex flex-wrap items-center justify-between gap-2 px-1">
-            <h2 class="nd-settings-section-label !mb-0 !px-0">{{ $t('accountSettings.developer.apiUsageTitle') }}</h2>
-            <span class="text-xs text-ink-muted tabular-nums">
-                {{ $t('accountSettings.developer.apiUsageRemaining', {
-                  used: fieldOptions.quota?.quotaUsed,
-                  limit: fieldOptions.quota?.quotaLimit
-                }) }}
+  <SettingsSection :title="$t('accountSettings.developer.apiUsageTitle')">
+    <template v-if="!quotaFailed" #badge>
+      <span class="ms-auto rounded-full bg-surface px-2 py-0.5 text-xs tabular-nums text-ink-muted">
+        {{ quotaPercentage.toFixed(0) }}%
+      </span>
+    </template>
+    <div v-if="quotaFailed" class="nd-settings-item flex flex-wrap items-center justify-between gap-3" data-testid="quota-load-error">
+      <p role="alert" class="text-sm text-ink-muted">{{ $t('errors.generic') }}</p>
+      <button type="button" class="nd-btn" @click="refreshApiKeys()">{{ $t('searchContainer.retryButton') }}</button>
+    </div>
+    <template v-else>
+      <div class="nd-settings-item">
+        <p class="nd-settings-row-title tabular-nums">
+          {{ $t('accountSettings.developer.apiUsageRemaining', {
+            used: formatNumber(fieldOptions.quota.quotaUsed),
+            limit: formatNumber(fieldOptions.quota.quotaLimit),
+          }) }}
+        </p>
+        <div class="mt-3 h-2 overflow-hidden rounded-full bg-lift-strong" role="progressbar"
+          :aria-label="$t('accountSettings.developer.apiUsageTitle')"
+          :aria-valuenow="Math.min(100, Math.round(quotaPercentage))" aria-valuemin="0" aria-valuemax="100">
+          <div class="h-full rounded-full bg-brand-solid transition-[width] motion-reduce:transition-none"
+            :style="{ width: Math.min(100, quotaPercentage) + '%' }" />
+        </div>
+          <!--
+            The two limits, side by side. They are exhausted independently and
+            answer the same 429, so a page naming only the month leaves a reader
+            who is bursting with no way to read their own error.
+          -->
+          <div v-if="quotaResetsOn || burstPerMinute" class="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-muted">
+              <span v-if="quotaResetsOn">
+                  {{ $t('accountSettings.developer.quotaResets', { date: quotaResetsOn }) }}
+                  <span v-if="fieldOptions.quota?.tier">
+                      <!-- "Free" is the site's own word and is translated; supporter tiers keep their Patreon names. -->
+                      &middot; {{ fieldOptions.quota.tier.id === 'free'
+                        ? $t('accountSettings.developer.quotaTierFree')
+                        : $t('accountSettings.developer.quotaTier', { tier: fieldOptions.quota.tier.displayName }) }}
+                  </span>
+              </span>
+              <span v-if="burstPerMinute">
+                  {{ $t('accountSettings.developer.burstLimit', { max: burstPerMinute }) }}
+              </span>
+          </div>
+      </div>
+
+      <div class="nd-settings-item space-y-1 text-sm text-ink-muted">
+          <!-- Only on the free tier: an override or a Patreon tier already has its answer, and the placeholder shown
+               when /me fails has no tier at all. -->
+          <p v-if="fieldOptions.quota?.tier?.id === 'free'" data-testid="quota-patreon-hint">
+              {{ $t('accountSettings.developer.patreonHint', { max: formatNumber(HIGHEST_MONTHLY_API_REQUESTS) }) }}
+              <NuxtLink :to="localePath('/plus')" class="text-brand hover:underline">{{ $t('accountSettings.developer.patreonHintSupport') }}</NuxtLink>
+              &middot;
+              <NuxtLink :to="localePath('/user/connections')" class="text-brand hover:underline">{{ $t('accountSettings.developer.patreonHintLink') }}</NuxtLink>
+          </p>
+          <p>
+              {{ t('accountSettings.developer.usageLimitMessage.prefix') }}
+              <a href="mailto:contact@nadeshiko.co" class="text-brand hover:underline">contact@nadeshiko.co</a>.
+          </p>
+      </div>
+    </template>
+  </SettingsSection>
+
+  <SettingsSection :title="$t('accountSettings.developer.apiKeyManagement')">
+    <template #badge>
+      <button type="button" class="nd-btn-accent ms-auto !h-auto" data-testid="add-api-key-button" @click="openCreateModal">
+        <UiBaseIcon :path="mdiPlus" size="17" />
+        {{ $t('accountSettings.developer.addApiKey') }}
+      </button>
+    </template>
+    <div v-if="generatedApiKey" class="nd-settings-item">
+      <UiCallout
+        variant="tip"
+        :title="$t('accountSettings.developer.keyCreated')"
+        role="alert"
+        data-testid="api-key-created-alert"
+      >
+        <div class="flex items-center gap-2">
+          <code class="block min-w-0 flex-1 overflow-x-auto rounded bg-surface px-3 py-2 font-mono text-sm text-ink whitespace-nowrap">{{ generatedApiKey }}</code>
+          <button
+            type="button"
+            class="shrink-0 rounded p-1.5 text-white hover:bg-white/10 transition-colors"
+            :title="$t('accountSettings.developer.copyApiKey')"
+            @click="copyApiKey"
+          >
+            <UiBaseIcon :path="mdiContentCopy" size="18" />
+          </button>
+        </div>
+        <p v-if="apiKeyCopied" class="mt-1 text-xs text-white/80">{{ t('accountSettings.developer.copied') }}</p>
+        <p class="mt-2">
+          {{ $t('accountSettings.developer.keyCreatedMessage', { key: generatedApiKey }) }}
+        </p>
+      </UiCallout>
+    </div>
+
+    <div v-if="deactivatedApiKey" class="nd-settings-item">
+      <UiCallout
+        variant="info"
+        :title="$t('accountSettings.developer.keyDeactivated')"
+        role="alert"
+        data-testid="api-key-deactivated-alert"
+      />
+    </div>
+
+
+    <div v-if="isLoading" class="nd-settings-item text-sm text-ink-muted" role="status">
+      {{ $t('common.loading') }}
+    </div>
+    <div v-if="loadFailed" class="nd-settings-item flex flex-wrap items-center justify-between gap-3" data-testid="api-keys-load-error">
+      <p class="text-sm text-ink-muted" role="alert">{{ $t('accountSettings.developer.loadError') }}</p>
+      <button type="button" class="nd-btn" @click="refreshApiKeys()">{{ $t('searchContainer.retryButton') }}</button>
+    </div>
+    <div v-if="!isLoading && !loadFailed && !fieldOptions.keys.length" class="nd-settings-item flex items-center gap-3">
+      <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-surface text-ink-muted">
+        <UiBaseIcon :path="mdiKeyOutline" size="20" />
+      </span>
+      <div>
+        <p class="nd-settings-row-title">{{ $t('accountSettings.developer.noKeysFound') }}</p>
+        <p class="nd-settings-row-desc">{{ $t('accountSettings.developer.noKeysMessage') }}</p>
+      </div>
+    </div>
+    <div v-for="item in fieldOptions.keys" :key="item.id" class="nd-settings-item" data-testid="api-key-row">
+      <div class="flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span class="sr-only">{{ $t('accountSettings.developer.tableHeaders.name') }}</span>
+            <p class="nd-settings-row-title [overflow-wrap:anywhere]">{{ item.name }}</p>
+            <span class="inline-flex items-center gap-1.5 text-xs text-ink-muted">
+              <span class="size-1.5 rounded-full" :class="item.isActive ? 'bg-emerald-500' : 'bg-ink-faint'" />
+              <span class="sr-only">{{ $t('accountSettings.developer.tableHeaders.status') }}</span>
+              {{ item.isActive ? $t('accountSettings.developer.statusActive') : $t('accountSettings.developer.statusInactive') }}
             </span>
+          </div>
+          <div class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-ink-muted">
+            <span class="sr-only">{{ $t('accountSettings.developer.tableHeaders.key') }}</span>
+            <code class="break-all">{{ item.hint }}•••</code>
+            <span>{{ $t('accountSettings.developer.tableHeaders.createdAt') }} · {{ formatDate(item.createdAt) }}</span>
+          </div>
+          <div v-if="item.permissions.length" class="mt-2 flex flex-wrap items-center gap-1.5">
+            <span class="sr-only">{{ $t('accountSettings.developer.tableHeaders.permissions') }}</span>
+            <span v-for="permission in item.permissions" :key="permission.name"
+              class="rounded-md bg-surface px-2 py-1 text-xs text-ink-muted [overflow-wrap:anywhere]">
+              {{ permission.name }}
+            </span>
+          </div>
         </div>
-
-        <div class="nd-settings-group">
-            <div class="nd-settings-item">
-                <div class="flex items-center gap-x-3 whitespace-nowrap">
-                    <div class="flex w-full h-2.5 bg-lift-strong rounded-full overflow-hidden" role="progressbar"
-                        :aria-valuenow="Math.round(quotaPercentage)" aria-valuemin="0" aria-valuemax="100">
-                        <div class="h-full bg-brand-solid rounded-full transition-all duration-500"
-                            :style="{ width: `${quotaPercentage}%` }"></div>
-                    </div>
-                    <span class="text-xs font-medium text-ink tabular-nums shrink-0">{{ quotaPercentage.toFixed(0) }}%</span>
-                </div>
-
-                <!--
-                  The two limits, side by side. They are exhausted independently and
-                  answer the same 429, so a page naming only the month leaves a reader
-                  who is bursting with no way to read their own error.
-                -->
-                <div v-if="quotaResetsOn || burstPerMinute" class="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted">
-                    <span v-if="quotaResetsOn">
-                        {{ $t('accountSettings.developer.quotaResets', { date: quotaResetsOn }) }}
-                        <span v-if="fieldOptions.quota?.tier">
-                            <!-- "Free" is the site's own word and is translated; supporter tiers keep their Patreon names. -->
-                            &middot; {{ fieldOptions.quota.tier.id === 'free'
-                              ? $t('accountSettings.developer.quotaTierFree')
-                              : $t('accountSettings.developer.quotaTier', { tier: fieldOptions.quota.tier.displayName }) }}
-                        </span>
-                    </span>
-                    <span v-if="quotaResetsOn && burstPerMinute" aria-hidden="true">&middot;</span>
-                    <span v-if="burstPerMinute">
-                        {{ $t('accountSettings.developer.burstLimit', { max: burstPerMinute }) }}
-                    </span>
-                </div>
-            </div>
-
-            <div class="nd-settings-item space-y-1.5 text-xs text-ink-muted">
-                <!-- Only on the free tier: an override or a Patreon tier already has its answer, and the placeholder shown
-                     when /me fails has no tier at all. -->
-                <p v-if="fieldOptions.quota?.tier?.id === 'free'" data-testid="quota-patreon-hint">
-                    {{ $t('accountSettings.developer.patreonHint', { max: formatNumber(HIGHEST_MONTHLY_API_REQUESTS) }) }}
-                    <NuxtLink :to="localePath('/plus')" class="text-brand hover:underline">{{ $t('accountSettings.developer.patreonHintSupport') }}</NuxtLink>
-                    &middot;
-                    <NuxtLink :to="localePath('/user/connections')" class="text-brand hover:underline">{{ $t('accountSettings.developer.patreonHintLink') }}</NuxtLink>
-                </p>
-                <p>
-                    {{ t('accountSettings.developer.usageLimitMessage.prefix') }}
-                    <a href="mailto:contact@nadeshiko.co" class="text-brand hover:underline">contact@nadeshiko.co</a>.
-                </p>
-            </div>
-        </div>
-    </section>
-
-    <section class="nd-settings-section">
-        <div class="mb-2 flex items-center justify-between gap-2 px-1">
-            <h2 class="nd-settings-section-label !mb-0 !px-0">{{ $t('accountSettings.developer.apiKeyManagement') }}</h2>
-            <button type="button"
-                class="nd-btn-accent" data-testid="add-api-key-button" @click="openCreateModal">
-                <UiBaseIcon display="inline" :path="mdiPlus" fill="#DDDF" w="w-5" h="h-5" size="20"/>
-                {{ $t('accountSettings.developer.addApiKey') }}
-            </button>
-        </div>
-
-        <div class="nd-settings-card !mb-0">
-        <div v-if="generatedApiKey" role="alert" data-testid="api-key-created-alert"
-            class="mt-2 rounded-lg border border-green-500 bg-green-50 p-4 dark:border-green-600 dark:bg-green-900">
-            <div class="flex items-center gap-2 text-green-800 dark:text-green-100">
-                <UiBaseIcon :path="mdiCheckBold" size="20" />
-                <strong class="block font-medium">{{ $t('accountSettings.developer.keyCreated') }}</strong>
-            </div>
-            <div class="mt-2 flex items-center gap-2">
-                <code class="block flex-1 overflow-x-auto rounded bg-green-100 dark:bg-green-950 px-3 py-2 font-mono text-sm text-green-800 dark:text-green-200 whitespace-nowrap">{{ generatedApiKey }}</code>
-                <button
-                    type="button"
-                    class="shrink-0 rounded p-1.5 text-green-700 hover:bg-green-200 dark:text-green-200 dark:hover:bg-green-800 transition-colors"
-                    :title="$t('accountSettings.developer.copyApiKey')"
-                    @click="copyApiKey"
-                >
-                    <UiBaseIcon :path="mdiContentCopy" size="18" />
-                </button>
-            </div>
-            <p v-if="apiKeyCopied" class="mt-1 text-xs text-green-700 dark:text-green-300">{{ t('accountSettings.developer.copied') }}</p>
-            <p class="mt-2 text-sm text-green-700 dark:text-green-200">
-                {{$t('accountSettings.developer.keyCreatedMessage', { key: generatedApiKey }) }}
-            </p>
-        </div>
-
-        <div v-if="deactivatedApiKey" role="alert" data-testid="api-key-deactivated-alert"
-            class="mt-2 rounded-lg border border-green-500 bg-green-50 p-4 dark:border-green-600 dark:bg-green-900">
-            <div class="flex items-center gap-2 text-green-800 dark:text-green-100">
-                <UiBaseIcon :path="mdiCheckBold" size="20" />
-                <strong class="block font-medium">{{ $t('accountSettings.developer.keyDeactivated') }}</strong>
-            </div>
-        </div>
-        
-        <div class="mt-6">
-            <!-- Below `md` a key is a block, not a row: name and status on one
-                 line with the menu, then the masked key, its permissions and the
-                 date beneath. Six `whitespace-nowrap` columns at fixed twelfths
-                 cannot be made to fit a phone, and scrolling them sideways hides
-                 the menu that revokes the key. -->
-            <div class="md:border md:rounded-lg md:dark:border-modal-border md:overflow-x-auto">
-                <table class="block w-full md:table md:divide-y md:bg-graypalid/20 md:divide-gray-200 md:dark:divide-white/30">
-                    <thead class="hidden md:table-header-group">
-                        <tr class="divide-x bg-input-background divide-gray-200 dark:divide-white/30">
-                            <th scope="col" class="py-3 text-center text-xs font-medium text-white/90 uppercase">{{ $t('accountSettings.developer.tableHeaders.name') }}</th>
-                            <th scope="col" class="py-3 text-center text-xs font-medium text-white/90 uppercase">{{ $t('accountSettings.developer.tableHeaders.key') }}</th>
-                            <th scope="col" class="py-3 text-center text-xs font-medium text-white/90 uppercase">{{ $t('accountSettings.developer.tableHeaders.permissions') }}</th>
-                            <th scope="col" class="py-3 text-center text-xs font-medium text-white/90 uppercase">{{ $t('accountSettings.developer.tableHeaders.createdAt') }}</th>
-                            <th scope="col" class="py-3 text-center text-xs font-medium text-white/90 uppercase">{{ $t('accountSettings.developer.tableHeaders.status') }}</th>
-                            <th scope="col" class="py-3 text-center text-xs font-medium text-white/90 uppercase">{{ $t('accountSettings.developer.options') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody class="block md:table-row-group md:divide-y md:divide-gray-200 md:dark:divide-white/20">
-                        <tr class="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-hairline py-4 last:border-0 md:table-row md:divide-x md:divide-gray-200 md:dark:divide-white/20 md:border-0 md:py-0"
-                            data-testid="api-key-row"
-                            v-for="(item, index) in fieldOptions.keys">
-                            <td
-                                class="order-1 min-w-0 break-words text-base font-medium text-gray-800 dark:text-gray-200 md:w-2/12 md:table-cell md:py-4 md:whitespace-nowrap md:text-center md:px-2">
-                                {{ item.name }}
-                            </td>
-                            <td
-                                class="order-4 w-full font-mono text-sm text-gray-400 md:w-2/12 md:table-cell md:py-4 md:whitespace-nowrap md:text-center md:text-base md:px-2 md:font-medium md:text-gray-800 md:dark:text-gray-200">
-                                {{ item.hint }}•••
-                            </td>
-                            <td
-                                class="order-5 w-full md:w-4/12 md:table-cell md:py-4 md:whitespace-nowrap md:text-center md:text-base md:px-2 md:font-medium md:text-gray-800 md:dark:text-gray-200">
-                                <div class="flex flex-col items-start justify-center w-full gap-y-2 md:items-center">
-                                    <div class="inline-flex flex-wrap justify-start gap-2 w-full md:justify-center">
-
-                                        <span v-for="(permission, index) in item?.permissions" :key="index"
-                                            class="py-1 px-1.5 inline-flex items-center gap-x-1 text-xs font-medium bg-blue-100 text-blue-800 rounded-full dark:bg-blue-500/10 dark:text-blue-500">
-                                            {{ permission.name }}
-                                        </span>
-                                    </div>
-                                </div>
-                            </td>
-                            <td
-                                class="order-6 w-full text-sm text-gray-400 md:w-2/12 md:table-cell md:py-4 md:whitespace-nowrap md:text-center md:text-base md:px-2 md:font-medium md:text-gray-800 md:dark:text-gray-200">
-                              <!-- The header carries this on a wide screen; stacked, the
-                                   date is a bare string with nothing to say what it is. -->
-                              <span class="md:hidden">{{ $t('accountSettings.developer.tableHeaders.createdAt') }}: </span>
-                              {{ formatDate(item.createdAt) }}
-                            </td>
-
-                            <td
-                                class="order-2 ml-auto whitespace-nowrap text-base font-medium text-gray-800 dark:text-gray-200 md:w-1/12 md:ml-0 md:table-cell md:text-center md:px-2">
-                                <span v-if="!item.isActive"
-                                    class="bg-gray-100 mb-1 text-gray-800 text-sm xxl:text-base xxm:text-2xl font-medium inline-flex items-center px-2.5 py-0.5 rounded mr-2 dark:bg-sred/50 dark:text-white/90 border border-gray-700">{{ $t('accountSettings.developer.statusInactive') }}
-                                </span>
-                                <span v-if="item.isActive"
-                                    class="bg-gray-100 mb-1 text-gray-800 text-sm xxl:text-base xxm:text-2xl font-medium inline-flex items-center px-2.5 py-0.5 rounded mr-2 dark:bg-green-500/50 dark:text-white/90 border border-gray-700">{{ $t('accountSettings.developer.statusActive') }}
-                                </span>
-                            </td>
-                            <td
-                                class="order-3 whitespace-nowrap text-base font-medium text-gray-800 dark:text-gray-200 md:w-2/12 md:table-cell md:py-4 md:align-middle md:px-2">
-                                <div class="flex justify-center items-center h-full">
-                                    <SearchDropdownContainer
-                                        class="mb-2 mx-auto"
-                                        dropdown-id="nd-apikey-actions"
-                                        teleport
-                                        teleport-align="end"
-                                        dropdown-container-class="z-60 min-w-[15rem]"
-                                    >
-                                        <SearchDropdownMainButton
-                                            :show-chevron="false"
-                                            dropdown-button-class="border-transparent dark:hover:bg-sgrayhover py-3 px-4 inline-flex justify-center items-center gap-2 rounded-lg border font-medium text-gray-700 shadow-sm hover:bg-gray-50 transition-all text-sm xxl:text-base xxm:text-2xl dark:text-gray-300 dark:hover:text-white dark:focus:ring-offset-gray-800"
-                                        >
-                                            <UiBaseIcon :path="mdiDotsVertical" w="w-5" h="h-5" size="20" />
-                                        </SearchDropdownMainButton>
-                                        <template #content>
-                                            <SearchDropdownItem
-                                                :text="$t('accountSettings.developer.rename')"
-                                                :icon-path="mdiPencilOutline"
-                                                @click="openRenameModal(item)"
-                                            />
-                                            <SearchDropdownItem
-                                                danger
-                                                :text="$t('accountSettings.developer.deactivate')"
-                                                :icon-path="mdiAlertOutline"
-                                                @click="deactivateApiKey(item)"
-                                            />
-                                        </template>
-                                    </SearchDropdownContainer>
-                                </div>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-                <section v-if="isLoading" class="container border-sgray2 rounded-xl px-4 mx-auto">
-                    <div class="flex items-center my-6 text-center rounded-lg ">
-                        <div class="flex flex-col w-full max-w-sm px-4 mx-auto">
-                            <div class="p-1.5 min-w-full inline-block align-middle">
-                                <span
-                                    class="animate-spin text-center inline-block mt-1 mr-2 w-10 h-10 border-[3px] border-current border-t-transparent border-sred text-white rounded-full"
-                                    role="status">
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-                </section>
-                <section v-else-if="loadFailed" class="rounded-xl mx-auto" data-testid="api-keys-load-error">
-                    <div class="flex items-center text-center h-96 dark:border-gray-700 bg-card-background">
-                        <div class="flex flex-col w-full max-w-sm px-4 mx-auto">
-                            <p class="text-red-400">{{ $t('accountSettings.developer.loadError') }}</p>
-                            <button
-                                type="button"
-                                class="nd-btn mt-3 mx-auto"
-                                @click="refreshApiKeys()"
-                            >
-                                {{ $t('searchContainer.retryButton') }}
-                            </button>
-                        </div>
-                    </div>
-                </section>
-                <section v-else-if="fieldOptions.keys.length === 0" class="rounded-xl mx-auto">
-                    <div class="flex items-center text-center h-96 dark:border-gray-700 bg-card-background">
-                        <div class="flex flex-col w-full max-w-sm px-4 mx-auto">
-                            <div class="p-3 mx-auto text-sred bg-blue-100 rounded-full dark:bg-sgray">
-                                <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
-                                    stroke-width="1.5" stroke="currentColor" class="w-6 h-6">
-                                    <path stroke-linecap="round" stroke-linejoin="round"
-                                        d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
-                                </svg>
-                            </div>
-                            <p class="mt-3 text-lg text-gray-800 dark:text-white">{{ $t('accountSettings.developer.noKeysFound') }}</p>
-                            <p class="mt-2 text-gray-500 dark:text-gray-400">
-                                {{ $t('accountSettings.developer.noKeysMessage') }}
-                            </p>
-                        </div>
-                    </div>
-                </section>
-            </div>
-        </div>
-        </div>
-    </section>
+        <SearchDropdownContainer
+            class="shrink-0"
+            :dropdown-id="`nd-apikey-actions-${item.id}`"
+            teleport
+            teleport-align="end"
+            dropdown-container-class="z-60 min-w-[15rem]"
+        >
+            <SearchDropdownMainButton
+                :show-chevron="false"
+                :aria-label="`${$t('accountSettings.developer.options')} · ${item.name}`"
+                dropdown-button-class="nd-btn !size-9 !p-0"
+            >
+                <UiBaseIcon :path="mdiDotsVertical" w="w-5" h="h-5" size="20" />
+            </SearchDropdownMainButton>
+            <template #content>
+                <SearchDropdownItem
+                    :text="$t('accountSettings.developer.rename')"
+                    :icon-path="mdiPencilOutline"
+                    @click="openRenameModal(item)"
+                />
+                <SearchDropdownItem
+                    danger
+                    :text="$t('accountSettings.developer.deactivate')"
+                    :icon-path="mdiAlertOutline"
+                    @click="deactivateApiKey(item)"
+                />
+            </template>
+        </SearchDropdownContainer>
+      </div>
+    </div>
+  </SettingsSection>
 
     <CommonBaseModal
         data-testid="create-apikey-modal"
@@ -486,10 +418,10 @@ const deactivateApiKey = async (item: ApiKeyListItem) => {
                 <div
                     class="nd-modal-header"
                 >
-                    <h3 class="font-bold text-gray-800 dark:text-gray-200">{{ $t('accountSettings.developer.createApiKeyModal.title') }}</h3>
+                    <h3 class="font-bold text-ink">{{ $t('accountSettings.developer.createApiKeyModal.title') }}</h3>
                     <button
                         type="button"
-                        class="inline-flex flex-shrink-0 justify-center items-center h-8 w-8 rounded-md text-gray-500 hover:text-gray-400 transition-all text-sm"
+                        class="inline-flex flex-shrink-0 justify-center items-center h-8 w-8 rounded-md text-ink-muted hover:text-ink transition-all text-sm"
                         @click="closeCreateModal"
                     >
                         <span class="sr-only">{{ t('common.close') }}</span>
@@ -515,7 +447,7 @@ const deactivateApiKey = async (item: ApiKeyListItem) => {
                 <div class="overflow-y-auto p-4">
                     <div class="flex flex-col gap-4">
                         <div>
-                            <label :for="`${fieldId}-modalKeyName`" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            <label :for="`${fieldId}-modalKeyName`" class="block text-sm font-medium text-ink mb-1">
                                 {{ $t('accountSettings.developer.createApiKeyModal.nameLabel') }}
                             </label>
                             <input
@@ -529,7 +461,7 @@ const deactivateApiKey = async (item: ApiKeyListItem) => {
                         </div>
 
                         <fieldset class="min-w-0">
-                            <legend class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            <legend class="block text-sm font-medium text-ink mb-1">
                                 {{ $t('accountSettings.developer.createApiKeyModal.scopesLabel') }}
                             </legend>
                             <div class="flex flex-col gap-2">
@@ -546,7 +478,7 @@ const deactivateApiKey = async (item: ApiKeyListItem) => {
                                         :data-testid="`create-apikey-preset-${preset}`"
                                         class="shrink-0"
                                     />
-                                    <span class="text-sm font-medium text-gray-800 dark:text-gray-200">
+                                    <span class="text-sm font-medium text-ink">
                                         {{ $t(`accountSettings.developer.createApiKeyModal.presets.${preset}.label`) }}
                                     </span>
                                 </label>
@@ -556,7 +488,7 @@ const deactivateApiKey = async (item: ApiKeyListItem) => {
                                 <label
                                     v-for="scope in API_KEY_SCOPES"
                                     :key="scope"
-                                    class="flex items-center gap-2 cursor-pointer text-sm text-gray-700 dark:text-gray-300"
+                                    class="flex items-center gap-2 cursor-pointer text-sm text-ink"
                                 >
                                     <input
                                         v-model="modalCustomScopes"
@@ -598,10 +530,10 @@ const deactivateApiKey = async (item: ApiKeyListItem) => {
                 <div
                     class="nd-modal-header"
                 >
-                    <h3 class="font-bold text-gray-800 dark:text-gray-200">{{ $t('accountSettings.developer.renameApiKeyModal.title') }}</h3>
+                    <h3 class="font-bold text-ink">{{ $t('accountSettings.developer.renameApiKeyModal.title') }}</h3>
                     <button
                         type="button"
-                        class="inline-flex flex-shrink-0 justify-center items-center h-8 w-8 rounded-md text-gray-500 hover:text-gray-400 transition-all text-sm"
+                        class="inline-flex flex-shrink-0 justify-center items-center h-8 w-8 rounded-md text-ink-muted hover:text-ink transition-all text-sm"
                         @click="closeRenameModal"
                     >
                         <span class="sr-only">{{ t('common.close') }}</span>
@@ -614,7 +546,7 @@ const deactivateApiKey = async (item: ApiKeyListItem) => {
                 <div class="overflow-y-auto p-4">
                     <div class="flex flex-col gap-4">
                         <div>
-                            <label :for="`${fieldId}-renameKeyName`" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            <label :for="`${fieldId}-renameKeyName`" class="block text-sm font-medium text-ink mb-1">
                                 {{ $t('accountSettings.developer.renameApiKeyModal.nameLabel') }}
                             </label>
                             <input

@@ -154,7 +154,7 @@ useSchemaOrg(
 </script>
 
 <template>
-  <div class="nd-page vocabulary px-4 md:px-0 pb-16 pt-8">
+  <div class="nd-page-studio vocabulary px-4 md:px-0 pb-16 pt-5 sm:pt-7">
     <header class="vocabulary__head">
       <!-- A search looks through every level, so its heading names none. -->
       <h1 class="vocabulary__title">{{ query ? t('vocabularyList.title') : t('learn.heading.vocabulary', { level: levelName }) }}</h1>

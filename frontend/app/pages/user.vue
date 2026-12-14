@@ -4,9 +4,7 @@ import { useI18n } from 'vue-i18n';
 import {
   mdiAccountOutline,
   mdiBellOutline,
-  mdiBookCheckOutline,
   mdiBookOpenVariantOutline,
-  mdiChevronRight,
   mdiCodeTags,
   mdiCogOutline,
   mdiFormatListBulletedSquare,
@@ -14,11 +12,9 @@ import {
   mdiLinkVariant,
   mdiMagnify,
   mdiPaletteOutline,
-  mdiSync,
   mdiViewDashboardOutline,
 } from '@mdi/js';
-import { useDragScroll } from '~/composables/useDragScroll';
-import { useVocabulary } from '~/composables/useVocabulary';
+import SettingsShell from '~/components/layout/SettingsShell.vue';
 import { splitLocalePrefix } from '~/utils/routes';
 
 const { t } = useI18n();
@@ -26,11 +22,6 @@ const localePath = useLocalePath();
 const route = useRoute();
 
 const store = userStore();
-const { isEnabled: vocabEnabled, loadOverview: loadVocabOverview } = useVocabulary();
-
-onMounted(() => {
-  if (store.isLoggedIn) void loadVocabOverview();
-});
 
 const tabsPreferences = computed(() => [
   { name: t('accountSettings.tabs.general'), icon: mdiCogOutline, route: '/user/settings' },
@@ -45,14 +36,11 @@ const tabsAccount = computed(() => [
 ]);
 
 const tabsStudy = computed(() => [
-  ...(vocabEnabled.value
-    ? [{ name: t('accountSettings.tabs.vocabulary'), icon: mdiBookCheckOutline, route: '/user/vocabulary' }]
-    : []),
-  { name: t('accountSettings.tabs.sync'), icon: mdiSync, route: '/user/sync' },
+  { name: 'Nadeshiko Studio', icon: mdiViewDashboardOutline, route: '/studio/vocabulary', trailingChevron: true },
   // Favorites, hidden titles, and hidden categories share the search-filters tab.
   { name: t('accountSettings.tabs.media'), icon: mdiMagnify, route: '/user/media' },
-  { name: t('accountSettings.tabs.collections'), icon: mdiFormatListBulletedSquare, route: '/user/collections' },
   { name: t('accountSettings.tabs.dictionaries'), icon: mdiBookOpenVariantOutline, route: '/user/dictionaries' },
+  { name: t('accountSettings.tabs.collections'), icon: mdiFormatListBulletedSquare, route: '/user/collections' },
 ]);
 
 const tabsAdvanced = computed(() => [
@@ -69,12 +57,53 @@ const tabsAdvanced = computed(() => [
     : []),
 ]);
 
-const allTabs = computed(() => [
-  ...tabsPreferences.value,
-  ...tabsAccount.value,
-  ...tabsStudy.value,
-  ...tabsAdvanced.value,
+const search = ref('');
+const groups = computed(() => [
+  { title: '', tabs: tabsPreferences.value },
+  { title: t('accountSettings.menu.accountTitle'), tabs: tabsAccount.value },
+  { title: t('accountSettings.menu.studyTitle'), tabs: tabsStudy.value },
+  { title: t('accountSettings.menu.advancedTitle'), tabs: tabsAdvanced.value },
 ]);
+
+const topics = computed<Record<string, string[]>>(() => ({
+  '/user/settings': [t('accountSettings.general.interfaceTitle'), t('accountSettings.general.displaySectionTitle'), t('accountSettings.account.mediaNameLanguage'), t('accountSettings.account.translationLanguages'),
+    t('accountSettings.account.mediaCard'), t('accountSettings.account.motion')],
+  '/user/themes': [t('accountSettings.themes.appearance'), t('accountSettings.themes.patronThemes'),
+    t('accountSettings.account.themeOptions.dark'), t('accountSettings.account.themeOptions.light')],
+  '/user/notifications': [t('notifications.alerts.title'), t('notifications.channels.emailSection'), t('notifications.channels.siteSection')],
+  '/user/account': [t('accountSettings.account.usernameLabel'), t('accountSettings.account.emailLabel'),
+    t('accountSettings.account.sessions.title'), t('accountSettings.account.logout')],
+  '/user/activity': [t('accountSettings.activity.heatmap.title'), t('accountSettings.activity.overview.title')],
+  '/user/media': [t('accountSettings.account.defaultSearchCategory'), t('accountSettings.account.questionableContent'),
+    t('accountSettings.account.manageMedia'), t('accountSettings.account.hiddenCategories')],
+  '/user/dictionaries': ['Yomitan', t('accountSettings.dictionaries.title'), t('accountSettings.account.dictionaryLinks'), t('accountSettings.account.definitionSize')],
+  '/studio/vocabulary': ['Anki', t('accountSettings.tabs.vocabulary'), 'JPDB', 'WaniKani', t('vocabulary.wordSets.title'),
+    t('mining.menu.preferences'), t('vocabulary.derivations.title'), 'leeches', 'Card Health', 'Leech Rescue', t('cardHealth.tab'), t('cardHealth.checks'), t('cardHealth.duplicates'), t('cardHealth.missing'), t('mining.leeches.minLapsesLabel'), t('mining.leeches.history'), t('mining.leeches.frequentLapses'), t('mining.leeches.rescued'), 'AnkiConnect', t('accountSettings.anki.deckLabel'), t('accountSettings.anki.noteFields'), t('accountSettings.anki.profile')],
+  '/user/collections': [t('accountSettings.collections.createButton'), t('accountSettings.collections.table.visibility')],
+  '/user/connections': [t('connections.title'), 'Patreon', 'AniList'],
+  '/user/developer': [t('accountSettings.developer.apiUsageTitle'), t('accountSettings.developer.apiKeyManagement')],
+}));
+
+function normalize(value: string) {
+  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+}
+const filteredGroups = computed(() => {
+  const query = normalize(search.value);
+  return groups.value.map(group => ({
+    title: group.title,
+    tabs: group.tabs.filter(tab => normalize([group.title, tab.name, ...(topics.value[tab.route] ?? [])].join(' ')).includes(query)),
+  })).filter(group => group.tabs.length);
+});
+const visibleTabs = computed(() => filteredGroups.value.flatMap(group => group.tabs));
+function openFirstMatch(event: KeyboardEvent) {
+  if (event.isComposing || !search.value.trim()) return;
+  const query = normalize(search.value);
+  const first = visibleTabs.value.find(tab => normalize(tab.name) === query) ?? visibleTabs.value[0];
+  if (first) {
+    search.value = '';
+    void navigateTo(localePath(first.route));
+  }
+}
 
 // Strip the locale prefix so tab selection is language-independent.
 const activeTabRoute = computed(() => {
@@ -83,8 +112,9 @@ const activeTabRoute = computed(() => {
   return normalized === '/user' ? '/user/settings' : normalized;
 });
 
-const activeTab = computed(() => allTabs.value.find((tab) => tab.route === activeTabRoute.value) ?? null);
-const hideParentHeader = computed(() => activeTabRoute.value === '/user/vocabulary');
+const activeTab = computed(() => {
+  return groups.value.flatMap(group => group.tabs).find(tab => tab.route === activeTabRoute.value);
+});
 
 definePageMeta({
   robots: false,
@@ -93,172 +123,35 @@ definePageMeta({
   middleware: ['auth', 'locale-preference'],
 });
 
-const mobileTabsRef = ref<HTMLElement | null>(null);
-useDragScroll(mobileTabsRef);
-
-function scrollActiveTabIntoView() {
-  nextTick(() => {
-    const container = mobileTabsRef.value;
-    if (!container) return;
-    // Use the marker rather than styling so restyling cannot break active-tab scrolling.
-    const activeBtn = container.querySelector<HTMLElement>('[data-active-tab]');
-    if (activeBtn) {
-      activeBtn.scrollIntoView({ inline: 'center', block: 'nearest' });
-    }
-  });
-}
-
-onMounted(scrollActiveTabIntoView);
-watch(activeTabRoute, scrollActiveTabIntoView);
+watch(activeTabRoute, () => {
+  search.value = '';
+});
 </script>
 
 <template>
-  <div class="nd-page px-4 md:px-0 -mt-3 -mb-20 text-ink">
-    <div class="flex flex-col md:flex-row min-h-[calc(100vh-4rem)]">
-      <aside
-        class="hidden md:block md:w-64 md:shrink-0 md:border-e md:border-line-subtle md:pe-5 md:pt-5 md:pb-12"
-      >
-        <div class="md:sticky md:top-6 flex flex-col">
-          <p class="px-2.5 pb-3 text-base font-semibold tracking-tight text-ink">
-            {{ $t('accountSettings.menu.title') }}
-          </p>
-
-          <nav :aria-label="$t('accountSettings.menu.tabsAriaLabel')" class="flex flex-col">
-            <div class="flex flex-col gap-0.5">
-              <NuxtLink
-                v-for="tab in tabsPreferences"
-                :key="tab.route"
-                :to="localePath(tab.route)"
-                :class="{ active: activeTabRoute === tab.route }"
-                class="nd-settings-nav-item"
-              >
-                <UiBaseIcon :path="tab.icon" size="18" class="shrink-0 opacity-80" />
-                <span class="truncate">{{ tab.name }}</span>
-              </NuxtLink>
-            </div>
-
-            <p class="px-2.5 pt-5 pb-1.5 text-xs font-medium text-ink-faint">
-              {{ $t('accountSettings.menu.accountTitle') }}
-            </p>
-            <div class="flex flex-col gap-0.5">
-              <NuxtLink
-                v-for="tab in tabsAccount"
-                :key="tab.route"
-                :to="localePath(tab.route)"
-                :class="{ active: activeTabRoute === tab.route }"
-                class="nd-settings-nav-item"
-              >
-                <UiBaseIcon :path="tab.icon" size="18" class="shrink-0 opacity-80" />
-                <span class="truncate">{{ tab.name }}</span>
-              </NuxtLink>
-            </div>
-
-            <p class="px-2.5 pt-5 pb-1.5 text-xs font-medium text-ink-faint">
-              {{ $t('accountSettings.menu.studyTitle') }}
-            </p>
-            <div class="flex flex-col gap-0.5">
-              <NuxtLink
-                v-for="tab in tabsStudy"
-                :key="tab.route"
-                :to="localePath(tab.route)"
-                :class="{ active: activeTabRoute === tab.route }"
-                class="nd-settings-nav-item"
-              >
-                <UiBaseIcon :path="tab.icon" size="18" class="shrink-0 opacity-80" />
-                <span class="truncate">{{ tab.name }}</span>
-              </NuxtLink>
-            </div>
-
-            <p class="px-2.5 pt-5 pb-1.5 text-xs font-medium text-ink-faint">
-              {{ $t('accountSettings.menu.advancedTitle') }}
-            </p>
-            <div class="flex flex-col gap-0.5">
-              <NuxtLink
-                v-for="tab in tabsAdvanced"
-                :key="tab.route"
-                :to="localePath(tab.route)"
-                :class="[{ active: activeTabRoute === tab.route }, tab.trailingChevron ? 'justify-between' : '']"
-                class="nd-settings-nav-item"
-              >
-                <span class="flex items-center gap-2.5 min-w-0">
-                  <UiBaseIcon :path="tab.icon" size="18" class="shrink-0 opacity-80" />
-                  <span class="truncate">{{ tab.name }}</span>
-                </span>
-                <UiBaseIcon v-if="tab.trailingChevron" :path="mdiChevronRight" size="16" class="shrink-0 text-ink-faint" />
-              </NuxtLink>
-            </div>
-          </nav>
-        </div>
-      </aside>
-
-      <!-- Mobile horizontal tabs -->
-      <div class="block md:hidden pt-3 mb-5 border-b border-line-subtle -mx-4 px-2">
-        <nav
-          ref="mobileTabsRef"
-          :aria-label="$t('accountSettings.menu.tabsAriaLabel')"
-          class="mobile-settings-tabs flex select-none overflow-x-auto"
-        >
-          <NuxtLink
-            v-for="tab in allTabs"
-            :key="tab.route"
-            :to="localePath(tab.route)"
-            :data-active-tab="activeTabRoute === tab.route ? '' : undefined"
-            :class="[
-              'mobile-settings-tab relative px-3.5 py-3 text-sm text-nowrap shrink-0 transition-colors border-b-2 cursor-pointer',
-              activeTabRoute === tab.route
-                ? 'text-brand font-semibold border-brand-solid'
-                : 'text-ink-muted hover:text-ink border-transparent',
-            ]"
-          >
-            {{ tab.name }}
-          </NuxtLink>
-        </nav>
+  <SettingsShell :title="t('accountSettings.menu.title')" :label="t('accountSettings.menu.tabsAriaLabel')"
+    :groups="filteredGroups" :active-tab-route="activeTabRoute" @select="search = ''">
+    <template #search>
+      <div class="relative md:mb-4">
+        <UiBaseIcon :path="mdiMagnify" size="17" class="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-ink-muted" />
+        <input v-model="search" type="search" autocomplete="off" data-testid="settings-search"
+          :placeholder="t('accountSettings.menu.search')" :aria-label="t('accountSettings.menu.search')"
+          class="nd-input !h-9 !rounded-full !bg-surface !ps-9 !text-sm"
+          @keydown.enter="openFirstMatch" @keydown.esc="search = ''" />
       </div>
-
-      <div class="flex-1 min-w-0 md:ps-8 lg:ps-10 pt-1 md:pt-5 pb-20">
-        <header v-if="activeTab && !hideParentHeader" class="mb-6">
-          <h1 class="text-2xl font-semibold tracking-tight text-ink">
-            {{ activeTab.name }}
-          </h1>
-        </header>
-        <NuxtPage />
-      </div>
+      <p v-if="!visibleTabs.length" role="status" class="px-2 py-4 text-sm text-ink-muted">{{ t('accountSettings.menu.noMatches') }}</p>
+    </template>
+    <div class="settings-content">
+      <header v-if="activeTab" class="mb-6 flex items-center justify-between gap-3">
+        <h1 class="text-2xl font-semibold tracking-tight text-ink">{{ activeTab.name }}</h1>
+        <NuxtLink v-if="activeTabRoute === '/user/account'" class="nd-btn" :to="localePath('/user/activity')">
+          <UiBaseIcon :path="mdiHistory" size="16" />{{ t('accountSettings.tabs.activity') }}
+        </NuxtLink>
+        <NuxtLink v-else-if="activeTabRoute === '/user/activity'" class="nd-btn max-w-[55%]" :to="localePath('/user/account')">
+          <UiBaseIcon :path="mdiAccountOutline" size="16" /><span class="truncate">{{ store.userName || t('accountSettings.tabs.account') }}</span>
+        </NuxtLink>
+      </header>
+      <NuxtPage />
     </div>
-  </div>
+  </SettingsShell>
 </template>
-
-<style>
-.nd-settings-nav-item {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  padding: 0.45rem 0.625rem;
-  border-radius: 0.5rem;
-  font-size: 0.875rem;
-  line-height: 1.25rem;
-  color: var(--ink-muted);
-  transition:
-    background-color 0.15s ease,
-    color 0.15s ease;
-}
-
-.nd-settings-nav-item:hover {
-  background: var(--surface-lift);
-  color: var(--ink);
-}
-
-.nd-settings-nav-item.active {
-  background: var(--lift-strong);
-  color: var(--ink);
-  font-weight: 500;
-}
-
-.mobile-settings-tabs {
-  scrollbar-width: none; /* Firefox */
-  -webkit-overflow-scrolling: touch;
-}
-
-.mobile-settings-tabs::-webkit-scrollbar {
-  display: none; /* Chrome, Safari, Edge */
-}
-</style>

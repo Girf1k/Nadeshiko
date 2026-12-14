@@ -24,12 +24,15 @@ type Props = {
   collectionId?: string | null;
   hideContextButton?: boolean;
   hideActions?: boolean;
+  /** Embedded selection lists delegate keyboard shortcuts and playback to their parent. */
+  selectedSegmentId?: string;
 };
 
 const { scrollBehavior } = useMotionPreference();
 
 const props = defineProps<Props>();
 const emit = defineEmits<{
+  preview: [result: SearchResult];
   'remove-from-collection': [segmentPublicId: string];
 }>();
 
@@ -47,6 +50,7 @@ const executeRemove = (publicId: string) => {
   confirmingRemoveId.value = null;
   emit('remove-from-collection', publicId);
 };
+const picking = computed(() => props.selectedSegmentId != null);
 const resultList = computed(() => props.searchData?.results ?? []);
 
 const playerStore = usePlayerStore();
@@ -97,6 +101,7 @@ const scrollFocusedIntoView = () => {
 };
 
 const handleKeydown = (event: KeyboardEvent) => {
+  if (picking.value) return;
   const target = event.target as HTMLElement;
   if (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) {
     return;
@@ -193,7 +198,13 @@ const reportTarget = ref<{
   mediaName?: string;
 } | null>(null);
 
-const revealedContent = ref(new Set<string>());
+const revealedContent = defineModel<Set<string>>('revealedContent', { default: () => new Set<string>() });
+function toggleContent(id: string) {
+  const next = new Set(revealedContent.value);
+  if (next.has(id)) next.delete(id);
+  else next.add(id);
+  revealedContent.value = next;
+}
 
 const revealedTranslations = reactive(new Set<string>());
 
@@ -288,7 +299,7 @@ watch(resultList, (list) => {
   if (expanded && !list.includes(expanded)) revertActiveConcatenation();
   // The player holds the list it was handed on the click; an appended page has to reach it, or
   // playing on past the first page stops dead at its end.
-  playerStore.syncPlaylist(list);
+  if (!picking.value) playerStore.syncPlaylist(list);
 });
 
 const localePath = useLocalePath();
@@ -401,13 +412,14 @@ watch(playingVideoId, (id) => {
       @close="reportTarget = null"
     />
 
-    <div class="flex flex-col gap-4">
+    <div class="flex flex-col gap-4" :class="{ 'segment-picker': picking }">
     <div v-for="(result, index) in resultList" :key="result.segment.publicId"
       :id="result.segment.publicId"
       data-testid="segment-card"
       :data-focused="focusedIndex === index ? 'true' : 'false'"
       class="items-stretch b-2 min-[650px]:rounded-lg group transition-colors flex flex-col min-[650px]:flex-row relative yomitan-ignore"
-      :class="{
+      :data-selected="picking ? selectedSegmentId === result.segment.publicId : undefined"
+      :class="picking ? 'segment-choice nd-row-hover' : {
         'nd-row-active': currentResult && result.segment.publicId === currentResult.segment.publicId,
         'nd-row-highlight': highlightedPosition != null && result.segment.position === highlightedPosition
           && !(currentResult && result.segment.publicId === currentResult.segment.publicId),
@@ -416,7 +428,7 @@ watch(playingVideoId, (id) => {
         'nd-row-hover': focusedIndex !== index
           && !(currentResult && result.segment.publicId === currentResult.segment.publicId),
       }">
-      <div class="shrink-0 w-auto min-[650px]:w-2/5 min-[900px]:w-[25rem] aspect-video min-[650px]:aspect-auto min-[650px]:h-[var(--segment-card-height)] min-w-[200px] flex justify-center relative overflow-hidden">
+      <div class="segment-visual shrink-0 w-auto min-[650px]:w-2/5 min-[900px]:w-[25rem] aspect-video min-[650px]:aspect-auto min-[650px]:h-[var(--segment-card-height)] min-w-[200px] flex justify-center relative overflow-hidden">
         <!-- YouTube: the host is always present so the IFrame API can mount its
              iframe synchronously inside the tap (required for iOS autoplay).
              Empty Vue-managed wrapper; the API mounts its iframe into a JS-created
@@ -440,13 +452,14 @@ watch(playingVideoId, (id) => {
           :key="result.segment.urls.imageUrl" />
         <button type="button"
           v-if="shouldBlur(result.segment.contentRating) && playingVideoId !== result.segment.publicId"
-          @click="revealedContent.has(result.segment.publicId) ? revealedContent.delete(result.segment.publicId) : revealedContent.add(result.segment.publicId)"
+          @click="toggleContent(result.segment.publicId)"
           class="absolute top-2 right-2 px-2 py-1 rounded-md bg-fixed-black/50 hover:bg-fixed-black/70 text-fixed-white transition-colors z-10 flex items-center gap-1.5 text-xs">
           <UiBaseIcon
             :path="revealedContent.has(result.segment.publicId) ? mdiEye : mdiEyeOff"
             w="w-3.5" h="h-3.5" size="14" />
-          <span>{{ revealedContent.has(result.segment.publicId) ? $t('segment.contentRatingHide') : $t('segment.contentRatingShow') }}</span>
+          <span :class="{ 'sr-only': picking }">{{ revealedContent.has(result.segment.publicId) ? $t('segment.contentRatingHide') : $t('segment.contentRatingShow') }}</span>
         </button>
+        <slot name="choice" :result="result" :index="index" />
       </div>
 
       <div v-if="collectionId" class="absolute top-2 right-2 z-10">
@@ -473,13 +486,14 @@ watch(playingVideoId, (id) => {
         </div>
       </div>
 
-      <div class="w-full py-3 px-4 rounded-e-lg text-ink flex flex-col"
+      <div class="segment-body w-full py-3 px-4 rounded-e-lg text-ink flex flex-col"
         :class="segmentLangRows.length > 0 ? 'sm:py-2' : 'sm:pt-5 sm:pb-3'"
       >
-        <div class="flex flex-col">
-          <div class="flex items-center justify-between py-1">
+        <div class="segment-details flex flex-col">
+          <div class="segment-line flex items-center justify-between py-1">
             <!-- Audio button (plays the inline YouTube embed for YouTube segments) -->
-            <button type="button" data-testid="audio-play-button" :aria-label="$t('segment.playAudio')" @click="playerStore.setPlaylist(resultList, index)"
+            <button type="button" data-testid="audio-play-button" :aria-label="$t('segment.playAudio')" :disabled="picking && shouldBlur(result.segment.contentRating) && !revealedContent.has(result.segment.publicId)"
+              @click="picking ? emit('preview', result) : playerStore.setPlaylist(resultList, index)"
               class="py-2 px-2 mr-0.5 inline-flex items-center gap-x-2 text-sm font-semibold rounded-lg border border-hairline bg-gray-100 text-ink-muted hover:bg-gray-200 disabled:opacity-50 disabled:pointer-events-none dark:bg-button-primary-main dark:hover:bg-button-primary-hover hover:text-ink">
               <UiBaseIcon v-if="!((isPlaying && currentResult && currentResult.segment.publicId === result.segment.publicId) || playingVideoId === result.segment.publicId)" w="w-5" h="h-5" size="24"
                 class="" :path="mdiVolumeHigh" />
@@ -488,17 +502,19 @@ watch(playingVideoId, (id) => {
                 role="status" :aria-label="$t('segment.loading')"></span>
             </button>
 
-            <div class="flex flex-1 relative items-start justify-start my-auto gap-2">
+            <div class="flex min-w-0 flex-1 relative items-start justify-start my-auto gap-2">
               <h3 lang="ja" data-testid="segment-japanese-text" class="nd-sentence-ja ml-2 text-xl xxl:text-lg leading-snug">
-                <SearchSegmentTokenText
-                  v-if="result.segment.textJa.tokens"
-                  :tokens="result.segment.textJa.tokens"
-                  :highlight="result.segment.textJa.highlight"
-                  :result="result"
-                  class="leading-snug"
-                  @token-click="handleTokenSearch"
-                />
-                <span v-else class="leading-snug" v-html="segmentTextHtml(result.segment.textJa)"></span>
+                <slot name="japanese" :result="result" :index="index">
+                  <SearchSegmentTokenText
+                    v-if="result.segment.textJa.tokens"
+                    :tokens="result.segment.textJa.tokens"
+                    :highlight="result.segment.textJa.highlight"
+                    :result="result"
+                    class="leading-snug"
+                    @token-click="handleTokenSearch"
+                  />
+                  <span v-else class="leading-snug" v-html="segmentTextHtml(result.segment.textJa)"></span>
+                </slot>
                 <CommonYomitanStop />
               </h3>
               <span v-if="result.segment.contentRating?.toUpperCase() === 'QUESTIONABLE'"
@@ -523,7 +539,7 @@ watch(playingVideoId, (id) => {
               </span>
             </div>
           </div>
-          <div v-if="segmentLangRows.length > 0" class="mt-1 pb-2 flex-1 flex items-center">
+          <div v-if="segmentLangRows.length > 0" class="segment-translations mt-1 pb-2 flex-1 flex items-center">
             <ul class="m-0 w-full list-none text-ink-muted space-y-1.5">
               <li :data-testid="`translation-row-${segmentLanguageLabel[row.lang]}`"
                 class="text-base xxl:text-lg xxm:text-2xl flex items-center gap-2 transition-opacity duration-200"
@@ -535,7 +551,7 @@ watch(playingVideoId, (id) => {
                   :class="row.isSpoiler ? 'text-ink-faint opacity-70' : 'text-ink-faint'">
                   {{ segmentLanguageLabel[row.lang] }}
                 </span>
-                <div data-testid="translation-text" class="min-w-0 flex-1">
+                <div data-testid="translation-text" class="segment-translation min-w-0 flex-1">
                   <!-- biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: spoiler reveal; screen readers already read the text -->
                   <span class="group/translation"
                     :class="row.isSpoiler && !isTranslationRevealed(result.segment.publicId, row.lang) ? 'cursor-pointer' : ''"
@@ -567,14 +583,14 @@ watch(playingVideoId, (id) => {
             </ul>
           </div>
 
-          <div>
-            <div v-if="!hideActions" class="pt-2 pb-2">
-              <SearchSegmentActionsContainer :content="result" :hide-context-button="hideContextButton" :is-expanding="isConcatenating" :is-expanded="isConcatenated(result)" @open-context-modal="openModal"
+          <div class="segment-extras">
+            <div v-if="!hideActions" class="segment-tools pt-2 pb-2">
+              <SearchSegmentActionsContainer :content="result" :picking="picking" :hide-context-button="hideContextButton" :is-expanding="isConcatenating" :is-expanded="isConcatenated(result)" @open-context-modal="openModal"
                 @open-anki-modal="openAnkiModal(result)" @open-edit-modal="openEditModal" @open-report-modal="openReportModal" @concat-sentence="(s, dir) => loadNextSegment(s, dir, props.isLoading)" @revert-concat="() => revertActiveConcatenation()" />
             </div>
 
             <div class="justify-left">
-              <p data-testid="segment-media-info" class="text-sm xxl:text-base xxm:text-2xl text-ink-faint font-medium mt-0 mb-0">
+              <p data-testid="segment-media-info" class="segment-media-info text-sm xxl:text-base xxm:text-2xl text-ink-faint font-medium mt-0 mb-0">
                 <NuxtLink
                   data-testid="segment-media-name"
                   :to="mediaFilterLink(result.media)"
@@ -638,6 +654,7 @@ watch(playingVideoId, (id) => {
                   class="select-text hover:text-ink hover:underline transition-colors cursor-pointer">
                   {{ formatMs(result.segment.startTimeMs) }}
                 </NuxtLink>
+                <slot name="media-extra" :result="result" :index="index" />
               </p>
             </div>
           </div>
@@ -754,5 +771,41 @@ watch(playingVideoId, (id) => {
 <style>
 .image-container {
   position: relative;
+}
+</style>
+
+<style scoped>
+.segment-picker { container-type: inline-size; }
+.segment-choice {
+  display: grid;
+  grid-template-columns: 37% minmax(0, 1fr);
+  border-radius: 0.5rem;
+}
+.segment-choice .segment-visual {
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  aspect-ratio: auto;
+  max-height: 14rem;
+  border-radius: 0.5rem;
+}
+.segment-choice .segment-visual::before {
+  content: '';
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  align-self: start;
+}
+.segment-choice .segment-body {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.segment-choice .segment-tools { display: flex; flex-wrap: wrap; align-items: center; }
+@container (max-width: 41rem) {
+  .segment-choice { grid-template-columns: 32% minmax(0, 1fr); gap: 0.5rem; padding: 0.5rem; }
+  .segment-choice .segment-body, .segment-choice .segment-details { display: contents; }
+  .segment-choice .segment-visual { align-self: start; }
+  .segment-choice .segment-line { min-width: 0; overflow-wrap: anywhere; }
+  .segment-choice .segment-translations, .segment-choice .segment-extras { grid-column: 1 / -1; margin: 0; padding: 0; }
+  .segment-choice .segment-tools { padding: 0; }
 }
 </style>

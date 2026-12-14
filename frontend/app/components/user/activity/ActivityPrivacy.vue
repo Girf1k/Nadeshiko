@@ -59,23 +59,11 @@ const displayMediaName = (entry: FamiliarMediaEntry): string =>
             <p class="nd-settings-row-desc">{{ t('accountSettings.activity.privacy.trackingDescription') }}</p>
           </div>
           <button
-            type="button"
-            data-testid="activity-tracking-toggle"
+            type="button" class="nd-settings-switch"
+            data-testid="activity-tracking-toggle" :aria-label="t('accountSettings.activity.privacy.trackingTitle')"
             :disabled="toggling"
             :aria-pressed="trackingEnabled"
-            :class="[
-              'relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none',
-              trackingEnabled ? 'bg-brand-solid' : 'bg-gray-600',
-            ]"
-            @click="emit('toggle-tracking')"
-          >
-            <span
-              :class="[
-                'pointer-events-none inline-block h-5 w-5 transform rounded-full bg-fixed-white shadow ring-0 transition duration-200 ease-in-out',
-                trackingEnabled ? 'translate-x-5' : 'translate-x-0',
-              ]"
-            />
-          </button>
+            @click="emit('toggle-tracking')" />
         </div>
       </div>
 
@@ -88,7 +76,7 @@ const displayMediaName = (entry: FamiliarMediaEntry): string =>
           <button
             type="button"
             data-testid="activity-history-clear"
-            class="nd-btn-accent shrink-0"
+            class="nd-btn-danger shrink-0"
             :disabled="clearing"
             @click="emit('clear-history')"
           >
@@ -108,23 +96,11 @@ const displayMediaName = (entry: FamiliarMediaEntry): string =>
             <p class="nd-settings-row-desc">{{ t('accountSettings.activity.privacy.familiarDescription') }}</p>
           </div>
           <button
-            type="button"
-            data-testid="familiar-media-toggle"
+            type="button" class="nd-settings-switch"
+            data-testid="familiar-media-toggle" :aria-label="t('accountSettings.activity.privacy.familiarTitle')"
             :disabled="togglingFamiliar"
             :aria-pressed="familiarEnabled"
-            :class="[
-              'relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none',
-              familiarEnabled ? 'bg-brand-solid' : 'bg-gray-600',
-            ]"
-            @click="emit('toggle-familiar')"
-          >
-            <span
-              :class="[
-                'pointer-events-none inline-block h-5 w-5 transform rounded-full bg-fixed-white shadow ring-0 transition duration-200 ease-in-out',
-                familiarEnabled ? 'translate-x-5' : 'translate-x-0',
-              ]"
-            />
-          </button>
+            @click="emit('toggle-familiar')" />
         </div>
 
         <!-- Everything the tally holds, shown plainly. A switch that says "we

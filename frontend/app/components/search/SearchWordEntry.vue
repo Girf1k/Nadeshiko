@@ -418,7 +418,7 @@ const firstGlossPreview = computed(() => everySense.value[0]?.glosses[0]?.text ?
 
 const wordPath = (word: string) => localePath(buildWordSearchPath(word));
 const kanjiPath = (character: string) => localePath(buildKanjiPath(character));
-const dictionariesPath = computed(() => localePath('/user/dictionaries'));
+const dictionariesPath = computed(() => localePath(userStore().isLoggedIn ? '/user/dictionaries' : '/mining/dictionaries'));
 
 /** Groups JMdict part-of-speech codes into distinct calm chip tones (verb / noun / adj / other). */
 function posChipTone(code?: string): 'verb' | 'noun' | 'adj' | 'other' {

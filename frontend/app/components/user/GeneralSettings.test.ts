@@ -62,6 +62,16 @@ afterEach(() => {
 });
 
 describe('general display preferences', () => {
+  test('each selector has a visible label and its own description', async () => {
+    const wrapper = await render();
+    const selects = wrapper.findAll('select');
+    expect(selects).toHaveLength(4);
+    for (const select of selects) {
+      expect(wrapper.get(`label[for="${select.attributes('id')}"]`).text()).toBeTruthy();
+      expect(wrapper.get(`[id="${select.attributes('aria-describedby')}"]`).text()).toBeTruthy();
+    }
+  });
+
   test('a changed select is saved and written through to the store', async () => {
     const wrapper = await render({});
 

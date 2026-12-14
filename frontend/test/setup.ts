@@ -1,6 +1,14 @@
+import { config } from '@vue/test-utils';
 import { beforeEach } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import * as vue from 'vue';
+import UiCallout from '~/components/ui/Callout.vue';
+
+// Presentational callout wrapper used across components; register once so tests do not need boilerplate stubs.
+config.global.components = {
+  ...config.global.components,
+  UiCallout,
+};
 
 // Supply only globals reached at import time; tests stub behavior they care about themselves.
 

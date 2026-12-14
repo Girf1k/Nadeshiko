@@ -432,11 +432,11 @@ onBeforeUnmount(stopPolling);
 
 <template>
   <section class="nd-settings-section" data-testid="dictionary-settings">
-    <div class="mb-2.5 flex flex-wrap items-end justify-between gap-3 px-1">
-      <div class="min-w-0">
+    <div class="mb-2.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="relative min-w-0">
         <div class="flex items-center gap-1.5">
           <h2 class="nd-settings-section-label !mb-0 !px-0">{{ t('accountSettings.dictionaries.title') }}</h2>
-          <div class="group/help relative inline-flex items-center">
+          <div class="group/help inline-flex items-center">
             <button
               type="button"
               class="inline-flex size-5 items-center justify-center rounded-full text-ink-faint transition-colors hover:bg-lift hover:text-ink"
@@ -450,7 +450,7 @@ onBeforeUnmount(stopPolling);
             </button>
             <div
               role="tooltip"
-              class="nd-menu pointer-events-none absolute left-0 top-full z-20 mt-1.5 w-72 !p-3 text-xs leading-relaxed text-ink-muted transition-opacity"
+              class="nd-menu pointer-events-none absolute start-0 top-full z-20 mt-1.5 w-72 max-w-[calc(100vw-3rem)] !p-3 text-xs leading-relaxed text-ink-muted transition-opacity"
               :class="
                 showFormatHelp
                   ? 'opacity-100'
@@ -462,12 +462,12 @@ onBeforeUnmount(stopPolling);
             </div>
           </div>
         </div>
-        <p class="mt-0.5 text-xs text-ink-muted">{{ t('accountSettings.dictionaries.stackHint') }}</p>
+        <p class="nd-settings-row-desc">{{ t('accountSettings.dictionaries.stackHint') }}</p>
       </div>
 
       <button
         type="button"
-        class="nd-btn-accent !h-8 !px-3 !text-xs shrink-0"
+        class="nd-btn-accent"
         :disabled="uploading || atQuotaLimit"
         :title="t('accountSettings.dictionaries.description')"
         data-testid="dictionary-upload-button"
@@ -521,7 +521,7 @@ onBeforeUnmount(stopPolling);
           v-for="(row, index) in stackRows"
           :key="row.stackId"
           :draggable="!saving"
-          class="group flex items-center justify-between gap-4 px-5 py-3.5 transition-all"
+          class="group flex flex-wrap items-center justify-between gap-2 px-4 py-3.5 transition-colors md:px-5"
           :class="[
             { 'opacity-50': !row.enabled && draggedRowIndex !== index },
             { 'opacity-35': draggedRowIndex === index },
@@ -535,7 +535,7 @@ onBeforeUnmount(stopPolling);
           @drop="onRowDrop(index, $event)"
           @dragend="onRowDragEnd"
         >
-          <div class="flex min-w-0 flex-1 items-center gap-3">
+          <div class="flex min-w-0 flex-auto basis-40 items-center gap-3">
             <span
               class="hidden sm:inline-flex shrink-0 cursor-grab active:cursor-grabbing text-ink-faint/60 transition-colors group-hover:text-ink-muted"
               aria-hidden="true"
@@ -545,7 +545,7 @@ onBeforeUnmount(stopPolling);
 
             <div class="min-w-0 flex-1" :title="row.dict?.revision || undefined">
               <div class="flex flex-wrap items-center gap-2">
-                <span class="truncate text-sm font-medium text-ink">{{ row.title }}</span>
+                <span class="nd-settings-row-title break-words [overflow-wrap:anywhere]">{{ row.title }}</span>
                 <span
                   v-if="row.kind === 'builtin'"
                   class="rounded bg-lift-strong px-1.5 py-0.5 text-[0.65rem] font-semibold uppercase tracking-wide text-ink-muted"
@@ -646,7 +646,7 @@ onBeforeUnmount(stopPolling);
             </div>
           </div>
 
-          <div class="flex items-center gap-2 shrink-0">
+          <div class="ms-auto flex items-center gap-2 shrink-0">
             <template v-if="row.kind === 'custom' && row.dict && confirmDeleteId === row.dict.id">
               <button
                 type="button"
@@ -669,11 +669,11 @@ onBeforeUnmount(stopPolling);
             </template>
 
             <template v-else>
-              <!-- Subtle keyboard/touch reorder controls; appear cleanly on hover or focus -->
-              <div class="flex items-center gap-0.5 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100 transition-opacity">
+              <!-- Reordering stays available on touch devices and with the keyboard. -->
+              <div class="flex items-center gap-0.5">
                 <button
                   type="button"
-                  class="inline-flex size-7 items-center justify-center rounded-md text-ink-faint hover:bg-lift-strong hover:text-ink disabled:opacity-25 disabled:pointer-events-none"
+                  class="inline-flex size-9 items-center justify-center rounded-md text-ink-faint hover:bg-lift-strong hover:text-ink disabled:opacity-25 disabled:pointer-events-none"
                   :disabled="saving || index === 0"
                   :aria-label="t('accountSettings.dictionaries.moveUp')"
                   @click="moveRow(index, -1)"
@@ -682,7 +682,7 @@ onBeforeUnmount(stopPolling);
                 </button>
                 <button
                   type="button"
-                  class="inline-flex size-7 items-center justify-center rounded-md text-ink-faint hover:bg-lift-strong hover:text-ink disabled:opacity-25 disabled:pointer-events-none"
+                  class="inline-flex size-9 items-center justify-center rounded-md text-ink-faint hover:bg-lift-strong hover:text-ink disabled:opacity-25 disabled:pointer-events-none"
                   :disabled="saving || index === stackRows.length - 1"
                   :aria-label="t('accountSettings.dictionaries.moveDown')"
                   @click="moveRow(index, 1)"
@@ -692,21 +692,12 @@ onBeforeUnmount(stopPolling);
               </div>
 
               <button
-                type="button"
+                type="button" class="nd-settings-switch"
                 role="switch"
                 :aria-checked="row.enabled"
                 :aria-label="row.enabled ? t('accountSettings.dictionaries.disable') : t('accountSettings.dictionaries.enable')"
-                class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out disabled:opacity-50"
-                :class="row.enabled ? 'bg-brand-solid' : 'bg-gray-600'"
                 :disabled="saving"
-                @click="toggleRow(index)"
-              >
-                <!-- The site's switch, as in Settings → Notifications. -->
-                <span
-                  class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-fixed-white shadow ring-0 transition duration-200 ease-in-out"
-                  :class="row.enabled ? 'translate-x-5' : 'translate-x-0'"
-                />
-              </button>
+                @click="toggleRow(index)" />
 
               <button
                 v-if="row.kind === 'custom' && row.dict"
@@ -719,7 +710,7 @@ onBeforeUnmount(stopPolling);
               >
                 <UiBaseIcon :path="deletingId === row.dict.id ? mdiLoading : mdiDeleteOutline" size="18" :class="{ 'animate-spin': deletingId === row.dict.id }" />
               </button>
-              <span v-else class="size-8 shrink-0" aria-hidden="true" />
+              <span v-else class="hidden size-8 shrink-0 sm:block" aria-hidden="true" />
             </template>
           </div>
         </li>

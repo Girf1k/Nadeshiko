@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { mdiCellphone, mdiMonitor, mdiRefresh, mdiTablet } from '@mdi/js';
 import { useI18n } from 'vue-i18n';
 
 import type { UserSession } from '@/stores/auth';
 import { handleApiError } from '~/utils/apiError';
+import SettingsSection from './SettingsSection.vue';
 
 const { t } = useI18n();
 const { formatDate } = useFormat();
@@ -43,7 +45,9 @@ const requestEmailChange = async () => {
 
 const sessionsData = ref<UserSession[]>([]);
 const sessionsLoading = ref(false);
-const sessionRows = computed(() => sessionsData.value);
+const sessionRows = computed(() =>
+  [...sessionsData.value].sort((a, b) => Number(isCurrentSession(b.token)) - Number(isCurrentSession(a.token))),
+);
 
 const refreshSessions = async () => {
   sessionsLoading.value = true;
@@ -58,24 +62,23 @@ onMounted(() => {
   void refreshSessions();
 });
 
-const detectDeviceType = (userAgent?: string | null) => {
-  if (!userAgent) return t('accountSettings.account.sessionDetails.unknownDevice');
+function deviceType(userAgent?: string | null) {
+  if (!userAgent) return 'unknownDevice';
+  if (/ipad|tablet/i.test(userAgent)) return 'tablet';
+  if (/mobi|android|iphone|ipod/i.test(userAgent)) return 'mobile';
+  return 'desktop';
+}
 
-  const ua = userAgent.toLowerCase();
-  if (ua.includes('ipad') || ua.includes('tablet')) return t('accountSettings.account.sessionDetails.tablet');
-  if (ua.includes('mobi') || ua.includes('android') || ua.includes('iphone') || ua.includes('ipod'))
-    return t('accountSettings.account.sessionDetails.mobile');
-  return t('accountSettings.account.sessionDetails.desktop');
-};
+const deviceIcons = { mobile: mdiCellphone, tablet: mdiTablet, desktop: mdiMonitor, unknownDevice: mdiMonitor };
 
 const detectOperatingSystem = (userAgent?: string | null) => {
   if (!userAgent) return t('accountSettings.account.sessionDetails.unknownOs');
 
   const ua = userAgent.toLowerCase();
   if (ua.includes('windows')) return 'Windows';
-  if (ua.includes('mac os x') || ua.includes('macintosh')) return 'macOS';
   if (ua.includes('android')) return 'Android';
   if (ua.includes('iphone') || ua.includes('ipad') || ua.includes('ipod')) return 'iOS';
+  if (ua.includes('mac os x') || ua.includes('macintosh')) return 'macOS';
   if (ua.includes('cros')) return 'ChromeOS';
   if (ua.includes('linux')) return 'Linux';
   return t('accountSettings.account.sessionDetails.unknownOs');
@@ -94,13 +97,19 @@ const detectBrowser = (userAgent?: string | null) => {
 };
 
 const formatUserAgent = (userAgent?: string | null) => {
-  if (!userAgent) return '-';
-
-  return [detectDeviceType(userAgent), detectOperatingSystem(userAgent), detectBrowser(userAgent)].join(' | ');
+  const device = deviceType(userAgent);
+  if (!userAgent) return t('accountSettings.account.sessionDetails.unknownDevice');
+  const label = {
+    desktop: t('accountSettings.account.sessionDetails.desktop'),
+    tablet: t('accountSettings.account.sessionDetails.tablet'),
+    mobile: t('accountSettings.account.sessionDetails.mobile'),
+    unknownDevice: t('accountSettings.account.sessionDetails.unknownDevice'),
+  }[device];
+  return [label, detectOperatingSystem(userAgent), detectBrowser(userAgent)].join(' · ');
 };
 
 const isCurrentSession = (token?: string) => {
-  return token && token === user_store.currentSessionToken;
+  return !!token && token === user_store.currentSessionToken;
 };
 
 const revokeSingleSession = async (token?: string) => {
@@ -209,225 +218,166 @@ const logoutCurrentUser = async () => {
 </script>
 
 <template>
-  <section class="nd-settings-section">
-    <h2 class="nd-settings-section-label">{{ $t('accountSettings.account.infoTitle') }}</h2>
-
-    <div class="nd-settings-group">
-      <div class="nd-settings-item">
-        <div class="nd-settings-row">
-          <div class="min-w-0 flex-1">
-            <p class="nd-settings-row-desc !mt-0">{{ $t('accountSettings.account.usernameLabel') }}</p>
-            <p data-testid="account-username" class="text-sm font-semibold text-ink mt-0.5">
-              {{ user_store.userName || $t('accountSettings.account.notAvailable') }}
-            </p>
-          </div>
-          <button
-            type="button"
-            data-testid="account-sign-out"
-            class="nd-btn-accent shrink-0"
-            :disabled="loggingOut"
-            @click="logoutCurrentUser"
-          >
-            {{ loggingOut ? $t('accountSettings.account.loggingOut') : $t('accountSettings.account.logout') }}
-          </button>
-        </div>
-      </div>
-
-      <div class="nd-settings-item">
-        <div class="nd-settings-row">
-          <div class="min-w-0 flex-1">
-            <p class="nd-settings-row-desc !mt-0">{{ $t('accountSettings.account.emailLabel') }}</p>
-            <template v-if="!editingEmail">
-              <p data-testid="account-email" class="text-sm font-semibold text-ink mt-0.5">
-                {{ user_store.userEmail || $t('accountSettings.account.notAvailable') }}
-              </p>
-            </template>
-            <template v-else>
-              <div class="flex flex-wrap items-center gap-2 mt-2">
-                <input
-                  v-model="newEmail"
-                  type="email"
-                  :placeholder="$t('accountSettings.account.changeEmailPlaceholder')"
-                  class="nd-select flex-1 min-w-[12rem]"
-                  :disabled="changingEmail"
-                  @keyup.enter="requestEmailChange"
-                />
-                <button
-                  type="button"
-                  class="nd-btn"
-                  :disabled="changingEmail || !newEmail.trim()"
-                  @click="requestEmailChange"
-                >
-                  {{ changingEmail ? $t('accountSettings.account.changeEmailSending') : $t('accountSettings.account.changeEmailSend') }}
-                </button>
-                <button
-                  type="button"
-                  class="nd-btn"
-                  @click="editingEmail = false; changeEmailError = ''"
-                >
-                  {{ $t('accountSettings.account.changeEmailCancel') }}
-                </button>
-              </div>
-            </template>
-            <p v-if="changeEmailMessage" class="text-green-400 text-sm mt-1.5">{{ changeEmailMessage }}</p>
-            <p v-if="changeEmailError" class="text-red-300 text-sm mt-1.5">{{ changeEmailError }}</p>
-          </div>
-          <button
-            v-if="!editingEmail"
-            type="button"
-            class="nd-btn shrink-0"
-            @click="editingEmail = true; newEmail = ''; changeEmailMessage = ''; changeEmailError = ''"
-          >
-            {{ $t('accountSettings.account.changeEmail') }}
-          </button>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="nd-settings-section" data-testid="sessions-card">
-    <h2 class="nd-settings-section-label">{{ $t('accountSettings.account.sessions.title') }}</h2>
-
-    <div class="nd-settings-group">
-      <div class="nd-settings-item flex flex-wrap items-center justify-end gap-2">
-        <button
-          type="button"
-          class="nd-btn"
-          :disabled="sessionsLoading || sessionsActionLoading"
-          @click="refreshSessions()"
-        >
-          {{ $t('accountSettings.account.sessions.refresh') }}
-        </button>
-        <button
-          type="button"
-          class="nd-btn"
-          :disabled="sessionsLoading || sessionsActionLoading"
-          @click="revokeOtherUserSessions"
-        >
-          {{ $t('accountSettings.account.sessions.logoutOtherDevices') }}
-        </button>
-        <button
-          type="button"
-          class="nd-btn-accent"
-          :disabled="sessionsLoading || sessionsActionLoading"
-          @click="revokeAllUserSessions"
-        >
-          {{ $t('accountSettings.account.sessions.logoutAllSessions') }}
-        </button>
-      </div>
-
-      <div class="nd-settings-item">
-        <p v-if="sessionsError" class="text-sm text-red-300 mb-3">{{ sessionsError }}</p>
-        <p v-if="sessionsLoading" data-testid="sessions-loading" class="text-sm text-ink-muted">
-          {{ $t('accountSettings.account.sessions.loading') }}
+  <section class="nd-settings-section" :aria-label="$t('accountSettings.account.infoTitle')">
+    <div class="flex flex-wrap items-center gap-4">
+      <span aria-hidden="true" class="grid size-14 shrink-0 place-items-center rounded-full bg-brand/10 text-xl font-semibold text-brand">
+        {{ Array.from(user_store.userName?.trim() || '?')[0]?.toUpperCase() }}
+      </span>
+      <div class="min-w-0 flex-1 basis-48 [overflow-wrap:anywhere]">
+        <span class="sr-only">{{ $t('accountSettings.account.usernameLabel') }}</span>
+        <p data-testid="account-username" class="text-lg font-semibold text-ink">
+          {{ user_store.userName || $t('accountSettings.account.notAvailable') }}
         </p>
+        <span class="sr-only">{{ $t('accountSettings.account.emailLabel') }}</span>
+        <p data-testid="account-email" class="nd-settings-row-desc">
+          {{ user_store.userEmail || $t('accountSettings.account.notAvailable') }}
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          v-if="!editingEmail"
+          type="button"
+          class="nd-btn shrink-0"
+          @click="editingEmail = true; newEmail = ''; changeEmailMessage = ''; changeEmailError = ''"
+        >
+          {{ $t('accountSettings.account.changeEmail') }}
+        </button>
+        <button type="button" data-testid="account-sign-out" class="nd-btn shrink-0" :disabled="loggingOut" @click="logoutCurrentUser">
+          {{ loggingOut ? $t('accountSettings.account.loggingOut') : $t('accountSettings.account.logout') }}
+        </button>
+      </div>
+    </div>
+    <template v-if="editingEmail">
+      <div class="flex flex-wrap items-center gap-2 mt-2">
+        <input
+          v-model="newEmail"
+          type="email"
+          :placeholder="$t('accountSettings.account.changeEmailPlaceholder')"
+          class="nd-input min-w-0 grow basis-60"
+          :aria-label="$t('accountSettings.account.emailLabel')"
+          :disabled="changingEmail"
+          @keyup.enter="requestEmailChange"
+        />
+        <button
+          type="button"
+          class="nd-btn"
+          :disabled="changingEmail || !newEmail.trim()"
+          @click="requestEmailChange"
+        >
+          {{ changingEmail ? $t('accountSettings.account.changeEmailSending') : $t('accountSettings.account.changeEmailSend') }}
+        </button>
+        <button
+          type="button"
+          class="nd-btn"
+          @click="editingEmail = false; changeEmailError = ''"
+        >
+          {{ $t('accountSettings.account.changeEmailCancel') }}
+        </button>
+      </div>
+    </template>
+    <p v-if="changeEmailMessage" class="text-green-400 text-sm mt-1.5">{{ changeEmailMessage }}</p>
+    <p v-if="changeEmailError" class="text-[var(--danger)] text-sm mt-1.5">{{ changeEmailError }}</p>
+  </section>
 
-        <!-- Below `md` a session is a block: the device on its own line, then the
-             two dates labelled (the header that named them is gone), then Revoke.
-             Two full timestamps and a user agent will not share a phone's width. -->
-        <div v-else class="md:overflow-x-auto">
-          <table v-if="sessionRows.length > 0" class="block w-full md:table md:min-w-full md:divide-y md:divide-line-subtle">
-            <thead class="hidden md:table-header-group">
-              <tr>
-                <th class="pb-2.5 text-left text-xs font-medium text-ink-faint uppercase">
-                  {{ $t('accountSettings.account.sessions.table.userAgent') }}
-                </th>
-                <th class="pb-2.5 text-left text-xs font-medium text-ink-faint uppercase">
-                  {{ $t('accountSettings.account.sessions.table.created') }}
-                </th>
-                <th class="pb-2.5 text-left text-xs font-medium text-ink-faint uppercase">
-                  {{ $t('accountSettings.account.sessions.table.expires') }}
-                </th>
-                <th class="pb-2.5 text-left text-xs font-medium text-ink-faint uppercase" />
-              </tr>
-            </thead>
-            <tbody class="block md:table-row-group md:divide-y md:divide-line-subtle">
-              <tr
-                v-for="session in sessionRows"
-                :key="session.token"
-                :data-testid="isCurrentSession(session.token) ? 'session-row-current' : 'session-row'"
-                :class="[
-                  'flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line-subtle py-3 last:border-0 md:table-row md:border-0 md:py-0',
-                  { 'bg-lift': isCurrentSession(session.token) },
-                ]"
-              >
-                <td class="order-1 w-full min-w-0 break-words text-sm text-ink md:w-auto md:table-cell md:py-3">
-                  {{ formatUserAgent(session.userAgent) }}
-                  <span
-                    v-if="isCurrentSession(session.token)"
-                    class="ml-2 inline-flex items-center rounded-full bg-green-500/20 px-2 py-0.5 text-xs font-medium text-green-400"
-                  >
-                    {{ $t('accountSettings.account.sessions.current') }}
-                  </span>
-                </td>
-                <td class="order-2 text-xs text-ink-muted md:table-cell md:py-3 md:text-sm">
-                  <span class="md:hidden">{{ $t('accountSettings.account.sessions.table.created') }}: </span>{{ formatDate(session.createdAt, 'dateTime') }}
-                </td>
-                <td class="order-3 w-full text-xs text-ink-muted md:w-auto md:table-cell md:py-3 md:text-sm">
-                  <span class="md:hidden">{{ $t('accountSettings.account.sessions.table.expires') }}: </span>{{ formatDate(session.expiresAt, 'dateTime') }}
-                </td>
-                <td class="order-4 ml-auto text-sm md:ml-0 md:table-cell md:py-3 md:text-right">
-                  <button
-                    v-if="!isCurrentSession(session.token)"
-                    type="button"
-                    class="nd-btn-accent"
-                    :disabled="sessionsActionLoading"
-                    @click="revokeSingleSession(session.token)"
-                  >
-                    {{ $t('accountSettings.account.sessions.revoke') }}
-                  </button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-
-          <p v-else data-testid="sessions-empty-state" class="text-sm text-ink-muted">
-            {{ $t('accountSettings.account.sessions.empty') }}
+  <SettingsSection :title="$t('accountSettings.account.sessions.title')" data-testid="sessions-card">
+    <template #badge>
+      <button
+        type="button"
+        class="ms-auto inline-flex size-8 items-center justify-center rounded-lg text-ink-muted hover:bg-surface hover:text-ink"
+        :disabled="sessionsLoading || sessionsActionLoading"
+        :title="$t('accountSettings.account.sessions.refresh')"
+        :aria-label="$t('accountSettings.account.sessions.refresh')"
+        @click="refreshSessions()"
+      >
+        <UiBaseIcon :path="mdiRefresh" size="18" :class="{ 'animate-spin motion-reduce:animate-none': sessionsLoading }" />
+      </button>
+    </template>
+    <p v-if="sessionsError" role="alert" class="nd-settings-item text-sm text-[var(--danger)]">{{ sessionsError }}</p>
+    <p v-if="sessionsLoading" data-testid="sessions-loading" role="status" class="nd-settings-item text-sm text-ink-muted">
+      {{ $t('accountSettings.account.sessions.loading') }}
+    </p>
+    <template v-else>
+      <div
+        v-for="session in sessionRows"
+        :key="session.token"
+        :data-testid="isCurrentSession(session.token) ? 'session-row-current' : 'session-row'"
+        class="nd-settings-item flex flex-wrap items-center gap-3"
+      >
+        <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-surface text-ink-muted" aria-hidden="true">
+          <UiBaseIcon :path="deviceIcons[deviceType(session.userAgent)]" size="20" />
+        </span>
+        <div class="min-w-0 flex-1 basis-44">
+          <p class="nd-settings-row-title flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span class="sr-only">{{ $t('accountSettings.account.sessions.table.userAgent') }}</span>
+            {{ formatUserAgent(session.userAgent) }}
+            <span v-if="isCurrentSession(session.token)" class="inline-flex items-center gap-1.5 text-xs text-ink-muted">
+              <span class="size-1.5 rounded-full bg-emerald-500" />{{ $t('accountSettings.account.sessions.current') }}
+            </span>
           </p>
+          <div class="mt-1 flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-ink-muted">
+            <span>{{ $t('accountSettings.account.sessions.table.created') }} · {{ formatDate(session.createdAt, 'dateTime') }}</span>
+            <span>{{ $t('accountSettings.account.sessions.table.expires') }} · {{ formatDate(session.expiresAt, 'dateTime') }}</span>
+          </div>
         </div>
+        <button
+          v-if="!isCurrentSession(session.token)"
+          type="button"
+          class="nd-btn ms-auto"
+          :disabled="sessionsActionLoading"
+          @click="revokeSingleSession(session.token)"
+        >
+          {{ $t('accountSettings.account.sessions.revoke') }}
+        </button>
+      </div>
+      <p v-if="!sessionRows.length" data-testid="sessions-empty-state" class="nd-settings-item text-sm text-ink-muted">
+        {{ $t('accountSettings.account.sessions.empty') }}
+      </p>
+    </template>
+    <div class="nd-settings-item flex flex-wrap justify-end gap-2">
+      <button type="button" class="nd-btn !h-auto !whitespace-normal max-sm:w-full" :disabled="sessionsLoading || sessionsActionLoading" @click="revokeOtherUserSessions">
+        {{ $t('accountSettings.account.sessions.logoutOtherDevices') }}
+      </button>
+      <button type="button" class="nd-btn-danger !h-auto max-sm:w-full" :disabled="sessionsLoading || sessionsActionLoading" @click="revokeAllUserSessions">
+        {{ $t('accountSettings.account.sessions.logoutAllSessions') }}
+      </button>
+    </div>
+  </SettingsSection>
+
+  <SettingsSection :title="$t('accountSettings.account.additionalTitle')">
+    <div class="nd-settings-item">
+      <div class="nd-settings-row">
+        <div class="min-w-0 flex-1">
+          <p class="nd-settings-row-title">{{ $t('accountSettings.account.exportData') }}</p>
+          <p class="nd-settings-row-desc">{{ $t('accountSettings.account.exportDataDescription') }}</p>
+        </div>
+        <button
+          type="button"
+          data-testid="account-export"
+          class="nd-btn shrink-0"
+          :disabled="exportingData"
+          @click="exportData"
+        >
+          {{ exportingData ? $t('accountSettings.account.exportingData') : $t('accountSettings.account.exportData') }}
+        </button>
       </div>
     </div>
-  </section>
 
-  <section class="nd-settings-section">
-    <h2 class="nd-settings-section-label">{{ $t('accountSettings.account.additionalTitle') }}</h2>
-
-    <div class="nd-settings-group">
-      <div class="nd-settings-item">
-        <div class="nd-settings-row">
-          <div class="min-w-0 flex-1">
-            <p class="nd-settings-row-title">{{ $t('accountSettings.account.exportData') }}</p>
-            <p class="nd-settings-row-desc">{{ $t('accountSettings.account.exportDataDescription') }}</p>
-          </div>
-          <button
-            type="button"
-            data-testid="account-export"
-            class="nd-btn shrink-0"
-            :disabled="exportingData"
-            @click="exportData"
-          >
-            {{ exportingData ? $t('accountSettings.account.exportingData') : $t('accountSettings.account.exportData') }}
-          </button>
+    <div class="nd-settings-item">
+      <div class="nd-settings-row">
+        <div class="min-w-0 flex-1">
+          <p class="nd-settings-row-title">{{ $t('accountSettings.account.deleteAccount') }}</p>
         </div>
+        <button
+          type="button"
+          data-testid="account-delete"
+          class="nd-btn-danger shrink-0"
+          :disabled="deletingAccount"
+          @click="deleteCurrentAccount"
+        >
+          {{ deletingAccount ? $t('accountSettings.account.deletingAccount') : $t('accountSettings.account.deleteAccountButton') }}
+        </button>
       </div>
-
-      <div class="nd-settings-item">
-        <div class="nd-settings-row">
-          <div class="min-w-0 flex-1">
-            <p class="nd-settings-row-title">{{ $t('accountSettings.account.deleteAccount') }}</p>
-          </div>
-          <button
-            type="button"
-            data-testid="account-delete"
-            class="nd-btn-accent shrink-0"
-            :disabled="deletingAccount"
-            @click="deleteCurrentAccount"
-          >
-            {{ deletingAccount ? $t('accountSettings.account.deletingAccount') : $t('accountSettings.account.deleteAccountButton') }}
-          </button>
-        </div>
-        <p v-if="deleteAccountError" class="text-red-300 text-sm mt-2">{{ deleteAccountError }}</p>
-      </div>
+      <p v-if="deleteAccountError" class="text-[var(--danger)] text-sm mt-2">{{ deleteAccountError }}</p>
     </div>
-  </section>
+  </SettingsSection>
 </template>

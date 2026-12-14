@@ -403,17 +403,18 @@ function reportBotInstallClick(): void {
                                                 <div
                                                     v-else-if="error"
                                                     class="flex items-center justify-center py-16">
-                                                    <div role="alert"
-                                                        class="rounded-lg flex items-center flex-col p-4 border-red-600 bg-red-900/80">
-                                                        <div
-                                                            class="flex items-center gap-2 mb-2 text-red-100">
-                                                            <strong class="block font-medium">{{ $t('searchContainer.errorMessage1') }}</strong>
-                                                        </div>
-                                                        <UiButtonPrimaryAction @click="refresh">
-                                                            <UiBaseIcon :path="mdiRefresh" />
-                                                            {{ $t('searchContainer.retryButton') }}
-                                                        </UiButtonPrimaryAction>
-                                                    </div>
+                                                    <UiCallout
+                                                        variant="danger"
+                                                        :title="$t('searchContainer.errorMessage1')"
+                                                        role="alert"
+                                                        class="max-w-md w-full">
+                                                        <template #actions>
+                                                            <UiButtonPrimaryAction @click="refresh">
+                                                                <UiBaseIcon :path="mdiRefresh" />
+                                                                {{ $t('searchContainer.retryButton') }}
+                                                            </UiButtonPrimaryAction>
+                                                        </template>
+                                                    </UiCallout>
                                                 </div>
 
                                                 <div

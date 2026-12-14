@@ -99,6 +99,11 @@ describe('normalizeRoute', () => {
   });
 
   it('keeps the signed-in area out of the bucket, locale prefix and all', () => {
+    expect(normalizeRoute('/mining')).toBe('/mining');
+    expect(normalizeRoute('/en/mining/vocabulary')).toBe('/:locale/mining/vocabulary');
+    expect(normalizeRoute('/es/mining/leeches')).toBe('/:locale/mining/leeches');
+    expect(normalizeRoute('/ja/mining/anki')).toBe('/:locale/mining/anki');
+    expect(normalizeRoute('/en/mining/not-a-real-page')).toBe('/:locale/mining/:slug');
     expect(normalizeRoute('/user')).toBe('/user');
     expect(normalizeRoute('/en/user/activity')).toBe('/:locale/user/activity');
     expect(normalizeRoute('/ja/user/collections')).toBe('/:locale/user/collections');

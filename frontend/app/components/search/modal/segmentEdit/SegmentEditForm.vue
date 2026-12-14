@@ -69,26 +69,22 @@ const validateField = (json: string, field: SegmentEditJsonField) =>
 
 <template>
   <div class="flex-1 min-w-0 p-4 overflow-y-auto max-h-[70dvh] space-y-5">
-    <div
-      v-if="activeSnapshotNumber !== null"
-      class="p-2.5 text-sm text-blue-300 bg-blue-900/20 border border-blue-700 rounded-lg flex items-center justify-between"
-    >
+    <UiCallout v-if="activeSnapshotNumber !== null" variant="info">
       <span>{{ t('modalSegmentEdit.viewingSnapshot', { n: activeSnapshotNumber }) }}</span>
-      <button
-        type="button"
-        class="text-xs text-blue-400 hover:text-blue-300 underline"
-        @click="emit('restore-current')"
-      >
-        {{ t('modalSegmentEdit.current') }}
-      </button>
-    </div>
+      <template #actions>
+        <button
+          type="button"
+          class="text-xs font-medium text-white underline hover:text-white/80"
+          @click="emit('restore-current')"
+        >
+          {{ t('modalSegmentEdit.current') }}
+        </button>
+      </template>
+    </UiCallout>
 
-    <div
-      v-if="errorMessage"
-      class="p-3 text-sm text-red-400 bg-red-900/20 border border-red-700 rounded-lg"
-    >
+    <UiCallout v-if="errorMessage" variant="danger" role="alert">
       {{ errorMessage }}
-    </div>
+    </UiCallout>
 
     <SearchModalSegmentEditMetadata
       v-if="segment"

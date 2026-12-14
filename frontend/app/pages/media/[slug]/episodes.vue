@@ -173,7 +173,7 @@ useSchemaOrg(
 </script>
 
 <template>
-  <div class="nd-page-narrow min-h-screen px-4 pb-6 md:px-0">
+  <div class="nd-page-narrow min-h-screen px-4 pb-6 pt-5 md:px-0 sm:pt-7">
     <NuxtLink
       :to="titlePath"
       data-testid="media-episodes-back"

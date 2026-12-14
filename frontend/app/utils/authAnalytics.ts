@@ -24,6 +24,8 @@ export const AUTH_GATES = [
   'grammar_combo',
   // i+N comprehension filter. Signed-out readers get the login modal; samples start after sign-in.
   'smart_search',
+  // Mining hub landing page CTA for signed-out readers.
+  'mining',
 ] as const;
 
 export type AuthGate = (typeof AUTH_GATES)[number];

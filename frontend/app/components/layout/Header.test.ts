@@ -111,6 +111,9 @@ describe('what a signed-OUT reader is offered', () => {
     await openDrawer(wrapper);
 
     expect(has(wrapper, 'nav-login')).toBe(true);
+    expect(wrapper.findAll('a[aria-label="Discord"] + a[aria-label="Github"]')).toHaveLength(2);
+    expect(has(wrapper, 'nav-mining')).toBe(false);
+    expect(has(wrapper, 'nav-mining-mobile')).toBe(false);
   });
 
   test('quick theme toggle switches between dark and light even before signing in', async () => {
@@ -142,8 +145,28 @@ describe('what a signed-IN reader is offered', () => {
     const wrapper = render();
     await openDrawer(wrapper);
 
-    for (const id of ['nav-settings', 'nav-anki', 'nav-collections']) {
-      expect(has(wrapper, id)).toBe(true);
+    expect(has(wrapper, 'nav-settings')).toBe(true);
+    expect(wrapper.findAll('a[href="/en/studio/vocabulary"]')).toHaveLength(1);
+    expect(wrapper.findAll('a[href="/en/studio/anki"]')).toHaveLength(1);
+    expect(has(wrapper, 'nav-mining')).toBe(false);
+    expect(has(wrapper, 'nav-mining-mobile')).toBe(false);
+    expect(has(wrapper, 'nav-studio-mobile')).toBe(false);
+    expect(wrapper.findAll('[data-testid="nav-menu"] h3').map((title) => title.text())).toEqual([
+      'navbar.menu.content',
+      'navbar.menu.resources',
+      'navbar.menu.library',
+      'navbar.menu.anki',
+      'navbar.menu.project',
+    ]);
+    expect(wrapper.find('[data-testid="nav-menu"] a[href="/en/kanji?view=progress"]').exists()).toBe(true);
+    for (const slug of ['vocabulary', 'card-health', 'anki']) {
+      expect(wrapper.find(`[data-testid="nav-menu"] a[href="/en/studio/${slug}"]`).exists()).toBe(true);
+    }
+    for (const suffix of ['', '-mobile']) {
+      expect(get(wrapper, `nav-api${suffix}`).attributes('href')).toBe('/docs/api/index.html');
+      const plus = get(wrapper, `nav-plus${suffix}`);
+      expect(plus.attributes('href')).toBe('/en/plus');
+      expect(plus.element.children).toHaveLength(0);
     }
   });
 

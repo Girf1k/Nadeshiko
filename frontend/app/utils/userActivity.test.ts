@@ -140,7 +140,7 @@ function findDirectTrackUserActivityCalls(rootDir: string = appRoot): string[] {
   const offenders: string[] = [];
 
   for (const file of walk(rootDir)) {
-    const rel = relative(frontendRoot, file);
+    const rel = relative(frontendRoot, file).replaceAll('\\', '/');
     if (ALLOWED_FILES.has(rel)) continue;
 
     readFileSync(file, 'utf8')

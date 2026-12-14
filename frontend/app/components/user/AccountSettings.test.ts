@@ -18,6 +18,7 @@ const store = {
   userName: 'Reader',
   userEmail: 'r@example.test',
   isLoggedIn: true,
+  currentSessionToken: 'current',
   sessions: [],
   listSessions: vi.fn().mockResolvedValue([]),
   changeEmail: vi.fn(),
@@ -63,6 +64,19 @@ afterEach(() => {
 });
 
 describe('stable account actions', () => {
+  test('puts this session first and only offers individual revocation for other devices', async () => {
+    store.listSessions.mockResolvedValueOnce([
+      { token: 'other', userAgent: 'Windows Chrome/130' },
+      { token: 'current', userAgent: 'iPhone OS like Mac OS X Safari/17' },
+    ]);
+    const wrapper = await render();
+    const rows = wrapper.findAll('[data-testid^="session-row"]');
+    expect(rows[0]?.attributes('data-testid')).toBe('session-row-current');
+    expect(rows[0]?.text()).toContain('iOS');
+    expect(rows[0]?.find('button').exists()).toBe(false);
+    expect(rows[1]?.get('button').text()).toBe('accountSettings.account.sessions.revoke');
+  });
+
   test('identify the destructive and download controls, not adjacent session actions', async () => {
     const wrapper = await render();
 

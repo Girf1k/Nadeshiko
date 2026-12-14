@@ -776,6 +776,39 @@ describe('hidePlayer', () => {
   });
 });
 
+describe('inline clip previews', () => {
+  test('plays once without showing the bar, regardless of the global listening settings', async () => {
+    const store = usePlayerStore();
+    store.repeat = true;
+    store.autoplay = true;
+    const clip = asResult(audioResult(1));
+    store.playPreview(clip);
+    await settle();
+    expect(store.showPlayer).toBe(false);
+    expect(store.isPlaying).toBe(true);
+    store.playPreview(clip);
+    expect(store.isPlaying).toBe(false);
+    store.playPreview(clip);
+    await settle();
+    expect(store.isPlaying).toBe(true);
+    store.handleEnded();
+    expect(store.isPreview).toBe(false);
+    expect(store.currentResult).toBeNull();
+    expect(store.isPlaying).toBe(false);
+    expect(store.repeat).toBe(true);
+    expect(store.autoplay).toBe(true);
+  });
+
+  test('returns to the standard bar for a regular playlist after a preview', () => {
+    const store = usePlayerStore();
+    store.playPreview(asResult(youtubeResult(1)));
+    expect(store.showPlayer).toBe(false);
+    store.setPlaylist([asResult(audioResult(2))], 0);
+    expect(store.isPreview).toBe(false);
+    expect(store.showPlayer).toBe(true);
+  });
+});
+
 describe('setPlaylist', () => {
   test('opens the player on the chosen result', () => {
     const store = usePlayerStore();

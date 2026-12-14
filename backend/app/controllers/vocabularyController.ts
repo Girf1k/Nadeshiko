@@ -709,6 +709,8 @@ export async function resetUserVocabulary(req: Request, res: Response): Promise<
   ]);
 
   const merged = await recomputeUserVocabulary(AppDataSource, userId);
+  await AppDataSource.query(`DELETE FROM "KanjiStudy" WHERE user_id=$1`, [userId]);
+  await AppDataSource.query(`DELETE FROM "StudioDaily" WHERE user_id=$1 AND (profile='' OR kind='kanji')`, [userId]);
   res.json({
     reset: true,
     revision: merged.revision,

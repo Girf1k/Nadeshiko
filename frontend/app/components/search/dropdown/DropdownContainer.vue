@@ -1,5 +1,5 @@
 <template>
-    <div ref="rootRef" data-testid="dropdown" :class="rootClass">
+    <div ref="rootRef" data-testid="dropdown" :class="rootClass" v-on="hoverListeners">
         <slot :is-open="isOpen" :toggle="toggle" :close="close" :dropdown-id="resolvedDropdownId"></slot>
         <!-- Mount only open menus: hidden menus previously made up 46% of the served word-page DOM. No
              aria-controls requires closed content; Transition supports v-if.
@@ -35,6 +35,7 @@ import { DROPDOWN_MARGIN, placeDropdownMenu, type DropdownAlign } from '~/utils/
 const props = withDefaults(
   defineProps<{
     dropdownId?: string;
+    openOnHover?: boolean;
     dropdownContainerClass?: string;
     /** Root element classes. The default is a shrink-to-trigger inline box; pass
      *  e.g. a full-width bordered box to make the whole control the trigger and
@@ -103,7 +104,33 @@ const placeMenu = (menuSize: { width: number; height: number }) => {
 };
 
 const close = () => closeDropdown(resolvedDropdownId.value);
+// A click pins a hover preview. Allow crossing the gap between the trigger and panel.
+let preview = false;
+let leaveTimer: ReturnType<typeof setTimeout> | undefined;
+const hoverListeners = computed(() => props.openOnHover ? {
+  pointerenter(event: PointerEvent) {
+    clearTimeout(leaveTimer);
+    if (event.pointerType !== 'mouse' || isOpen.value) return;
+    preview = true;
+    openDropdown(resolvedDropdownId.value);
+  },
+  pointerleave(event: PointerEvent) {
+    if (event.pointerType !== 'mouse') return;
+    leaveTimer = setTimeout(() => {
+      if (preview && !menuRef.value?.contains(document.activeElement)) close();
+    }, 180);
+  },
+  focusout(event: FocusEvent) {
+    if (!rootRef.value?.contains(event.relatedTarget as Node | null)) close();
+  },
+} : {});
+
 const toggle = () => {
+  if (isOpen.value && preview) {
+    preview = false;
+    return;
+  }
+  preview = false;
   if (isOpen.value) {
     close();
     return;
@@ -197,6 +224,7 @@ watch(isOpen, async (open) => {
 });
 
 onBeforeUnmount(() => {
+  clearTimeout(leaveTimer);
   if (!import.meta.client) return;
   document.removeEventListener('click', onDocumentClick);
   document.removeEventListener('keydown', onDocumentKeydown);

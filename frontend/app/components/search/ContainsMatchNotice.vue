@@ -16,22 +16,26 @@ defineEmits<{ toggle: [] }>();
 </script>
 
 <template>
-  <div
+  <UiCallout
+    variant="info"
+    :icon="mdiTextSearchVariant"
     data-testid="contains-match-notice"
-    class="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 md:px-0 py-2.5 text-sm text-ink-faint">
-    <UiBaseIcon :path="mdiTextSearchVariant" size="16" class="shrink-0" />
-    <span>
-      <!-- biome-ignore lint/a11y/noHeaderScope: vue-i18n scope, not a table header -->
-      <i18n-t scope="global" keypath="searchContainer.containsActive" tag="span">
-        <template #query><span lang="ja" class="text-ink-muted">{{ query }}</span></template>
-      </i18n-t>
-    </span>
-    <button
-      type="button"
-      data-testid="contains-match-toggle"
-      class="font-medium text-ink-muted hover:text-ink underline underline-offset-2 transition-colors"
-      @click="$emit('toggle')">
-      {{ $t('searchContainer.containsBack') }}
-    </button>
-  </div>
+    class="mx-4 my-3 md:mx-0"
+  >
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <span>
+        <!-- biome-ignore lint/a11y/noHeaderScope: vue-i18n scope, not a table header -->
+        <i18n-t scope="global" keypath="searchContainer.containsActive" tag="span">
+          <template #query><span lang="ja" class="font-semibold text-white">{{ query }}</span></template>
+        </i18n-t>
+      </span>
+      <button
+        type="button"
+        data-testid="contains-match-toggle"
+        class="font-semibold text-white underline underline-offset-2 hover:text-white/80 transition-colors"
+        @click="$emit('toggle')">
+        {{ $t('searchContainer.containsBack') }}
+      </button>
+    </div>
+  </UiCallout>
 </template>

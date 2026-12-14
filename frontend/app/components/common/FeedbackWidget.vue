@@ -175,13 +175,9 @@ function analyticsIds(): { posthogSessionId?: string; posthogDistinctId?: string
           </i18n-t>
         </p>
 
-        <div
-          v-if="errorMessage"
-          class="p-3 text-sm text-red-400 bg-red-900/20 border border-red-700 rounded-lg"
-          role="alert"
-        >
+        <UiCallout v-if="errorMessage" variant="danger" role="alert">
           {{ errorMessage }}
-        </div>
+        </UiCallout>
 
         <!-- Honeypot: off-screen for people, tempting to anything filling in
              every field it can find. `aria-hidden` and `tabindex` keep it away

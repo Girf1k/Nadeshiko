@@ -33,6 +33,7 @@ export interface ParsedImportEntry {
   isLeech?: boolean;
   cardCount?: number;
   suspendedCount?: number;
+  noteId?: number;
 }
 
 const STATE_PRIORITY: Readonly<Record<VocabStateCode, number>> = {
@@ -222,12 +223,27 @@ export function matchAnkiItems(
         ? Math.min(itemCardCount || 32_767, Math.round(item.suspendedCount))
         : 0;
 
+    const itemNoteId =
+      typeof item.noteId === 'number' && Number.isSafeInteger(item.noteId) && item.noteId > 0 ? item.noteId : 0;
+
     const recordMatch = (wordId: number) => {
       const prev = matchedMap.get(wordId);
-      const nextLapses = Math.max(prev?.lapses ?? 0, itemLapses);
-      const nextIsLeech = Boolean(prev?.isLeech) || itemIsLeech;
+      const prevLapses = prev?.lapses ?? 0;
+      const prevIsLeech = Boolean(prev?.isLeech);
+      const nextLapses = Math.max(prevLapses, itemLapses);
+      const nextIsLeech = prevIsLeech || itemIsLeech;
       const nextCardCount = Math.min(32_767, (prev?.cardCount ?? 0) + itemCardCount);
       const nextSuspendedCount = Math.min(nextCardCount || 32_767, (prev?.suspendedCount ?? 0) + itemSuspendedCount);
+      // Prefer the note that carries the leech tag or the highest lapse count so Leech Rescue targets the right note.
+      const takeItemNoteId =
+        itemNoteId > 0 &&
+        (!prev?.noteId ||
+          (itemIsLeech && !prevIsLeech) ||
+          (itemIsLeech === prevIsLeech && itemLapses > prevLapses) ||
+          (itemIsLeech === prevIsLeech &&
+            itemLapses === prevLapses &&
+            STATE_PRIORITY[state] > STATE_PRIORITY[prev.state]));
+      const nextNoteId = takeItemNoteId ? itemNoteId : (prev?.noteId ?? 0);
       if (!prev || STATE_PRIORITY[state] > STATE_PRIORITY[prev.state]) {
         matchedMap.set(wordId, {
           wordId,
@@ -237,12 +253,14 @@ export function matchAnkiItems(
           ...(nextIsLeech ? { isLeech: true } : {}),
           ...(nextCardCount > 0 ? { cardCount: nextCardCount } : {}),
           ...(nextSuspendedCount > 0 ? { suspendedCount: nextSuspendedCount } : {}),
+          ...(nextNoteId > 0 ? { noteId: nextNoteId } : {}),
         });
       } else {
         if (nextLapses > (prev.lapses ?? 0)) prev.lapses = nextLapses;
         if (nextIsLeech) prev.isLeech = true;
         if (nextCardCount > 0) prev.cardCount = nextCardCount;
         if (nextSuspendedCount > 0) prev.suspendedCount = nextSuspendedCount;
+        if (nextNoteId > 0) prev.noteId = nextNoteId;
       }
     };
 

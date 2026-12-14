@@ -54,6 +54,8 @@ export interface PackedSourceEntries {
   cardCount?: readonly number[];
   /** Optional per-word suspended Anki card count (`queue === -1`). */
   suspendedCount?: readonly number[];
+  /** Optional per-word representative Anki note ID (0 when unknown). */
+  noteIds?: readonly number[];
 }
 
 export interface ManualMarkEntry {

@@ -48,25 +48,22 @@ function trackPlusCta() {
 </script>
 
 <template>
-  <div
+  <UiCallout
     v-if="access && ACCESS_MESSAGES[access]"
+    :variant="isLimited ? 'warning' : 'info'"
     data-testid="grammar-filter-notice"
-    :class="
-      isLimited
-        ? 'mx-4 my-6 rounded-xl border border-hairline bg-surface px-6 py-8 text-center md:mx-0'
-        : 'flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-xs text-ink-muted md:px-0'
-    "
+    :class="isLimited ? 'mx-4 my-4 md:mx-0' : 'mx-4 my-3 md:mx-0'"
   >
     <div
       v-if="isLimited"
-      class="mx-auto flex max-w-md flex-col items-center gap-4"
+      class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
       data-testid="grammar-filter-notice-access"
       :data-access="access"
     >
-      <p class="text-sm font-medium text-ink">
+      <p class="font-medium text-white">
         {{ t(ACCESS_MESSAGES[access] ?? '') }}
       </p>
-      <div class="flex flex-wrap items-center justify-center gap-3">
+      <div class="flex shrink-0 flex-wrap items-center gap-2">
         <button
           v-if="access === 'limited-sign-in'"
           type="button"
@@ -95,9 +92,9 @@ function trackPlusCta() {
       :data-access="access"
     >
       <span>{{ t(ACCESS_MESSAGES[access] ?? '') }}</span>
-      <NuxtLink :to="localePath('/plus')" class="font-medium text-ink underline-offset-2 hover:underline" @click="trackPlusCta">
+      <NuxtLink :to="localePath('/plus')" class="font-semibold text-white underline underline-offset-2 hover:text-white/80" @click="trackPlusCta">
         {{ t('searchFilters.grammarComboSeePatreon') }}
       </NuxtLink>
     </p>
-  </div>
+  </UiCallout>
 </template>

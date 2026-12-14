@@ -440,7 +440,7 @@ export function minedWord(
   return withKanaReadings(mined);
 }
 
-function toKatakana(text: string): string {
+export function toKatakana(text: string): string {
   return text.replace(/[ぁ-ゖ]/g, (char) => String.fromCharCode(char.charCodeAt(0) + 0x60));
 }
 

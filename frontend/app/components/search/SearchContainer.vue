@@ -1402,16 +1402,19 @@ onBeforeRouteUpdate(async (to, from) => {
                     :plan-to-watch-count="trackerSearchFilters.planToWatchCount"
                     @dismiss="dismissTrackerPrompt()" />
                 <SearchSmartSearchQuota v-if="comprehensionLevel !== null && !collectionId && !isSingleSentenceView" />
-                <p
+                <UiCallout
                     v-if="comprehensionLevel !== null && smartSearchBusy && !isLoading"
+                    variant="info"
                     data-testid="smart-search-busy"
-                    class="mb-3 rounded-lg border border-hairline px-3.5 py-2 text-xs text-ink-muted">
+                    class="mx-4 my-3 md:mx-0"
+                >
                     {{ $t('comprehensionFilter.busy') }}
-                </p>
-                <div
+                </UiCallout>
+                <UiCallout
                     v-if="comprehensionLevel !== null && !isLoading && searchData.results.length === 0"
+                    variant="info"
                     data-testid="comprehension-context-banner"
-                    class="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-hairline bg-button-primary-main px-3.5 py-2 text-xs text-ink-muted"
+                    class="mx-4 my-3 md:mx-0"
                 >
                     <span>
                         {{
@@ -1420,24 +1423,26 @@ onBeforeRouteUpdate(async (to, from) => {
                             : $t('comprehensionFilter.bannerAtMost', { n: comprehensionLevel })
                         }}
                     </span>
-                    <div class="flex items-center gap-2">
-                        <button
-                            v-if="!isLoading && searchData.results.length === 0 && comprehensionLevel < 3"
-                            type="button"
-                            class="font-semibold text-sky-400 hover:underline"
-                            @click="setComprehensionFilter((comprehensionLevel + 1) as 1 | 2 | 3, comprehensionMode)"
-                        >
-                            {{ $t('comprehensionFilter.tryNext', { n: comprehensionLevel + 1 }) }}
-                        </button>
-                        <button
-                            type="button"
-                            class="text-ink-muted hover:text-ink underline"
-                            @click="setComprehensionFilter(null)"
-                        >
-                            {{ $t('comprehensionFilter.clearFilter') }}
-                        </button>
-                    </div>
-                </div>
+                    <template #actions>
+                        <div class="flex items-center gap-3 text-sm">
+                            <button
+                                v-if="!isLoading && searchData.results.length === 0 && comprehensionLevel < 3"
+                                type="button"
+                                class="font-semibold text-white underline underline-offset-2 hover:text-white/80"
+                                @click="setComprehensionFilter((comprehensionLevel + 1) as 1 | 2 | 3, comprehensionMode)"
+                            >
+                                {{ $t('comprehensionFilter.tryNext', { n: comprehensionLevel + 1 }) }}
+                            </button>
+                            <button
+                                type="button"
+                                class="text-white/80 hover:text-white underline underline-offset-2"
+                                @click="setComprehensionFilter(null)"
+                            >
+                                {{ $t('comprehensionFilter.clearFilter') }}
+                            </button>
+                        </div>
+                    </template>
+                </UiCallout>
                 <SearchSegmentContainer v-if="!isGrammarAccessLimited || isLoading" :searchData="searchData" :isLoading="isLoading" :collectionId="collectionId"
                     :failure="sentenceFailure" @remove-from-collection="handleRemoveFromCollection">
                     <template #empty-actions>

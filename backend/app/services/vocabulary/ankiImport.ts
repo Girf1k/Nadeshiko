@@ -195,6 +195,7 @@ interface PackedAnkiEntry {
   isLeech: boolean;
   cardCount: number;
   suspendedCount: number;
+  noteId: number;
 }
 
 /** An incremental read only carries changed notes: fold them into the stored list. A note still waiting in Anki's
@@ -213,8 +214,9 @@ async function mergeWithExistingAnki(
     is_leech?: boolean[];
     card_count?: number[];
     suspended_count?: number[];
+    note_ids?: string[];
   }> = await db.query(
-    `SELECT word_ids, states, observed_at, lapses, is_leech, card_count, suspended_count
+    `SELECT word_ids, states, observed_at, lapses, is_leech, card_count, suspended_count, note_ids
        FROM "UserVocabularySource" WHERE user_id = $1 AND source = 'anki' FOR UPDATE`,
     [userId],
   );
@@ -228,6 +230,7 @@ async function mergeWithExistingAnki(
       isLeech: Boolean(existing?.is_leech?.[i]),
       cardCount: Number(existing?.card_count?.[i] ?? 0),
       suspendedCount: Number(existing?.suspended_count?.[i] ?? 0),
+      noteId: Number(existing?.note_ids?.[i] ?? 0),
     });
   });
   for (const m of result.matched) {
@@ -240,6 +243,7 @@ async function mergeWithExistingAnki(
       isLeech: Boolean(m.isLeech),
       cardCount: m.cardCount ?? 0,
       suspendedCount: m.suspendedCount ?? 0,
+      noteId: m.noteId ?? prev?.noteId ?? 0,
     });
   }
   return map;
@@ -285,6 +289,7 @@ export async function applyAnkiImport(
           isLeech: Boolean(m.isLeech),
           cardCount: m.cardCount ?? 0,
           suspendedCount: m.suspendedCount ?? 0,
+          noteId: m.noteId ?? 0,
         },
       ]);
     } else {
@@ -302,6 +307,7 @@ export async function applyAnkiImport(
       entries.map(([, v]) => v.isLeech),
       entries.map(([, v]) => v.cardCount),
       entries.map(([, v]) => v.suspendedCount),
+      entries.map(([, v]) => v.noteId),
     );
   });
 

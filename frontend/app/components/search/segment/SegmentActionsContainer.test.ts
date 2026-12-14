@@ -105,9 +105,9 @@ const ItemStub = {
     :data-tooltip="tooltip ?? ''" @click="$emit('click')">{{ text }}</button>`,
 };
 
-function render() {
+function render(picking = false) {
   const wrapper = mount(SegmentActionsContainer, {
-    props: { content: content() } as never,
+    props: { content: content(), picking } as never,
     global: {
       mocks: { $t: (k: string) => k },
       stubs: {
@@ -117,6 +117,7 @@ function render() {
         SearchDropdownItem: ItemStub,
         ClientOnly: { template: '<div><slot /></div>' },
         UiBaseIcon: true,
+        UiButtonPrimaryAction: { template: '<button><slot /></button>' },
         NuxtLink: { props: ['to'], template: '<a><slot /></a>' },
         CommonBaseModal: true,
       },
@@ -146,6 +147,23 @@ beforeEach(() => {
 
 afterEach(() => {
   for (const wrapper of mounted.splice(0)) wrapper.unmount();
+});
+
+test('keeps exports and sharing in search and limits replacement actions to context only', () => {
+  const search = render();
+  const picker = render(true);
+  for (const id of [
+    'save-dropdown',
+    'download-dropdown',
+    'copy-dropdown',
+    'share-button',
+    'more-dropdown',
+    'expand-next-action',
+  ]) {
+    expect(search.find(`[data-testid="${id}"]`).exists()).toBe(true);
+    expect(picker.find(`[data-testid="${id}"]`).exists()).toBe(false);
+  }
+  expect(picker.find('[data-testid="open-context"]').exists()).toBe(true);
 });
 
 describe('a fully configured profile', () => {
