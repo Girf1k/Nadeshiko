@@ -10,6 +10,7 @@ export interface StudyFilter {
   source: string;
   deck: string;
   archive: ReviewSignal[];
+  replayOnly?: boolean;
 }
 export async function loadGridWords(
   db: DataSource,
@@ -20,6 +21,7 @@ export async function loadGridWords(
 ) {
   const signals = new Map<number, ReviewSignal[]>();
   for (const signal of filter.archive) {
+    if (filter.replayOnly && !signal.changes.length) continue;
     if (filter.deck && signal.deck !== filter.deck) continue;
     const siblings = signals.get(signal.note) ?? [];
     siblings.push(signal);
@@ -28,7 +30,7 @@ export async function loadGridWords(
   const vocabulary = await loadUserDetailedVocabulary(db, userId);
   const ids: number[] = [];
   for (const [id, item] of vocabulary) {
-    if (filter.deck && !signals.has(item.ankiNoteId ?? 0)) continue;
+    if ((filter.deck || filter.replayOnly) && !signals.has(item.ankiNoteId ?? 0)) continue;
     const active = filter.source
       ? item.contributors.some((c) => c.source === filter.source && (c.state === 'known' || c.state === 'learning'))
       : item.state === VOCAB_STATE.KNOWN || item.state === VOCAB_STATE.LEARNING;
@@ -36,7 +38,12 @@ export async function loadGridWords(
   }
   if (!ids.length) return [];
   const rows = await db.query<Array<{ id: number; text: string; reading: string | null; parts: GridWord['parts'] }>>(
-    `
+    filter.replayOnly
+      ? `SELECT ids.id, spelling.text, NULL AS reading, NULL AS parts FROM unnest($1::int[]) AS ids(id)
+         CROSS JOIN LATERAL (
+           SELECT text FROM dict.form WHERE word_id=ids.id AND active AND NOT kana ORDER BY idx LIMIT 1
+         ) spelling`
+      : `
     WITH words AS MATERIALIZED (
       SELECT id, (SELECT text FROM dict.form WHERE word_id=ids.id AND active AND NOT kana ORDER BY idx LIMIT 1) AS spelling,
         (SELECT text FROM dict.form WHERE word_id=ids.id AND active AND kana ORDER BY idx LIMIT 1) AS kana
@@ -45,11 +52,11 @@ export async function loadGridWords(
     SELECT id,spelling AS text,words.kana AS reading,(SELECT segments FROM dict.furigana
        WHERE text=spelling AND reading=words.kana AND source='jmdict-furigana' LIMIT 1) AS parts
     FROM words WHERE spelling IS NOT NULL AND ($2='' OR strpos(spelling,$2)>0)`,
-    [ids, character],
+    filter.replayOnly ? [ids] : [ids, character],
   );
   const anki = !filter.source || filter.source === 'anki';
   const recent =
-    profile && anki
+    profile && anki && !filter.replayOnly
       ? await db.query<{ id: string }[]>(
           `
     SELECT item->>'noteId' AS id FROM "CardHealthState" CROSS JOIN LATERAL jsonb_array_elements(payload->'rows') item

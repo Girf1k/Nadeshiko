@@ -29,15 +29,14 @@ test('progress annotates the dictionary in place only for signed-in readers', as
   vi.stubGlobal('useLoginModal', () => ({ openLoginModal: vi.fn() }));
   vi.stubGlobal('useRequestURL', () => new URL('http://localhost/en/kanji'));
   vi.stubGlobal('useSeoMeta', vi.fn());
-  vi.stubGlobal('useAsyncData', async () => ({
-    data: ref({
-      by: 'jlpt',
-      level: 'n5',
-      groups: [{ id: 'n5', count: 1 }],
-      kanji: [{ character: '食', reading: 'ショク', meaning: 'food', jlpt: 5 }],
-    }),
-    error: ref(null),
-  }));
+  const dictionary = {
+    by: 'jlpt',
+    level: 'n5',
+    groups: [{ id: 'n5', count: 1 }],
+    kanji: [{ character: '食', reading: 'ショク', meaning: 'food', jlpt: 5 }],
+  };
+  const index = ref<typeof dictionary | undefined>(dictionary);
+  vi.stubGlobal('useAsyncData', async () => ({ data: index, error: ref(null) }));
   vi.stubGlobal('$fetch', fetchGrid);
   const page = mount(
     {
@@ -82,11 +81,16 @@ test('progress annotates the dictionary in place only for signed-in readers', as
     expect(route.query).toEqual({ q: '食' });
     expect(page.get('[data-testid="kanji-index-tile"]').text()).toContain('food');
 
+    // The full map can render even while the public dictionary is pending.
+    index.value = undefined;
     user.isLoggedIn = true;
     route.query = { view: 'progress' };
     await flushPromises();
     expect(page.get('h1').text()).toBe('myKanji.title');
     expect(page.get('.group-box .tiles button').text()).toBe('食');
+    index.value = dictionary;
+    await flushPromises();
+    expect(fetchGrid).toHaveBeenCalledTimes(2);
     expect(page.find('.kanji-index__grid').exists()).toBe(false);
     await page.get('[data-testid="kanji-overview"]').trigger('click');
     expect(page.get('[data-mastery="familiar"]').text()).toContain('food');

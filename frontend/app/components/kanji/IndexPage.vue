@@ -42,7 +42,7 @@ onMounted(() => { mounted.value = true; });
 // Shared SSR HTML is always the public dictionary. Personal data lives in the lazy panel only.
 const requested = computed(() => mounted.value && route.query.view === 'progress');
 const progress = computed(() => requested.value && account.isLoggedIn && !!account.userId);
-// The Studio entry opens the full progress map. Keep a specific level or search in context.
+// The Tools entry opens the full progress map. Keep a specific level or search in context.
 const overview = ref<boolean>();
 const compact = computed(() => progress.value && (overview.value ??
   (props.by === 'jlpt' && props.group === 'n5' && !query.value)));
@@ -70,7 +70,10 @@ const setQuery = (value: string) => {
   void router.replace({ query: value ? { ...rest, q: value } : rest });
 };
 
-const { data, error } = await useAsyncData(
+// On client navigation the full map needs no dictionary tiles. Fetch both in parallel.
+const backgroundIndex = route.query.view === 'progress' && account.isLoggedIn && !!account.userId &&
+  by.value === 'jlpt' && level.value === 'n5' && !query.value;
+const { data, error, refresh } = await useAsyncData(
   () => `kanji-index-${glossLocale.value}-${by.value}-${level.value}-${query.value}`,
   () =>
     $fetch<IndexAnswer>('/api/dictionary/kanji-index', {
@@ -81,9 +84,9 @@ const { data, error } = await useAsyncData(
         ...(query.value ? { q: query.value } : {}),
       },
     }),
-  { server: true, lazy: false, watch: [by, level, query] },
+  { server: true, lazy: backgroundIndex, watch: [by, level, query] },
 );
-if (error.value) throw createError({ statusCode: 503, statusMessage: 'Dictionary temporarily unavailable' });
+if (error.value && !backgroundIndex) throw createError({ statusCode: 503, statusMessage: 'Dictionary temporarily unavailable' });
 // The index answers an unknown group with the grouping's first one: that address is not a page.
 if (data.value && (data.value.by !== by.value || data.value.level !== level.value)) {
   throw createError({ statusCode: 404, statusMessage: 'Kanji group not found' });
@@ -226,7 +229,7 @@ const [DefineLevelRow, ReuseLevelRow] = createReusableTemplate();
       <ReuseBrand />
     </header>
 
-    <template v-if="data">
+    <template v-if="data || progress">
       <div v-if="!progress" class="kanji-index__bar">
         <ReuseGroupingNav />
         <ReuseSearchBox />
@@ -264,7 +267,7 @@ const [DefineLevelRow, ReuseLevelRow] = createReusableTemplate();
         </template>
       </LazyKanjiProgressPanel>
 
-      <section v-if="!compact" class="kanji-index__box">
+      <section v-if="!compact && data" class="kanji-index__box">
         <div class="kanji-index__box-head">
           <b class="truncate">{{ query || currentLabel }}</b>
           <template v-if="progress && panel?.summary">
@@ -303,6 +306,10 @@ const [DefineLevelRow, ReuseLevelRow] = createReusableTemplate();
           </li>
         </ul>
       </section>
+    </template>
+    <template v-if="!compact && !data">
+      <button v-if="error" class="nd-btn" type="button" @click="refresh()">{{ t('searchErrors.retry') }}</button>
+      <p v-else role="status">{{ t('common.loading') }}</p>
     </template>
   </div>
 </template>

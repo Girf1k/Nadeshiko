@@ -24,8 +24,8 @@
   },
   "navbar": {
     "buttons": {
-      "myVocabulary": "Kosakata saya",
-      "myKanji": "Kanji saya",
+      "myVocabulary": "Kosakata",
+      "myKanji": "Kanji",
       "cardHealth": "Kesehatan kartu",
       "anki": "Sinkronisasi",
       "home": "Beranda",
@@ -61,8 +61,8 @@
       "content": "Konten",
       "resources": "Materi bahasa Jepang",
       "project": "Nadeshiko",
-      "studio": "Studio",
-      "library": "Koleksi saya",
+      "tools": "Alat",
+      "library": "Koleksi",
       "anki": "Anki",
       "explore": "Jelajahi",
       "learn": "Belajar",
@@ -608,7 +608,7 @@
       "general": "Umum",
       "account": "Profil",
       "connections": "Koneksi",
-      "vocabulary": "My vocabulary"
+      "vocabulary": "Kosakata"
     },
     "dashboard": {
       "roles": {
@@ -1384,7 +1384,7 @@
     "levels": "Level JLPT"
   },
   "kanjiIndex": {
-    "progress": "Progres saya",
+    "progress": "Progres",
     "allGroups": "Semua grup",
     "signIn": "Masuk untuk melihat progres",
     "cards": "Tampilan kamus",
@@ -3386,7 +3386,7 @@
     "failed": "Tindakan gagal.",
     "videoHint": "Video memerlukan dua tanggal dan peramban dengan perekaman WebM.",
     "readingHint": "Angka menunjukkan kata yang diketahui. Dua atau lebih menunjukkan pengenalan. Bacaan tanpa contoh belum dinilai.",
-    "title": "Kanji saya",
+    "title": "Kanji",
     "familiar": "Familier",
     "learning": "Dipelajari",
     "weak": "Kurang familier",
@@ -3432,7 +3432,7 @@
     "passed": "{passed}/{total} ulasan benar setelah penyelamatan",
     "waiting": "Menunggu ulasan",
     "again": "Ulasan terakhir salah",
-    "checkScope": "Periksa jenis catatan di pengaturan Anki dan dek yang dipilih di Kosakata saya.",
+    "checkScope": "Periksa jenis catatan di pengaturan Anki dan dek yang dipilih di Kosakata.",
     "noCards": "Tidak ada kartu yang cocok",
     "readingCards": "Membaca kartu…",
     "permission": "Jika Anki meminta izin, izinkan Nadeshiko terhubung lalu periksa kembali.",
@@ -3470,7 +3470,7 @@
     "duplicates": "Kemungkinan duplikat",
     "threshold": "Kata asing",
     "needMapping": "Di pengaturan Anki, pilih jenis catatan dan jadikan kolom yang berisi kata sebagai kolom kunci.",
-    "needVocabulary": "Tambahkan kata yang dikenal ke Kosakata Saya.",
+    "needVocabulary": "Tambahkan kata yang dikenal ke Kosakata.",
     "unavailable": "Belum diperiksa",
     "failed": "Pemindaian belum selesai. Periksa AnkiConnect dan coba lagi.",
     "clear": {

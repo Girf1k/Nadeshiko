@@ -8,7 +8,7 @@ import {ankiStore} from '~/stores/anki';
 
 import {collectReviews,withReplay} from '~/utils/kanjiReview';
 import {encode} from '~/utils/cardHealthSync';
-import {exportKanji,type Format} from '~/utils/kanjiExport';
+import type {Format} from '~/utils/kanjiExport';
 import type {KanjiIndexGrouping} from '~/utils/routes';
 import {useToastSuccess,useToastError} from '~/utils/toast';
 const formats:Format[]=['png','pdf','json','webm'];
@@ -88,6 +88,8 @@ async function run(kind:'sync'|'appearance'|'export',format:Format='png'){
  try{
    if(kind==='export'){
      if(!current.value)return;
+     const {exportKanji}=await import('~/utils/kanjiExport');
+     signal.throwIfAborted();
      await exportKanji(format,visible.value,current.value,days.value,style.value.colors,legend.value,signal,update);
    }else if(kind==='appearance'){
      await $fetch('/v1/user/vocabulary/kanji',{method:'POST',body:{...payload,kind,value:draft.value},signal,retry:0});

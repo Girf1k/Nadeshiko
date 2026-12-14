@@ -44,12 +44,12 @@ describe('NavMenu', () => {
     for (const group of groups) expect(group.attributes('open-on-hover')).toBeDefined();
   });
 
-  test('groups study resources under Explore and opens the login modal for gated Studio items when signed out', async () => {
+  test('groups study resources under Explore and opens the login modal for gated Tools items when signed out', async () => {
     const wrapper = render();
 
     expect(
       wrapper.findAll('button[data-testid^="nav-menu-"]').map((button) => button.attributes('data-testid')),
-    ).toEqual(['nav-menu-explore', 'nav-menu-studio', 'nav-menu-community']);
+    ).toEqual(['nav-menu-explore', 'nav-menu-tools', 'nav-menu-community']);
     await wrapper.get('[data-testid="nav-studio-vocabulary"]').trigger('click');
     expect(openLoginModal).toHaveBeenCalledWith('mining');
     expect(wrapper.get('[data-testid="nav-studio-kanji"]').attributes('href')).toBe('/es/kanji?view=progress');
@@ -66,23 +66,24 @@ describe('NavMenu', () => {
     expect(wrapper.text()).toContain('navbar.descriptions.learn');
   });
 
-  test('renders Studio in two columns alongside Explore and Community', () => {
+  test('renders Tools in two columns alongside Explore and Community', () => {
     const wrapper = render(true);
     expect(wrapper.findAll('button').map((button) => button.attributes('data-testid'))).toEqual([
       'nav-menu-explore',
-      'nav-menu-studio',
+      'nav-menu-tools',
       'nav-menu-community',
     ]);
     const menu = wrapper.findAll('.group')[1]!;
     expect(menu.attributes('dropdown-container-class')).toContain('grid-cols-2');
-    expect(menu.get('button').attributes('data-testid')).toBe('nav-menu-studio');
+    expect(menu.get('button').attributes('data-testid')).toBe('nav-menu-tools');
     expect(menu.findAll('h3').map((title) => title.text())).toEqual(['navbar.menu.library', 'navbar.menu.anki']);
     expect(menu.findAll('h3').map((title) => title.element.parentElement?.querySelectorAll('a').length)).toEqual([
-      2, 2,
+      3, 2,
     ]);
     expect(menu.findAll('a').map((link) => link.attributes('href'))).toEqual([
       '/es/studio/vocabulary',
       '/es/kanji?view=progress',
+      '/es/user/collections',
       '/es/studio/card-health',
       '/es/studio/anki',
     ]);
@@ -92,7 +93,7 @@ describe('NavMenu', () => {
     const wrapper = render();
     for (const signedIn of [true, false]) {
       await wrapper.setProps({ groups: navMenu(signedIn) });
-      expect(wrapper.find('[data-testid="nav-menu-studio"]').exists()).toBe(true);
+      expect(wrapper.find('[data-testid="nav-menu-tools"]').exists()).toBe(true);
       expect(wrapper.get('[data-testid="nav-polls"]').attributes('href')).toBe('/es/polls');
       expect(wrapper.findAll('h3')).toHaveLength(6);
     }

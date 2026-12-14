@@ -150,7 +150,7 @@ describe('what a signed-IN reader is offered', () => {
     expect(wrapper.findAll('a[href="/en/studio/anki"]')).toHaveLength(1);
     expect(has(wrapper, 'nav-mining')).toBe(false);
     expect(has(wrapper, 'nav-mining-mobile')).toBe(false);
-    expect(has(wrapper, 'nav-studio-mobile')).toBe(false);
+    expect(has(wrapper, 'nav-tools-mobile')).toBe(false);
     expect(wrapper.findAll('[data-testid="nav-menu"] h3').map((title) => title.text())).toEqual([
       'navbar.menu.content',
       'navbar.menu.resources',
@@ -159,6 +159,7 @@ describe('what a signed-IN reader is offered', () => {
       'navbar.menu.project',
     ]);
     expect(wrapper.find('[data-testid="nav-menu"] a[href="/en/kanji?view=progress"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="nav-menu"] a[href="/en/user/collections"]').exists()).toBe(true);
     for (const slug of ['vocabulary', 'card-health', 'anki']) {
       expect(wrapper.find(`[data-testid="nav-menu"] a[href="/en/studio/${slug}"]`).exists()).toBe(true);
     }

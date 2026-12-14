@@ -24,8 +24,8 @@
   },
   "navbar": {
     "buttons": {
-      "myVocabulary": "我的詞彙",
-      "myKanji": "我的漢字",
+      "myVocabulary": "詞彙",
+      "myKanji": "漢字",
       "cardHealth": "卡片健康狀況",
       "anki": "同步",
       "home": "首頁",
@@ -61,8 +61,8 @@
       "content": "內容",
       "resources": "日語學習資源",
       "project": "Nadeshiko",
-      "studio": "Studio",
-      "library": "我的資料庫",
+      "tools": "工具",
+      "library": "資料庫",
       "anki": "Anki",
       "explore": "探索",
       "learn": "學習",
@@ -608,7 +608,7 @@
       "general": "一般",
       "account": "個人資料",
       "connections": "連結服務",
-      "vocabulary": "My vocabulary"
+      "vocabulary": "詞彙"
     },
     "dashboard": {
       "roles": {
@@ -1384,7 +1384,7 @@
     "levels": "JLPT 級別"
   },
   "kanjiIndex": {
-    "progress": "我的進度",
+    "progress": "進度",
     "allGroups": "所有分組",
     "signIn": "登入查看學習進度",
     "cards": "辭典檢視",
@@ -3386,7 +3386,7 @@
     "failed": "操作未完成。",
     "videoHint": "影片需要兩天的紀錄和支援 WebM 錄製的瀏覽器。",
     "readingHint": "數字表示已知詞數。至少兩個表示可能熟悉。沒有符合範例的讀音待確認。",
-    "title": "我的漢字",
+    "title": "漢字",
     "familiar": "熟悉",
     "learning": "學習中",
     "weak": "不太熟悉",
@@ -3432,7 +3432,7 @@
     "passed": "挽救後複習答對 {passed}/{total} 次",
     "waiting": "待複習",
     "again": "上次複習答錯",
-    "checkScope": "請檢查 Anki 設定中的筆記類型以及「我的詞彙」中選擇的牌組。",
+    "checkScope": "請檢查 Anki 設定中的筆記類型以及「詞彙」中選擇的牌組。",
     "noCards": "沒有符合條件的卡片",
     "readingCards": "正在讀取卡片…",
     "permission": "若 Anki 要求授權，請允許 Nadeshiko 連線，然後重新檢查。",
@@ -3470,7 +3470,7 @@
     "duplicates": "可能重複",
     "threshold": "生詞數",
     "needMapping": "在 Anki 設定中選擇筆記類型，並將包含單字的欄位設為關鍵欄位。",
-    "needVocabulary": "請在我的詞彙中新增已知單字。",
+    "needVocabulary": "請在詞彙中新增已知單字。",
     "unavailable": "未驗證",
     "failed": "掃描未完成。請檢查 AnkiConnect 後重試。",
     "clear": {

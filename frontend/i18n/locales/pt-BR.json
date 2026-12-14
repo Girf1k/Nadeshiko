@@ -24,8 +24,8 @@
   },
   "navbar": {
     "buttons": {
-      "myVocabulary": "Meu vocabulário",
-      "myKanji": "Meus kanji",
+      "myVocabulary": "Vocabulário",
+      "myKanji": "Kanji",
       "cardHealth": "Saúde dos cartões",
       "anki": "Sincronização",
       "home": "Início",
@@ -61,8 +61,8 @@
       "content": "Conteúdo",
       "resources": "Recursos de japonês",
       "project": "Nadeshiko",
-      "studio": "Studio",
-      "library": "Minha biblioteca",
+      "tools": "Ferramentas",
+      "library": "Biblioteca",
       "anki": "Anki",
       "explore": "Explorar",
       "learn": "Aprender",
@@ -608,7 +608,7 @@
       "general": "Geral",
       "account": "Perfil",
       "connections": "Conexões",
-      "vocabulary": "My vocabulary"
+      "vocabulary": "Vocabulário"
     },
     "dashboard": {
       "roles": {
@@ -1384,7 +1384,7 @@
     "levels": "Níveis JLPT"
   },
   "kanjiIndex": {
-    "progress": "Meu progresso",
+    "progress": "Progresso",
     "allGroups": "Todos os grupos",
     "signIn": "Entre para ver seu progresso",
     "cards": "Ver dicionário",
@@ -3386,7 +3386,7 @@
     "failed": "Não foi possível concluir a ação.",
     "videoHint": "O vídeo requer duas datas e um navegador que grave WebM.",
     "readingHint": "O número indica palavras conhecidas. Duas ou mais sugerem familiaridade. Leituras sem exemplos ficam pendentes.",
-    "title": "Meus kanji",
+    "title": "Kanji",
     "familiar": "Familiares",
     "learning": "Aprendendo",
     "weak": "Pouco familiares",
@@ -3432,7 +3432,7 @@
     "passed": "{passed}/{total} acertos nas revisões após o resgate",
     "waiting": "Aguardando revisão",
     "again": "Erro na última revisão",
-    "checkScope": "Confira o tipo de nota nas configurações do Anki e os baralhos selecionados em Meu vocabulário.",
+    "checkScope": "Confira o tipo de nota nas configurações do Anki e os baralhos selecionados em Vocabulário.",
     "noCards": "Nenhum cartão nesta seleção",
     "readingCards": "Lendo seus cartões…",
     "permission": "Se o Anki pedir permissão, autorize a conexão do Nadeshiko e verifique novamente.",
@@ -3470,7 +3470,7 @@
     "duplicates": "Possíveis duplicatas",
     "threshold": "Palavras desconhecidas",
     "needMapping": "Nas configurações do Anki, escolha o tipo de nota e defina o campo que contém a palavra como campo-chave.",
-    "needVocabulary": "Adicione palavras conhecidas ao Meu vocabulário.",
+    "needVocabulary": "Adicione palavras conhecidas ao Vocabulário.",
     "unavailable": "Não verificado",
     "failed": "Análise incompleta. Verifique o AnkiConnect e tente novamente.",
     "clear": {

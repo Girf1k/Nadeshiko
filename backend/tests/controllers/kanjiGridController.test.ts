@@ -201,6 +201,18 @@ test('kanjiGrid handles media, character, unfiltered cache-miss and filtered req
     }),
   );
 
+  // With a valid grid and no review dates, no vocabulary lookup is needed.
+  loadGridWords.mockClear();
+  const grid = { familiar: '食', learning: '', weak: '', struggling: '' };
+  query
+    .mockResolvedValueOnce([{ day: '2026-12-13', grid, archive }])
+    .mockResolvedValueOnce([])
+    .mockResolvedValueOnce([]);
+  const cached = mockRes();
+  await kanjiGrid({ user: signedUser, query: { profile: 'p' } } as unknown as Request, cached as unknown as Response);
+  expect(loadGridWords).not.toHaveBeenCalled();
+  expect(cached.json).toHaveBeenCalledWith(expect.objectContaining({ days: [{ day: '2026-12-13', grid }] }));
+
   // Filtered by deck skips StudioDaily write and history query
   txQuery.mockReset();
   query

@@ -24,8 +24,8 @@
   },
   "navbar": {
     "buttons": {
-      "myVocabulary": "マイ単語帳",
-      "myKanji": "マイ漢字",
+      "myVocabulary": "単語帳",
+      "myKanji": "漢字",
       "cardHealth": "カードの健康状態",
       "anki": "同期",
       "home": "ホーム",
@@ -61,8 +61,8 @@
       "content": "コンテンツ",
       "resources": "日本語学習",
       "project": "Nadeshiko",
-      "studio": "Studio",
-      "library": "マイライブラリ",
+      "tools": "ツール",
+      "library": "ライブラリ",
       "anki": "Anki",
       "explore": "探す",
       "learn": "学ぶ",
@@ -608,7 +608,7 @@
       "general": "一般",
       "account": "プロフィール",
       "connections": "連携サービス",
-      "vocabulary": "My vocabulary"
+      "vocabulary": "単語帳"
     },
     "dashboard": {
       "roles": {
@@ -3386,7 +3386,7 @@
     "failed": "処理できませんでした。",
     "videoHint": "動画には2日分の記録とWebM録画対応ブラウザが必要です。",
     "readingHint": "数字は既知語数です。2語以上で定着と推定し、該当例のない読みは未確認とします。",
-    "title": "マイ漢字",
+    "title": "漢字",
     "familiar": "定着",
     "learning": "学習中",
     "weak": "あいまい",
@@ -3432,7 +3432,7 @@
     "passed": "救済後の復習で{total}回中{passed}回正解",
     "waiting": "復習待ち",
     "again": "前回の復習で不正解",
-    "checkScope": "Anki の設定のノートタイプと「マイ単語帳」で選択したデッキを確認してください。",
+    "checkScope": "Anki の設定のノートタイプと「単語帳」で選択したデッキを確認してください。",
     "noCards": "該当するカードがありません",
     "readingCards": "カードを読み込んでいます…",
     "permission": "Anki が許可を求めたら、Nadeshiko の接続を許可して再確認してください。",
@@ -3470,7 +3470,7 @@
     "duplicates": "重複の可能性",
     "threshold": "未知語数",
     "needMapping": "Anki の設定でノートタイプを選び、単語が入っているフィールドをキーフィールドに指定してください。",
-    "needVocabulary": "マイ単語帳に既知語を追加してください。",
+    "needVocabulary": "単語帳に既知語を追加してください。",
     "unavailable": "未確認",
     "failed": "スキャンが完了しませんでした。AnkiConnect を確認して再試行してください。",
     "clear": {

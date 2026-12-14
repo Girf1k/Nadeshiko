@@ -2,7 +2,7 @@ import { test, expect } from '../auth';
 import { HeaderPage } from '../pages/HeaderPage';
 
 test.describe('Header Navigation', () => {
-  test('shows account links in the profile and Studio menus when logged in', async ({ authenticatedPage }) => {
+  test('shows account links in the profile and Tools menus when logged in', async ({ authenticatedPage }) => {
     const header = new HeaderPage(authenticatedPage);
     await authenticatedPage.goto('/');
 
@@ -29,11 +29,11 @@ test.describe('Header Navigation', () => {
     await expect(authenticatedPage).toHaveURL(/\/[a-z]{2}\/user\/settings$/, { timeout: 10_000 });
   });
 
-  test('navigates to collections from Studio', async ({ authenticatedPage }) => {
+  test('navigates to collections from Tools', async ({ authenticatedPage }) => {
     const header = new HeaderPage(authenticatedPage);
     await authenticatedPage.goto('/');
 
-    await header.openStudio();
+    await header.openTools();
     await header.collectionsLink.click();
 
     await expect(authenticatedPage).toHaveURL(/\/[a-z]{2}\/user\/collections$/, { timeout: 10_000 });

@@ -97,6 +97,12 @@ test('loadGridWords filters vocabulary, computes min strength and skips recent-l
   expect(rows[1]).toMatchObject({ id: 2, strength: undefined, known: false, trouble: true });
   expect(replayWords(rows)).toEqual([{ text: '食べる', changes: [[1, 3]] }]);
 
+  query.mockReset().mockResolvedValueOnce([{ id: 1, text: '食べる', reading: null, parts: null }]);
+  const cached = await loadGridWords(db, 7, 'p1', { source: '', deck: '', archive, replayOnly: true });
+  expect(replayWords(cached)).toEqual(replayWords(rows));
+  expect(query).toHaveBeenCalledTimes(1);
+  expect(query).toHaveBeenCalledWith(expect.not.stringContaining('furigana'), [[1]]);
+
   // Non-Anki source filter skips the CardHealthState query
   query.mockReset().mockResolvedValueOnce([{ id: 2, text: '飲む', reading: 'のむ', parts: null }]);
   const jpdbRows = await loadGridWords(db, 7, 'p1', { source: 'jpdb', deck: '', archive });

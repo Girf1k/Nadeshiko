@@ -24,8 +24,8 @@
   },
   "navbar": {
     "buttons": {
-      "myVocabulary": "我的词汇",
-      "myKanji": "我的汉字",
+      "myVocabulary": "词汇",
+      "myKanji": "汉字",
       "cardHealth": "卡片健康状况",
       "anki": "同步",
       "home": "首页",
@@ -61,8 +61,8 @@
       "content": "内容",
       "resources": "日语学习资源",
       "project": "Nadeshiko",
-      "studio": "Studio",
-      "library": "我的资料库",
+      "tools": "工具",
+      "library": "资料库",
       "anki": "Anki",
       "explore": "探索",
       "learn": "学习",
@@ -608,7 +608,7 @@
       "general": "常规",
       "account": "个人资料",
       "connections": "关联服务",
-      "vocabulary": "My vocabulary"
+      "vocabulary": "词汇"
     },
     "dashboard": {
       "roles": {
@@ -1384,7 +1384,7 @@
     "levels": "JLPT 级别"
   },
   "kanjiIndex": {
-    "progress": "我的进度",
+    "progress": "进度",
     "allGroups": "所有分组",
     "signIn": "登录查看学习进度",
     "cards": "词典视图",
@@ -3386,7 +3386,7 @@
     "failed": "操作未完成。",
     "videoHint": "视频需要两天的记录和支持 WebM 录制的浏览器。",
     "readingHint": "数字表示已知词数。至少两个表示可能熟悉。没有匹配示例的读音待确认。",
-    "title": "我的汉字",
+    "title": "汉字",
     "familiar": "熟悉",
     "learning": "学习中",
     "weak": "不太熟悉",
@@ -3432,7 +3432,7 @@
     "passed": "挽救后复习答对 {passed}/{total} 次",
     "waiting": "待复习",
     "again": "上次复习答错",
-    "checkScope": "请检查 Anki 设置中的笔记类型以及「我的词汇」中选择的牌组。",
+    "checkScope": "请检查 Anki 设置中的笔记类型以及「词汇」中选择的牌组。",
     "noCards": "没有符合条件的卡片",
     "readingCards": "正在读取卡片…",
     "permission": "如果 Anki 请求授权，请允许 Nadeshiko 连接，然后重新检查。",
@@ -3470,7 +3470,7 @@
     "duplicates": "可能重复",
     "threshold": "生词数",
     "needMapping": "在 Anki 设置中选择笔记类型，并将包含单词的字段设为关键字段。",
-    "needVocabulary": "请在我的词汇中添加已知单词。",
+    "needVocabulary": "请在词汇中添加已知单词。",
     "unavailable": "未验证",
     "failed": "扫描未完成。请检查 AnkiConnect 后重试。",
     "clear": {

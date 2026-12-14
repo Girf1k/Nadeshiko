@@ -1,5 +1,6 @@
 import {
   mdiBookCheckOutline,
+  mdiFolderMultipleOutline,
   mdiHeartPulse,
   mdiIdeogramCjkVariant,
   mdiSync,
@@ -82,8 +83,8 @@ const community: NavMenuGroup = {
   ],
 };
 
-const studio: NavMenuGroup = {
-  key: 'studio',
+const tools: NavMenuGroup = {
+  key: 'tools',
   sections: [
     {
       title: 'library',
@@ -96,6 +97,13 @@ const studio: NavMenuGroup = {
           requiresAuth: true,
         },
         { key: 'myKanji', icon: mdiIdeogramCjkVariant, to: '/kanji?view=progress', testId: 'nav-studio-kanji' },
+        {
+          key: 'collections',
+          icon: mdiFolderMultipleOutline,
+          to: '/user/collections',
+          testId: 'nav-collections',
+          requiresAuth: true,
+        },
       ],
     },
     {
@@ -115,7 +123,7 @@ const studio: NavMenuGroup = {
 };
 
 export function navMenu(_signedIn = false) {
-  return [explore, studio, community];
+  return [explore, tools, community];
 }
 
 export const NAV_MENU = navMenu();

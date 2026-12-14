@@ -131,8 +131,12 @@ export async function kanjiGrid(req: Request, res: Response) {
     return res.json(await readingProgress(db, user.id, profile, filter, req.query.character));
   }
   const filtered = Boolean(filter.source);
+  // A valid daily grid only needs spellings for the review timeline.
+  const replayOnly = !filtered && !!state.grid;
   const words =
-    filtered || !state.grid || filter.archive.length ? await loadGridWords(db, user.id, profile, filter) : [];
+    !replayOnly || filter.archive.some((card) => card.changes.length)
+      ? await loadGridWords(db, user.id, profile, { ...filter, replayOnly })
+      : [];
   const grid = (!filtered && state.grid) || classify(words);
   if (!state.grid && !filtered) {
     await db.transaction(async (manager) => {
