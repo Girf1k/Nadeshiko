@@ -1982,6 +1982,33 @@
       "message": "创建账户后，即可保存喜欢的例句，并将其导出到 Anki。"
     }
   },
+  "featureNudge": {
+    "dismiss": "暂时不用",
+    "cardHealth": {
+      "title": "有总是记不住的卡片吗？",
+      "message": "Card Health 会检查你的 Anki 牌组，并把这些卡片的片段换成更容易记住的。",
+      "action": "检查我的卡片"
+    },
+    "smartSearch": {
+      "title": "我们已经了解你的单词",
+      "message": "Smart Search 会显示对你来说只有 1 个生词的句子。每天可免费搜索 {count} 次。",
+      "action": "试用 Smart Search"
+    }
+  },
+  "plusLimit": {
+    "seePlus": "查看 Plus",
+    "cardHealth": {
+      "title": "本周你已修复 {n} 张卡片 🎉",
+      "remaining": "还有 {remaining} 张待修复。Plus 可无限修复，并推荐 i+1 例句。{price} 起，可免费试用 7 天。",
+      "noRemaining": "Plus 可无限修复，并推荐 i+1 例句。{price} 起，可免费试用 7 天。",
+      "later": "下周再继续"
+    },
+    "smartSearch": {
+      "title": "今天的 {n} 次搜索已用完",
+      "body": "明天会重置。Plus 不限次数，同时也是在支持 Nadeshiko。{price} 起，可免费试用 7 天。",
+      "later": "明天再继续"
+    }
+  },
   "mediaHeader": {
     "published": "发行",
     "collapse": "收起作品详情",

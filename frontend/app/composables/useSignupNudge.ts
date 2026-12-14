@@ -1,6 +1,7 @@
 import { mdiAccountPlusOutline, mdiFileDocumentPlusOutline } from '@mdi/js';
 import { type AuthGate, authIntentStorage } from '~/utils/authAnalytics';
-import { raiseNudgePanel } from './useNudgePanel';
+import { openNudgePanels, raiseNudgePanel } from './useNudgePanel';
+import { canRaiseNudge, recordGlobalNudge, sessionIntentStorage } from '~/utils/nudgeBudget';
 import {
   NUDGE_BY_TRIGGER,
   type NudgeTrigger,
@@ -65,12 +66,17 @@ export function useSignupNudge() {
     // the quiet period inside `isNudgeDue`, not here.
     const nudge = NUDGE_BY_TRIGGER[trigger];
     const storage = authIntentStorage();
+    const session = sessionIntentStorage();
     const now = Date.now();
+    // Anonymous readers keep the 48h quiet inside `isNudgeDue`. The shared budget
+    // adds one nudge per tab and refuses to stack a second panel on the first.
+    if (!canRaiseNudge({ now, loggedIn: false, openPanels: openNudgePanels.value, storage, session })) return;
     if (!isNudgeDue(storage, nudge, now)) return;
 
     // Recorded before the toast rather than after, so a throw inside the toast
     // library cannot leave a nudge that re-fires on every download.
     const askNumber = recordNudgeShown(storage, nudge, now);
+    recordGlobalNudge(storage, session, now);
 
     // This is what makes the cooldown legible from the outside: without it a
     // quiet week looks identical to a broken trigger, and the funnel from ask to

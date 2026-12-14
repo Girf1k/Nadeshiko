@@ -1982,6 +1982,33 @@
       "message": "アカウントを作成すると、お気に入りの例文を保存したり、Ankiに書き出したりできます。"
     }
   },
+  "featureNudge": {
+    "dismiss": "今はしない",
+    "cardHealth": {
+      "title": "忘れがちなカードはありますか？",
+      "message": "Card Health が Anki のデッキを確認し、忘れやすいカードのクリップをより覚えやすいものに差し替えます。",
+      "action": "カードを確認する"
+    },
+    "smartSearch": {
+      "title": "あなたの単語がわかりました",
+      "message": "Smart Search は、あなたにとって新しい単語が1つだけの文を表示します。1日{count}回まで無料で検索できます。",
+      "action": "Smart Search を試す"
+    }
+  },
+  "plusLimit": {
+    "seePlus": "Plus を見る",
+    "cardHealth": {
+      "title": "今週 {n} 枚のカードを救済しました 🎉",
+      "remaining": "あと {remaining} 枚直せます。Plus なら救済は無制限で、i+1 の文も提案します。{price} から、7日間無料で試せます。",
+      "noRemaining": "Plus なら救済は無制限で、i+1 の文も提案します。{price} から、7日間無料で試せます。",
+      "later": "来週また続ける"
+    },
+    "smartSearch": {
+      "title": "今日の検索 {n} 回を使い切りました",
+      "body": "明日リセットされます。Plus なら無制限で、Nadeshiko の支援にもなります。{price} から、7日間無料。",
+      "later": "明日また続けます"
+    }
+  },
   "mediaHeader": {
     "published": "発売",
     "collapse": "作品情報を閉じる",

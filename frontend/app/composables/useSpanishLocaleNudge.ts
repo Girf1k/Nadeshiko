@@ -1,6 +1,8 @@
 import { mdiTranslate } from '@mdi/js';
+import { authIntentStorage } from '~/utils/authAnalytics';
+import { canRaiseNudge, recordGlobalNudge, sessionIntentStorage } from '~/utils/nudgeBudget';
 import { dismissSpanishNudge, isSpanishNudgeDismissed, shouldOfferSpanish } from '~/utils/spanishLocaleNudge';
-import { raiseNudgePanel } from './useNudgePanel';
+import { openNudgePanels, raiseNudgePanel } from './useNudgePanel';
 
 /**
  * Spanish-only copy targets Spanish browsers on English pages without loading the es bundle.
@@ -35,6 +37,24 @@ export function useSpanishLocaleNudge() {
       dismissed: isSpanishNudgeDismissed(storage),
     });
     if (!offer) return;
+
+    // Same corner budget as signup and feature discovery. A blocked offer is not a
+    // dismissal: the reader has not answered, so a later visit may still ask.
+    const now = Date.now();
+    const loggedIn = Boolean(userStore().isLoggedIn);
+    const session = sessionIntentStorage();
+    if (
+      !canRaiseNudge({
+        now,
+        loggedIn,
+        openPanels: openNudgePanels.value,
+        storage: authIntentStorage(),
+        session,
+      })
+    ) {
+      return;
+    }
+    recordGlobalNudge(authIntentStorage(), session, now);
 
     usePostHog()?.capture('locale_nudge_shown', { from: $i18n.locale.value, to: 'es' });
 

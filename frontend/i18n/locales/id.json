@@ -1982,6 +1982,33 @@
       "message": "Dengan akun, Anda dapat menyimpan kalimat favorit dan mengekspornya ke Anki."
     }
   },
+  "featureNudge": {
+    "dismiss": "Nanti saja",
+    "cardHealth": {
+      "title": "Ada kartu yang terus terlupa?",
+      "message": "Card Health memeriksa dek Anki Anda dan mengganti klip kartu itu dengan yang lebih mudah diingat.",
+      "action": "Periksa kartu saya"
+    },
+    "smartSearch": {
+      "title": "Kami sudah mengenal kata-kata Anda",
+      "message": "Smart Search menampilkan kalimat dengan hanya 1 kata baru untuk Anda. Anda mendapat {count} pencarian gratis per hari.",
+      "action": "Coba Smart Search"
+    }
+  },
+  "plusLimit": {
+    "seePlus": "Lihat Plus",
+    "cardHealth": {
+      "title": "Anda menyelamatkan {n} kartu minggu ini 🎉",
+      "remaining": "{remaining} lagi yang perlu diperbaiki. Dengan Plus, penyelamatan tidak terbatas dan Anda mendapat saran kalimat i+1. Mulai {price}, coba 7 hari gratis.",
+      "noRemaining": "Dengan Plus, penyelamatan tidak terbatas dan Anda mendapat saran kalimat i+1. Mulai {price}, coba 7 hari gratis.",
+      "later": "Lanjut minggu depan"
+    },
+    "smartSearch": {
+      "title": "Anda sudah memakai {n} pencarian hari ini",
+      "body": "Kuota direset besok. Dengan Plus pencariannya tak terbatas, dan Anda juga mendukung Nadeshiko. Mulai {price}, 7 hari gratis.",
+      "later": "Besok saya lanjut"
+    }
+  },
   "mediaHeader": {
     "published": "Terbit",
     "collapse": "Tutup detail judul",

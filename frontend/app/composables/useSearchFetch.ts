@@ -20,6 +20,8 @@ import { classifySearchFailure, type SearchFailure, type SearchFetchScope } from
 import { resolveSearchResponse, resolveStatsResponse } from '../utils/resolvers';
 import type { MediaFilterItem, SdkSearchResponse, SearchResponse, SearchStatsResponse } from '~/types/search';
 import { userStore } from '~/stores/auth';
+import { authIntentStorage } from '~/utils/authAnalytics';
+import { markSmartSearchUsed } from '~/utils/featureNudges';
 import type { InjectionKey, Ref } from 'vue';
 
 /** The request's `query`, carrying the match mode only when the reader picked one. */
@@ -505,6 +507,8 @@ export function createSearchFetcher(
             }
           }
           if (scope.comprehension && import.meta.client) {
+            // A completed i+N search is enough to skip the discovery nudge later.
+            markSmartSearchUsed(authIntentStorage());
             const level = scope.comprehension.level;
             const posthog = usePostHog();
             if (typeof remaining === 'number') {

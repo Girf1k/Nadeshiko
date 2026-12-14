@@ -1210,6 +1210,12 @@ export const ankiStore = defineStore('anki', {
         });
 
         useToastSuccess($i18n.t('anki.toast.cardAdded'));
+        // After the toast, not instead of it. A throw here must not report the export as failed.
+        try {
+          useFeatureNudges().afterAnkiExport();
+        } catch {
+          // Discovery is optional.
+        }
         return true;
       } catch (error) {
         reportError('anki:export-failed', error, { 'segment.publicId': sentence.segment.publicId });

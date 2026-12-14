@@ -26,7 +26,9 @@ vi.stubGlobal('useState', <T>(key: string, init?: () => T) => {
 });
 
 const posthogCapture = vi.fn();
+const afterVocabImport = vi.fn();
 vi.stubGlobal('usePostHog', () => ({ capture: posthogCapture }));
+vi.stubGlobal('useFeatureNudges', () => ({ afterVocabImport }));
 
 const fetchMock = vi.fn();
 vi.stubGlobal('$fetch', fetchMock);
@@ -52,6 +54,7 @@ beforeEach(() => {
   stateStore.clear();
   isLoggedIn.value = true;
   localStorage.clear();
+  afterVocabImport.mockReset();
 });
 
 afterEach(() => {
@@ -63,6 +66,7 @@ afterEach(() => {
     return stateStore.get(key)!;
   });
   vi.stubGlobal('usePostHog', () => ({ capture: posthogCapture }));
+  vi.stubGlobal('useFeatureNudges', () => ({ afterVocabImport }));
   vi.stubGlobal('$fetch', fetchMock);
 });
 
@@ -346,6 +350,7 @@ describe('useVocabulary', () => {
       'vocabulary_import_completed',
       expect.objectContaining({ source: 'anki', matched: 2, note_count: 2, chunk_total: 1, silent: false }),
     );
+    expect(afterVocabImport).toHaveBeenCalledWith(2);
     expect(fetchMock).toHaveBeenCalledWith(
       '/v1/user/vocabulary/import/anki',
       expect.objectContaining({

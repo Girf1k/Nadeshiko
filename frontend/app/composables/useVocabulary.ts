@@ -1,6 +1,8 @@
 import { computed } from 'vue';
 import { userStore } from '~/stores/auth';
 import { apiErrorFields, handleApiError } from '~/utils/apiError';
+import { authIntentStorage } from '~/utils/authAnalytics';
+import { markSmartSearchUsed } from '~/utils/featureNudges';
 
 export type ComprehensionLevel = 0 | 1 | 2 | 3;
 export type ComprehensionMode = 'exact' | 'at_most';
@@ -836,6 +838,14 @@ export function useVocabulary() {
         server_duration_ms: outcome.durationMs,
       });
       await (silent ? loadOverview(true) : Promise.all([loadOverview(true), loadUnmatched()]));
+      // A background refresh is not an import the reader just finished.
+      if (!silent && outcome.matched > 0) {
+        try {
+          useFeatureNudges().afterVocabImport(outcome.matched);
+        } catch {
+          // Discovery is optional.
+        }
+      }
       return { matched: outcome.matched, ambiguous: outcome.ambiguous, unmatched: outcome.unmatched };
     } catch (error) {
       // Silent (background) refreshes report too, so a sync that breaks for readers who never open the page shows up.
@@ -1043,6 +1053,7 @@ export function useVocabulary() {
     if (nextLevel !== null && level.value === null) {
       captureVocabEvent('smart_search_enabled', { level: nextLevel, mode: nextMode });
     }
+    if (nextLevel !== null) markSmartSearchUsed(authIntentStorage());
     level.value = nextLevel;
     mode.value = nextMode;
   }

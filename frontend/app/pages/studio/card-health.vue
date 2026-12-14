@@ -48,6 +48,18 @@ import { usePlayerStore } from '~/stores/player';
 import type { SearchResult } from '~/types/search';
 import { isMobileBrowser } from '~/utils/ankiAddress';
 import { handleApiError } from '~/utils/apiError';
+import { authIntentStorage } from '~/utils/authAnalytics';
+import {
+  dismissPlusPanel,
+  hasReportedPlusPanel,
+  isPlusPanelDismissed,
+  markCardHealthVisited,
+  markPlusPanelReported,
+  rescuedThisWeek,
+} from '~/utils/featureNudges';
+import { sessionIntentStorage } from '~/utils/nudgeBudget';
+import { SUPPORT_TIERS } from '~/utils/supportTiers';
+import PlusLimitPanel from '~/components/common/PlusLimitPanel.vue';
 import {
   LEECH_UNDO_TTL_MS,
   deleteLeechUndo,
@@ -96,7 +108,7 @@ const autoplayKey = () => 'nd:leech-rescue-autoplay:' + account.userId;
 
 const { t, locale } = useI18n();
 const localePath = useLocalePath();
-const { formatNumber } = useFormat();
+const { formatNumber, formatUsdWhole } = useFormat();
 const { mediaName } = useMediaName();
 const { shouldBlur } = useContentRating();
 const anki = ankiStore();
@@ -867,6 +879,40 @@ watch(trackingKey, key => {
 const rescueQuota = ref<RescueQuota | null>(null);
 const unlimited = computed(() => isSmartSearchFilterAllowed(rescueQuota.value ?? vocabOverview.value?.access));
 const exhausted = computed(() => rescueQuota.value?.remaining === 0 && !updatingAnki.value);
+const rescueUpsellHidden = ref(false);
+const showRescueUpsell = computed(() => {
+  const quota = rescueQuota.value;
+  if (rescueUpsellHidden.value || !exhausted.value || rescueBlocker.value || activeUndoRecord.value || !quota) return false;
+  return !isPlusPanelDismissed(authIntentStorage(), 'card_health', quota.resetAtUtc);
+});
+const plusPrice = computed(() => formatUsdWhole(Math.min(...SUPPORT_TIERS.map((tier) => tier.priceUsd))));
+const rescueUpsellTitle = computed(() =>
+  t('plusLimit.cardHealth.title', { n: rescuedThisWeek(rescueQuota.value) ?? rescueQuota.value?.limit ?? 0 }),
+);
+const rescueUpsellBody = computed(() => {
+  const left = attentionCount.value;
+  if (typeof left === 'number' && left > 0) {
+    return t('plusLimit.cardHealth.remaining', { remaining: formatNumber(left), price: plusPrice.value });
+  }
+  return t('plusLimit.cardHealth.noRemaining', { price: plusPrice.value });
+});
+function dismissRescueUpsell() {
+  rescueUpsellHidden.value = true;
+  const period = rescueQuota.value?.resetAtUtc;
+  if (period) dismissPlusPanel(authIntentStorage(), 'card_health', period);
+}
+function onRescueUpsellShown() {
+  const period = rescueQuota.value?.resetAtUtc ?? '';
+  const session = sessionIntentStorage();
+  if (hasReportedPlusPanel(session, 'card_health', period)) return;
+  markPlusPanelReported(session, 'card_health', period);
+  const left = attentionCount.value;
+  usePostHog()?.capture('card_rescue_quota_exhausted', {
+    rescued: rescuedThisWeek(rescueQuota.value),
+    limit: rescueQuota.value?.limit ?? null,
+    left_to_fix: typeof left === 'number' && left > 0 ? left : null,
+  });
+}
 const resetDate = computed(() => rescueQuota.value
   ? new Date(rescueQuota.value.resetAtUtc).toLocaleString(locale.value, { dateStyle: 'medium', timeStyle: 'short' })
   : '');
@@ -2062,6 +2108,9 @@ watch(selectedItem, async (item, _, cleanup) => {
 
 onMounted(async () => {
   if (import.meta.client) {
+    markCardHealthVisited(authIntentStorage());
+    const source = studioRoute.query.from === 'anki_export_nudge' ? 'anki_export_nudge' : 'direct';
+    usePostHog()?.capture('card_health_viewed', { source });
     isMobile.value = isMobileBrowser(navigator.userAgent);
     window.addEventListener('keydown', onKeydown);
     window.addEventListener('focus', refreshQuota);
@@ -2609,6 +2658,20 @@ onBeforeUnmount(() => {
         </div>
 
         <footer class="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-line-subtle px-4 py-3 sm:px-8 sm:py-4">
+          <PlusLimitPanel
+            v-if="showRescueUpsell"
+            class="mb-1 basis-full"
+            :title="rescueUpsellTitle"
+            :body="rescueUpsellBody"
+            :action-label="t('plusLimit.seePlus')"
+            :later-label="t('plusLimit.cardHealth.later')"
+            :to="localePath('/plus')"
+            placement="card_health_rescue_limit"
+            feature="card_health"
+            action-test-id="rescue-plus"
+            @dismiss="dismissRescueUpsell"
+            @shown="onRescueUpsellShown"
+          />
           <DropdownContainer v-if="selectedClip && !rescueBlocker && !activeUndoRecord" :key="selectedItem.wordId"
             dropdown-id="rescue-settings" root-class="relative me-auto inline-flex min-w-0"
             dropdown-container-class="absolute bottom-full start-0 z-50 mb-3 max-h-[60dvh] w-[min(30rem,calc(100vw-2rem))] overflow-y-auto overscroll-contain">
@@ -2655,15 +2718,11 @@ onBeforeUnmount(() => {
             <span class="h-5 w-8 rounded-md bg-surface-lift motion-safe:animate-pulse" />
             <UiBaseIcon :path="mdiChevronUp" size="15" />
           </div>
-          <div v-if="rescueQuota && !unlimited && !rescueBlocker && !activeUndoRecord && !updatingAnki"
+          <div v-if="rescueQuota && !unlimited && !showRescueUpsell && !rescueBlocker && !activeUndoRecord && !updatingAnki"
             role="status" class="text-xs text-ink-muted max-md:order-first max-md:basis-full" data-testid="rescue-quota">
             {{ exhausted ? t('cardHealth.rescueLimit', { date: resetDate })
               : t('cardHealth.rescuesLeft', { left: rescueQuota.remaining, limit: rescueQuota.limit }) }}
           </div>
-          <NuxtLink v-if="exhausted && !rescueBlocker && !activeUndoRecord" :to="localePath('/plus') + '#support'"
-            class="text-xs text-accent-soft hover:underline" data-testid="rescue-plus">
-            {{ t('cardHealth.unlockRescues') }}
-          </NuxtLink>
           <div class="ms-auto flex shrink-0 items-center gap-1 sm:gap-2" data-testid="rescue-primary-actions">
             <button type="button" class="nd-btn max-sm:!px-2" data-testid="leech-skip-btn"
               :disabled="locked" :title="t('mining.leeches.skip') + ' (↓)'" @click="skipWord">

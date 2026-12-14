@@ -61,6 +61,8 @@ vi.stubGlobal('useNuxtApp', () => ({
 vi.stubGlobal('useToastError', (...a: unknown[]) => toasts.error(...a));
 vi.stubGlobal('useToastInfo', (...a: unknown[]) => toasts.info(...a));
 vi.stubGlobal('useToastSuccess', (...a: unknown[]) => toasts.success(...a));
+const afterAnkiExport = vi.fn();
+vi.stubGlobal('useFeatureNudges', () => ({ afterAnkiExport }));
 vi.stubGlobal('window', { location: { origin: 'https://nadeshiko.co' } });
 // `formatMs` reaches the store through Nuxt's auto-import of `~/utils`, which
 // vitest does not perform. The real one, so `{sentence-info}` renders the
@@ -1293,6 +1295,7 @@ describe('addResultToAnki: choosing what to write to', () => {
     await store.addResultToAnki(asResult(sentence), { noteId: 77 });
 
     expect(toasts.success).toHaveBeenCalledWith('anki.toast.cardAdded');
+    expect(afterAnkiExport).toHaveBeenCalledTimes(1);
   });
 
   test('a missing note reports and stops instead of writing nowhere', async () => {

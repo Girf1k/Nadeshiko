@@ -1982,6 +1982,33 @@
       "message": "With an account, you can save your favorite sentences and export them to Anki."
     }
   },
+  "featureNudge": {
+    "dismiss": "Not now",
+    "cardHealth": {
+      "title": "Cards you keep forgetting?",
+      "message": "Card Health checks your Anki deck and swaps those cards for a clip that's easier to remember.",
+      "action": "Check my cards"
+    },
+    "smartSearch": {
+      "title": "We know your words now",
+      "message": "Smart Search shows you sentences with just 1 new word for you. You get {count} free searches a day.",
+      "action": "Try Smart Search"
+    }
+  },
+  "plusLimit": {
+    "seePlus": "See Plus",
+    "cardHealth": {
+      "title": "You rescued {n} cards this week 🎉",
+      "remaining": "{remaining} left to fix. With Plus, rescues are unlimited and you get i+1 sentence suggestions. From {price}, try 7 days free.",
+      "noRemaining": "With Plus, rescues are unlimited and you get i+1 sentence suggestions. From {price}, try 7 days free.",
+      "later": "Continue next week"
+    },
+    "smartSearch": {
+      "title": "You've used your {n} searches for today",
+      "body": "They reset tomorrow. With Plus they're unlimited, and you support Nadeshiko. From {price}, 7 days free.",
+      "later": "I'll continue tomorrow"
+    }
+  },
   "mediaHeader": {
     "published": "Published",
     "collapse": "Close title details",

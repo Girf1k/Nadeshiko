@@ -78,7 +78,10 @@ vi.stubGlobal('useI18n', () => ({
   locale: ref('es'),
 }));
 vi.stubGlobal('useLocalePath', () => (p: string) => `/es${p}`);
-vi.stubGlobal('useFormat', () => ({ formatNumber: (n: number) => String(n) }));
+vi.stubGlobal('useFormat', () => ({
+  formatNumber: (n: number) => String(n),
+  formatUsdWhole: (n: number) => `$${n}`,
+}));
 vi.stubGlobal('useMediaName', () => ({ mediaName: (m: { nameEn?: string }) => m.nameEn ?? 'Anime' }));
 vi.stubGlobal('usePostHog', () => ({ capture: vi.fn() }));
 const toastSuccess = vi.fn();
@@ -1375,7 +1378,7 @@ describe('/studio/card-health', () => {
 
   test('at the limit, only the drawer offers Plus and Enter cannot update Anki', async () => {
     const wrapper = await openFreeCard(0);
-    expect(wrapper.get('[data-testid=rescue-plus]').attributes('href')).toBe('/es/plus#support');
+    expect(wrapper.get('[data-testid=rescue-plus]').attributes('href')).toBe('/es/plus');
     expect(wrapper.get('[data-testid=leech-update-anki-btn]').attributes('disabled')).toBeDefined();
     expect(wrapper.get('[data-testid=leech-skip-btn]').attributes('disabled')).toBeUndefined();
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));

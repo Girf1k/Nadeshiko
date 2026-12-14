@@ -1982,6 +1982,33 @@
       "message": "Con una cuenta, puedes guardar tus frases favoritas y exportarlas a Anki."
     }
   },
+  "featureNudge": {
+    "dismiss": "Ahora no",
+    "cardHealth": {
+      "title": "¿Tienes tarjetas que se te olvidan?",
+      "message": "Card Health revisa tu mazo y les cambia el clip por uno más fácil de recordar.",
+      "action": "Revisar mis tarjetas"
+    },
+    "smartSearch": {
+      "title": "Ya conocemos tus palabras",
+      "message": "Smart Search te muestra frases con solo 1 palabra nueva para ti. Tienes {count} búsquedas gratis al día.",
+      "action": "Probar Smart Search"
+    }
+  },
+  "plusLimit": {
+    "seePlus": "Ver Plus",
+    "cardHealth": {
+      "title": "Rescataste {n} tarjetas esta semana 🎉",
+      "remaining": "Te quedan {remaining} por arreglar. Con Plus los rescates son ilimitados y te sugerimos frases i+1. Desde {price}, prueba 7 días gratis.",
+      "noRemaining": "Con Plus los rescates son ilimitados y te sugerimos frases i+1. Desde {price}, prueba 7 días gratis.",
+      "later": "Seguir la próxima semana"
+    },
+    "smartSearch": {
+      "title": "Usaste tus {n} búsquedas de hoy",
+      "body": "Se reinician mañana. Con Plus son ilimitadas, y además apoyas a Nadeshiko. Desde {price}, 7 días gratis.",
+      "later": "Mañana sigo"
+    }
+  },
   "mediaHeader": {
     "published": "Publicado",
     "collapse": "Ocultar detalles del título",

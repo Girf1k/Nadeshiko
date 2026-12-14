@@ -11,9 +11,15 @@ import { DEPTH_PLAYS_THRESHOLD, DEPTH_SEARCHES_THRESHOLD } from '~/utils/signupN
 const user = reactive({ isLoggedIn: false });
 const capture = vi.fn();
 const openLoginModal = vi.fn();
-const raiseNudgePanel = vi.fn();
+const { raiseNudgePanel, openNudgePanels } = vi.hoisted(() => ({
+  raiseNudgePanel: vi.fn(),
+  openNudgePanels: { value: 0 },
+}));
 
-vi.mock('./useNudgePanel', () => ({ raiseNudgePanel: (...a: unknown[]) => raiseNudgePanel(...a) }));
+vi.mock('./useNudgePanel', () => ({
+  raiseNudgePanel: (...a: unknown[]) => raiseNudgePanel(...a),
+  openNudgePanels,
+}));
 
 vi.stubGlobal('userStore', () => user);
 vi.stubGlobal('usePostHog', () => ({ capture }));
@@ -43,7 +49,9 @@ beforeEach(async () => {
   vi.useFakeTimers();
   vi.setSystemTime(NOW);
   user.isLoggedIn = false;
+  openNudgePanels.value = 0;
   localStorage.clear();
+  sessionStorage.clear();
   await freshVisit();
 });
 
@@ -194,6 +202,8 @@ describe('what is recorded', () => {
     // converts at nothing says stop.
     const nudge = await freshVisit();
     nudge.nudgeAfterDownload();
+    // A later visit is a new tab. The same tab is capped at one nudge, tested below.
+    sessionStorage.clear();
     vi.setSystemTime(new Date(NOW.getTime() + 8 * 24 * 60 * 60 * 1000));
     nudge.nudgeAfterDownload();
 
@@ -235,10 +245,29 @@ describe('what is recorded', () => {
     nudge.nudgeAfterDownload();
 
     raiseNudgePanel.mockClear();
+    sessionStorage.clear();
     vi.setSystemTime(new Date(NOW.getTime() + 8 * 24 * 60 * 60 * 1000));
     nudge.nudgeAfterDownload();
 
     expect(raiseNudgePanel).toHaveBeenCalledTimes(1);
+  });
+
+  test('a single tab is asked only once, even after the quiet period', async () => {
+    const nudge = await freshVisit();
+    nudge.nudgeAfterDownload();
+
+    raiseNudgePanel.mockClear();
+    vi.setSystemTime(new Date(NOW.getTime() + 8 * 24 * 60 * 60 * 1000));
+    nudge.nudgeAfterDownload();
+
+    expect(raiseNudgePanel).not.toHaveBeenCalled();
+  });
+
+  test('does not stack on a panel that is already open', async () => {
+    openNudgePanels.value = 1;
+    (await freshVisit()).nudgeAfterDownload();
+
+    expect(raiseNudgePanel).not.toHaveBeenCalled();
   });
 
   test('the ask BEFORE the panel is raised', async () => {
