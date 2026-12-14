@@ -1,5 +1,5 @@
 import { userStore } from '~/stores/auth';
-import { setReaderStack } from '~/utils/wordLookup';
+import { setDictionaryAccount, setReaderStack } from '~/utils/wordLookup';
 
 /**
  * Push the hydrated store fingerprint into the browser lookup cache: SSR `applySession` does not rerun merely
@@ -10,6 +10,7 @@ export default defineNuxtPlugin(() => {
   const user = userStore();
 
   watchEffect(() => {
+    setDictionaryAccount(user.userId);
     setReaderStack(user.customDictionariesFingerprint);
   });
 });

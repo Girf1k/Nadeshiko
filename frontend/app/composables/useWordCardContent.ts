@@ -16,6 +16,20 @@ import { inflectionLine as joinInflection } from '~/utils/inflectionLabels';
 // Use gloss language, not UI locale, so the badge matches the definitions around it.
 const COMMON_LABEL: Record<GlossLanguage, string> = { en: 'Common', es: 'Frecuente' };
 
+// Candidates are immutable and shared by lookup cache hits. Keep one presentation per
+// candidate and let it expire with the candidate when the lookup cache evicts it.
+const prepared = new WeakMap<DictionaryWord, { key: string; rows: ReturnType<typeof cardSenses> }>();
+
+export function preparedWordSenses(word: DictionaryWord | null, preference: GlossPreference) {
+  if (!word) return [];
+  const key = JSON.stringify(preference);
+  const previous = prepared.get(word);
+  if (previous?.key === key) return previous.rows;
+  const rows = cardSenses(word, preference);
+  prepared.set(word, { key, rows });
+  return rows;
+}
+
 /**
  * Everything the word card PRINTS, derived from the word it is showing.
  *
@@ -95,7 +109,7 @@ export function useWordCardContent(
   const pitchPatterns = computed(() => pitchPatternsOf(word(), word()?.reading));
 
   // 5 and 6. The senses, and the kanji the headword is written with.
-  const senses = computed(() => cardSenses(word(), glossLanguages()));
+  const senses = computed(() => preparedWordSenses(word(), glossLanguages()));
 
   /** How many dictionaries this card is made of. One for every reader who has not
    *  uploaded custom dictionaries, which is what

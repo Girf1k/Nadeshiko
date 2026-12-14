@@ -11,6 +11,7 @@ vi.mock('~/utils/wordLookup', () => ({
   peekWord: (...a: unknown[]) => peekWord(...a),
   fetchWord: (...a: unknown[]) => fetchWord(...a),
   // No custom dictionaries: the kanji view asks nothing for the reader's own part.
+  warmSentence: vi.fn(),
   readerStack: () => '',
 }));
 const peekKanji = vi.fn();
@@ -263,6 +264,7 @@ describe('opening the card', () => {
     try {
       await word.trigger('mouseenter');
       await word.trigger('focus');
+      await word.trigger('pointerdown', { pointerType: 'mouse', isPrimary: true, button: 0 });
       await vi.advanceTimersByTimeAsync(300);
       expect(fetchWord).not.toHaveBeenCalled();
     } finally {
@@ -670,5 +672,61 @@ describe('the kanji the headword is written with', () => {
 
     expect(head()).toBe('日本');
     expect(document.querySelector('.kanji-view')).toBeNull();
+  });
+});
+
+describe('speculative word lookups', () => {
+  test('skips a passing pointer and cancels the timer on unmount', async () => {
+    vi.useFakeTimers();
+    try {
+      const wrapper = render([token('猫')]);
+      const el = clickableTokens(wrapper)[0]!;
+      await el.trigger('mouseenter');
+      await vi.advanceTimersByTimeAsync(25);
+      await el.trigger('mouseleave');
+      await vi.advanceTimersByTimeAsync(150);
+      expect(fetchWord).not.toHaveBeenCalled();
+      await el.trigger('mouseenter');
+      await vi.advanceTimersByTimeAsync(80);
+      expect(fetchWord).toHaveBeenCalledTimes(1);
+      await el.trigger('mouseenter');
+      wrapper.unmount();
+      mounted.pop();
+      await vi.advanceTimersByTimeAsync(150);
+      expect(fetchWord).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test('a scrolling touch can cancel before requesting a word', async () => {
+    vi.useFakeTimers();
+    try {
+      const el = clickableTokens(render([token('猫')]))[0]!;
+      const press = () => el.trigger('pointerdown', { pointerType: 'touch', isPrimary: true, button: 0 });
+      await press();
+      await vi.advanceTimersByTimeAsync(20);
+      await el.trigger('pointercancel');
+      await vi.advanceTimersByTimeAsync(100);
+      expect(fetchWord).not.toHaveBeenCalled();
+      await press();
+      await vi.advanceTimersByTimeAsync(55);
+      expect(fetchWord).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test('all dictionary sources appear together on the first render', async () => {
+    const entries = Array.from({ length: 10 }, (_, index) => ({
+      dictionary: 'dict-' + index,
+      dictionaryName: 'Dictionary ' + index,
+      senses: [{ definitions: [{ lang: 'en', text: 'meaning ' + index }] }],
+    }));
+    peekWord.mockReturnValue({ candidates: [candidate('猫', 'noun', { entries })] });
+    await clickableTokens(render([token('猫')]))[0]!.trigger('click');
+    expect(cardEl()?.querySelectorAll('.token-tooltip__source-row')).toHaveLength(10);
+    expect(cardEl()?.textContent).toContain('meaning 9');
+    expect(fetchWord).not.toHaveBeenCalled();
   });
 });

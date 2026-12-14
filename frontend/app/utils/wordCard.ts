@@ -476,12 +476,12 @@ export function cardSenses(word: DictionaryWord | null, wanted: GlossPreference,
   const kept: Array<{ sense: DictionarySense; dictionary: string }> = [];
 
   for (const { sense, dictionary, slug } of senses) {
-    const glosses = glossRows(selectDefinitions(sense.definitions, preference));
-    if (glosses.length === 0) continue;
-
     const key = dictionary ?? '';
     const used = printed.get(key) ?? 0;
     if (used >= limit) continue;
+
+    const glosses = glossRows(selectDefinitions(sense.definitions, preference));
+    if (glosses.length === 0) continue;
     printed.set(key, used + 1);
     kept.push({ sense, dictionary: key });
 

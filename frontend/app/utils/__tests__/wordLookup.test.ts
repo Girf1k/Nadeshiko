@@ -225,3 +225,43 @@ describe('a stack that changes under the reader', () => {
     expect(mod.peekWord(ref('猫'), 'en')).toBeDefined();
   });
 });
+
+describe('persistent word snapshots', () => {
+  it('batches distinct local keys, rejecting late reads after a reader change', async () => {
+    const snapshots = await import('../wordSnapshots');
+    const restore = vi.spyOn(snapshots, 'restoreWordSnapshots').mockResolvedValue();
+    mod.setDictionaryAccount('reader-a');
+    mod.setReaderStack('fp');
+    mod.warmSentence([ref('猫'), ref('猫'), ref('犬')], 'en');
+    const [scope, keys, accept] = restore.mock.calls[0]!;
+    expect(scope).toBe('reader-a');
+    expect(keys).toHaveLength(2);
+    accept(keys[0]!, answer('en') as never);
+    expect(mod.peekWord(ref('猫'), 'en')).toEqual(answer('en'));
+    expect(mod.peekWord(ref('猫'), 'es')).toBeUndefined();
+    mod.setDictionaryAccount('reader-b');
+    accept(keys[1]!, answer('en') as never);
+    expect(mod.peekWord(ref('犬'), 'en')).toBeUndefined();
+    expect(mod.peekWord(ref('猫'), 'en')).toBeUndefined();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('only saves complete answers and ignores requests from a previous account', async () => {
+    const snapshots = await import('../wordSnapshots');
+    const save = vi.spyOn(snapshots, 'saveWordSnapshot').mockResolvedValue();
+    mod.setDictionaryAccount('reader-a');
+    mod.setReaderStack('fp');
+    fetchMock.mockResolvedValueOnce({ ...answer('en'), stackFingerprint: 'fp', pending: true });
+    await mod.fetchWord(ref('猫'), 'en');
+    expect(save).not.toHaveBeenCalled();
+    fetchMock.mockResolvedValueOnce({ ...answer('en'), stackFingerprint: 'fp' });
+    await mod.fetchWord(ref('猫'), 'en');
+    expect(save).toHaveBeenCalledWith('reader-a', expect.any(String), answer('en'));
+    fetchMock.mockResolvedValueOnce({ ...answer('en'), stackFingerprint: 'stale' });
+    const pending = mod.fetchWord(ref('犬'), 'en');
+    mod.setDictionaryAccount('reader-b');
+    expect((await pending).reason).toBe('failed');
+    expect(mod.readerStack()).toBe('fp');
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+});

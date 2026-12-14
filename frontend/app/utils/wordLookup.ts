@@ -1,3 +1,4 @@
+import { forgetWordSnapshots, restoreWordSnapshots, saveWordSnapshot } from './wordSnapshots';
 import { apiErrorStatus } from '~/utils/apiError';
 import { lruRecall, lruRemember } from '~/utils/lruMap';
 import type { DictionaryCandidate } from '~/utils/wordCard';
@@ -34,6 +35,8 @@ function cacheKey(ref: WordRef, locale: string, stack: string): string {
 let readerStackFingerprint = '';
 
 export function setReaderStack(fingerprint: string | null | undefined): void {
+  if (readerStackFingerprint === (fingerprint ?? '')) return;
+  resetReaderCache();
   readerStackFingerprint = fingerprint ?? '';
 }
 
@@ -51,6 +54,34 @@ const resolved = new Map<string, WordLookup>();
  * Bound tab-lifetime cache growth. Evicted entries can still be served by the browser's day-long HTTP cache.
  */
 const CACHE_LIMIT = 600;
+let account = '';
+let generation = 0;
+
+function resetReaderCache(): void {
+  generation++;
+  resolved.clear();
+  inFlight.clear();
+  if (account && readerStackFingerprint) void forgetWordSnapshots(account);
+}
+
+export function setDictionaryAccount(id: string | null): void {
+  if (account === (id ?? '')) return;
+  resetReaderCache();
+  account = id ?? '';
+}
+
+/** One local transaction per sentence. Never send surrounding words to the network. */
+export function warmSentence(refs: WordRef[], locale: string): void {
+  const stack = readerStack();
+  if (stack && !account) return;
+  const active = generation;
+  const keys = new Set(refs.map((ref) => cacheKey(ref, locale, stack)));
+  const missing = [...keys].filter((key) => !resolved.has(key) && !inFlight.has(key));
+  if (!missing.length) return;
+  void restoreWordSnapshots(stack ? account : '', missing, (key, answer) => {
+    if (active === generation && !resolved.has(key) && !inFlight.has(key)) remember(key, answer);
+  });
+}
 
 const recall = (key: string) => lruRecall(resolved, key);
 const remember = (key: string, answer: WordLookup) => lruRemember(resolved, key, answer, CACHE_LIMIT);
@@ -75,6 +106,7 @@ export function fetchWord(ref: WordRef, locale: string): Promise<WordLookup> {
   const pending = inFlight.get(key);
   if (pending) return pending;
 
+  const active = generation;
   const request = $fetch<{
     candidates: DictionaryCandidate[];
     nameOnly?: boolean;
@@ -98,11 +130,11 @@ export function fetchWord(ref: WordRef, locale: string): Promise<WordLookup> {
       // A changed response fingerprint identifies stack drift. Update the browser fingerprint, discard stale
       // resolved answers and store this response under its observed stack instead of waiting for session
       // reload.
+      if (active !== generation) return { candidates: [], reason: 'failed' };
       let answerKey = key;
       const observed = answer?.stackFingerprint;
       if (observed && observed !== stack) {
         setReaderStack(observed);
-        resolved.clear();
         answerKey = cacheKey(ref, locale, observed);
       }
 
@@ -115,19 +147,23 @@ export function fetchWord(ref: WordRef, locale: string): Promise<WordLookup> {
       // Missing one of the reader's uploaded dictionaries (indexing, or the server still fetching it): show it, but
       // ask again on the next hover instead of keeping it for the tab's life.
       if (answer?.pending) return lookup;
+      if (found.length && ((!stack && !observed) || (observed && account))) {
+        void saveWordSnapshot(observed ? account : '', answerKey, lookup);
+      }
       return remember(answerKey, lookup);
     })
     .catch((error: unknown): WordLookup => {
       // A 404 is an answer and is worth keeping: this word has no entry today
       // and will have none on the next hover either.
-      if (apiErrorStatus(error) === 404) return remember(key, { candidates: [], reason: 'missing' });
+      if (active === generation && apiErrorStatus(error) === 404)
+        return remember(key, { candidates: [], reason: 'missing' });
 
       // Do not cache transient failures: the next hover must be able to recover without a page reload.
       return { candidates: [], reason: 'failed' };
     })
     .finally(() => {
       // Only the in-flight entry is cleared; `resolved` keeps the answer.
-      inFlight.delete(key);
+      if (inFlight.get(key) === request) inFlight.delete(key);
     });
 
   inFlight.set(key, request);

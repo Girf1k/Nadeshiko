@@ -1,4 +1,4 @@
-import { computed, ref } from 'vue';
+import { computed, ref, shallowRef } from 'vue';
 import { fetchWord, peekWord, type WordLookup } from '~/utils/wordLookup';
 import { lookupState, type DictionaryCandidate, type DictionaryWord } from '~/utils/wordCard';
 
@@ -30,7 +30,8 @@ export function useWordLookup(glossLabels: () => string, onApplied: () => void) 
    * cannot support. `candidates[0]` is its best reading of the sentence and where
    * the card opens; `picked` is where the reader moved it.
    */
-  const candidates = ref<DictionaryCandidate[]>([]);
+  // Answers are immutable. Avoid proxying every nested dictionary definition.
+  const candidates = shallowRef<DictionaryCandidate[]>([]);
   const picked = ref(0);
 
   /**

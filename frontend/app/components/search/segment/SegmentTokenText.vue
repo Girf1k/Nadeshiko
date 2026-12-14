@@ -14,7 +14,8 @@ import {
 import type { DictionaryId } from '~/composables/useDictionaryLinks';
 import { distinctSurface, kanaForm, minedWord } from '~/utils/ankiWord';
 import { createSegmentTaps } from '~/utils/segmentTaps';
-import { fetchWord, peekWord, type WordLookup } from '~/utils/wordLookup';
+import { preparedWordSenses } from '~/composables/useWordCardContent';
+import { fetchWord, peekWord, warmSentence, type WordLookup } from '~/utils/wordLookup';
 import { buildKanjiPath } from '~/utils/routes';
 import { isMobileBrowser } from '~/utils/ankiAddress';
 import { useKanjiView } from '~/composables/useKanjiView';
@@ -118,7 +119,7 @@ const { tooltipStyle, tooltipBelow, placeTooltip } = useCardPlacement(
 // How long a pointer has to rest on a word before it is worth asking about it.
 // Long enough that crossing a sentence costs nothing, short enough that it is
 // still ahead of the click that follows.
-const PREFETCH_DELAY = 140;
+const PREFETCH_DELAY = 65;
 
 // What the reader reads, which is not what the interface is in: the UI language
 // and the translation language are separate settings, and only this one decides
@@ -390,20 +391,37 @@ function reportCardOutcome(token: EnrichedToken, answer: WordLookup, fromCache: 
  */
 let prefetchTimer: ReturnType<typeof setTimeout> | null = null;
 
-const onTokenHover = (token: EnrichedToken) => {
+async function warmWord(token: EnrichedToken) {
+  if (props.disablePrefetch || !isAskable(token) || hoveredToken.value === token) return;
+  const preference = glossLanguages.value;
+  const ref = token.lookupRef;
+  const answer = peekWord(ref, preference.labels) ?? (await fetchWord(ref, preference.labels));
+  const first = answer.candidates[0];
+  if (first) preparedWordSenses(first, preference);
+}
+
+function warmLocalWords() {
   if (props.disablePrefetch) return;
-  // Delay until the pointer rests; fetching every crossed token would queue the clicked word behind unwanted
-  // requests.
-  if (prefetchTimer !== null) clearTimeout(prefetchTimer);
+  const words = enrichedTokens.value.filter(isAskable).slice(0, 24);
+  warmSentence(words.map((token) => token.lookupRef), glossLanguages.value.labels);
+}
+
+function onTokenPress(token: EnrichedToken, event: PointerEvent) {
+  if (!event.isPrimary || event.button !== 0) return;
+  onTokenHoverEnd();
+  // A short grace period lets a scroll cancel before sending a speculative request.
+  if (event.pointerType === 'touch') scheduleWarmup(token, 35);
+  else void warmWord(token);
+}
+
+function scheduleWarmup(token: EnrichedToken, delay = PREFETCH_DELAY) {
+  onTokenHoverEnd();
+  if (props.disablePrefetch) return;
   prefetchTimer = setTimeout(() => {
     prefetchTimer = null;
-    if (!isAskable(token)) return;
-    const ref = token.lookupRef;
-    const locale = glossLanguages.value.labels;
-    if (peekWord(ref, locale) !== undefined) return;
-    void fetchWord(ref, locale);
-  }, PREFETCH_DELAY);
-};
+    void warmWord(token);
+  }, delay);
+}
 
 const onTokenHoverEnd = () => {
   if (prefetchTimer === null) return;
@@ -418,6 +436,7 @@ const onTokenEnter = (token: EnrichedToken, event: MouseEvent | KeyboardEvent) =
   // behalf of a card that never opens would leave one hanging. Mouse only, which
   // is all the modifier ever covered; the keyboard path reaches here from
   // `onTokenKeydown`.
+  onTokenHoverEnd();
   if (event instanceof MouseEvent) event.stopPropagation();
 
   // Re-clicking the open token closes it, so a click is its own undo.
@@ -440,11 +459,9 @@ const onTokenEnter = (token: EnrichedToken, event: MouseEvent | KeyboardEvent) =
   // is in it.
   placeTooltip();
   void loadWord(token);
-  // Alongside the dictionary lookup rather than after it: the two answer
-  // different services (ours, and Anki on this machine) and neither waits on the
-  // other, so a card whose definition is still in flight can already say the
-  // word is mined.
-  probeForms();
+  // Probe Anki in parallel while the network lookup is pending.
+  // A synchronous hit already probed the resolved forms in onApplied.
+  if (wordState.value === 'loading') probeForms();
 
   // Only a keyboard opener gets its focus moved. Doing it for a mouse click
   // would paint a focus ring on a card nobody navigated to, and take focus off
@@ -972,7 +989,7 @@ function reportDictionaryClick(dictionary: DictionaryId, surface: DictionaryLink
 </script>
 
 <template>
-  <span ref="rootRef" lang="ja" class="token-text">
+  <span ref="rootRef" lang="ja" class="token-text" @pointerenter="warmLocalWords" @focusin="warmLocalWords">
     <template v-for="(token, tokenIdx) in enrichedTokens" :key="token.b">
       <!-- A button, not a span with a click handler: the whole dictionary used
            to be pointer-only. `aria-label` is the plain surface because the
@@ -1008,11 +1025,13 @@ function reportDictionaryClick(dictionary: DictionaryId, surface: DictionaryLink
         :tabindex="isLookupable(token) ? (token.b === tabStopKey ? 0 : -1) : undefined"
         :aria-label="isLookupable(token) ? token.displaySurface : undefined"
         :aria-expanded="isLookupable(token) ? hoveredToken?.b === token.b : undefined"
+        @pointercancel="onTokenHoverEnd"
+        @pointerdown="onTokenPress(token, $event)"
         @click="onTokenEnter(token, $event)"
         @keydown="isLookupable(token) && onTokenKeydown(token, $event)"
-        @focus="onTokenHover(token)"
+        @focus="scheduleWarmup(token)"
         @blur="onTokenHoverEnd"
-        @mouseenter="onTokenHover(token)"
+        @mouseenter="scheduleWarmup(token)"
         @mouseleave="onTokenHoverEnd"
       ><template v-if="furiganaMode !== 'hidden'"><template v-for="(seg, si) in token.furigana" :key="si"><ruby v-if="seg.reading" :class="{ 'furigana--spoiler': furiganaMode === 'spoiler' }">{{ seg.text }}<rt>{{ seg.reading }}</rt></ruby><template v-else>{{ seg.text }}</template></template></template><template v-else>{{ token.displaySurface }}</template></span>
     </template>
@@ -2749,15 +2768,10 @@ a.token-tooltip__word:hover {
   color: var(--ink);
 }
 
-.tooltip-enter-active {
-  transition: opacity 0.12s ease;
-}
-
 .tooltip-leave-active {
   transition: opacity 0.08s ease;
 }
 
-.tooltip-enter-from,
 .tooltip-leave-to {
   opacity: 0;
 }
