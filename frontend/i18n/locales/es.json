@@ -3486,6 +3486,11 @@
       "deleteAll": "Borrar todo"
     },
     "cleared": "Datos de Card Health eliminados",
+    "limitedTitle": "Anki sin conexión · Modo limitado",
+    "limitedBody": "Estás viendo los resultados de la última sincronización. No se muestran las imágenes de las tarjetas ni se pueden aplicar cambios.",
+    "reconnectHint": "Abre Anki en tu computadora para volver a conectarte.",
+    "reconnect": "Reconectar",
+    "connectionHelp": "Ayuda de conexión",
     "needsDesktop": "Abre Card Health en el PC con Anki para actualizar los resultados.",
     "syncError": "Error al sincronizar",
     "privacy": "Guarda las palabras y las oraciones analizadas en tu cuenta.",

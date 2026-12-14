@@ -3486,6 +3486,11 @@
       "deleteAll": "Delete all"
     },
     "cleared": "Card Health data cleared",
+    "limitedTitle": "Anki is offline · Limited mode",
+    "limitedBody": "You're viewing your last synced results. Card images are unavailable, and changes can't be applied.",
+    "reconnectHint": "Open Anki on your computer to reconnect.",
+    "reconnect": "Reconnect",
+    "connectionHelp": "Connection help",
     "needsDesktop": "Open Card Health on desktop with Anki to refresh results.",
     "syncError": "Sync failed",
     "privacy": "Saves words and analyzed sentences to your account.",

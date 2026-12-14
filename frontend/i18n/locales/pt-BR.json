@@ -3486,6 +3486,11 @@
       "deleteAll": "Apagar tudo"
     },
     "cleared": "Dados do Card Health apagados",
+    "limitedTitle": "Anki offline · Modo limitado",
+    "limitedBody": "Você está vendo os resultados da última sincronização. As imagens dos cartões estão indisponíveis e não é possível aplicar alterações.",
+    "reconnectHint": "Abra o Anki no computador para reconectar.",
+    "reconnect": "Reconectar",
+    "connectionHelp": "Ajuda de conexão",
     "needsDesktop": "Abra o Card Health no computador com o Anki para atualizar os resultados.",
     "syncError": "Falha ao sincronizar",
     "privacy": "Salva palavras e frases analisadas na sua conta.",

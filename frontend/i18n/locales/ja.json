@@ -3486,6 +3486,11 @@
       "deleteAll": "すべて削除"
     },
     "cleared": "Card Health のデータを削除しました",
+    "limitedTitle": "Anki 未接続 · 機能制限中",
+    "limitedBody": "前回同期した結果を表示しています。カードの画像は表示されず、変更も適用できません。",
+    "reconnectHint": "パソコンで Anki を開いて再接続してください。",
+    "reconnect": "再接続",
+    "connectionHelp": "接続のヘルプ",
     "needsDesktop": "パソコンでAnkiとCard Healthを開くと結果が更新されます。",
     "syncError": "同期に失敗しました",
     "privacy": "単語と解析済みの例文をアカウントに保存します。",

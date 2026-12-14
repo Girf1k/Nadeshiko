@@ -906,6 +906,9 @@ describe('/studio/card-health', () => {
     const offline = mountPage();
     await flushPromises();
     expect(offline.text()).toContain('勇気');
+    expect(offline.text()).toContain('cardHealth.limitedTitle');
+    expect(offline.text()).toContain('cardHealth.limitedBody');
+    expect(offline.text()).toContain('cardHealth.reconnect');
     expect(offline.text()).toContain('mining.leeches.ankiOffline');
     expect(offline.text()).not.toContain('private sentence');
     await offline.get('[data-testid="leech-row--999888"]').trigger('click');

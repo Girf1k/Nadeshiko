@@ -3486,6 +3486,11 @@
       "deleteAll": "Hapus semua"
     },
     "cleared": "Data Card Health dihapus",
+    "limitedTitle": "Anki offline · Mode terbatas",
+    "limitedBody": "Hasil sinkronisasi terakhir ditampilkan. Gambar kartu tidak tersedia dan perubahan tidak dapat diterapkan.",
+    "reconnectHint": "Buka Anki di komputer untuk menyambungkan kembali.",
+    "reconnect": "Sambungkan kembali",
+    "connectionHelp": "Bantuan koneksi",
     "needsDesktop": "Buka Card Health di komputer dengan Anki untuk memperbarui hasil.",
     "syncError": "Sinkronisasi gagal",
     "privacy": "Menyimpan kata dan kalimat yang dianalisis ke akun Anda.",

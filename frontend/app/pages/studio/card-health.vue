@@ -2158,7 +2158,25 @@ onBeforeUnmount(() => {
       </div>
     </header>
 
-    <p v-if="needsDesktop" class="mb-3 text-sm text-ink-muted" role="status">{{ t('cardHealth.needsDesktop') }}</p>
+    <section v-if="!ankiConnected && !connecting && (lastChecked || accountReport)"
+      class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/15 bg-amber-500/5 px-4 py-3 text-sm">
+      <div class="flex flex-[1_1_36rem] items-start gap-2.5" role="status">
+        <UiBaseIcon :path="mdiAlertCircleOutline" size="20" class="shrink-0 text-amber-700 dark:text-amber-400" />
+        <div>
+          <h2 class="font-semibold text-amber-800 dark:text-amber-300">{{ t('cardHealth.limitedTitle') }}</h2>
+          <p class="mt-1 text-ink-muted">{{ t('cardHealth.limitedBody') }} {{ t(isMobile ? 'cardHealth.needsDesktop' : 'cardHealth.reconnectHint') }}</p>
+        </div>
+      </div>
+      <div v-if="!isMobile" class="flex flex-wrap items-center gap-4">
+        <button type="button" class="nd-btn" :disabled="syncing || metadataLoading || locked" @click="checkAnkiConnection(true)">
+          <UiBaseIcon :path="mdiRefresh" size="16" />{{ t('cardHealth.reconnect') }}
+        </button>
+        <NuxtLink :to="localePath('/studio/anki')" class="inline-flex items-center gap-1 text-ink-muted hover:text-ink hover:underline">
+          {{ t('cardHealth.connectionHelp') }}<UiBaseIcon :path="mdiChevronRight" size="16" />
+        </NuxtLink>
+      </div>
+    </section>
+    <p v-else-if="needsDesktop" class="mb-3 text-sm text-ink-muted" role="status">{{ t('cardHealth.needsDesktop') }}</p>
     <nav class="health-tabs nd-settings-segments mb-4 flex-wrap" :aria-label="t('mining.tabs.leeches')">
       <button v-for="tab in rescueTabs" :key="tab.id" type="button" :data-testid="'tab-' + tab.id"
         :aria-pressed="rescueTab === tab.id" @click="rescueTab = tab.id">

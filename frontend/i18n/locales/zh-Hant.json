@@ -3486,6 +3486,11 @@
       "deleteAll": "全部刪除"
     },
     "cleared": "已清除 Card Health 資料",
+    "limitedTitle": "Anki 未連線 · 功能受限",
+    "limitedBody": "目前顯示上次同步的結果。無法查看卡片圖片或套用變更。",
+    "reconnectHint": "請在電腦上開啟 Anki 以重新連線。",
+    "reconnect": "重新連線",
+    "connectionHelp": "連線說明",
     "needsDesktop": "在電腦上開啟 Anki 和 Card Health 以更新結果。",
     "syncError": "同步失敗",
     "privacy": "將單字和已分析的例句儲存至你的帳戶。",
