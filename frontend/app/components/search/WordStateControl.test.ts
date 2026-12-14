@@ -56,8 +56,13 @@ describe('WordStateControl', () => {
     expect(markWord).toHaveBeenCalledWith(7, null, 'word-entry');
   });
 
-  test('renders nothing until the state is known', () => {
+  test('lets the reader mark a word before its state arrives', async () => {
     wordStates.value = {};
-    expect(mountControl().find('[data-testid="word-state"]').exists()).toBe(false);
+    const wrapper = mountControl();
+    const button = wrapper.get('[data-testid="word-state-button"]');
+    expect(button.attributes('aria-label')).toBe('vocabulary.wordsTable.markAs');
+    await button.trigger('click');
+    await wrapper.get('[data-testid="word-state-known"]').trigger('click');
+    expect(markWord).toHaveBeenCalledWith(7, 'known', 'word-entry');
   });
 });

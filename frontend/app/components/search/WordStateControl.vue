@@ -66,6 +66,8 @@ function label(s: Shown): string {
   return t(`vocabulary.wordState.${s}`);
 }
 
+const buttonLabel = computed(() => (state.value ? label(state.value) : t('vocabulary.wordsTable.markAs')));
+
 function choose(next: VocabStateName | null) {
   open.value = false;
   if (next !== null && next === state.value) return;
@@ -75,24 +77,24 @@ function choose(next: VocabStateName | null) {
 </script>
 
 <template>
-  <span v-if="state" ref="root" class="word-state" data-testid="word-state">
+  <span ref="root" class="word-state" data-testid="word-state">
     <button
       type="button"
       class="word-state__btn"
-      :class="[`is-${state}`, `size-${size}`]"
+      :class="[`is-${state ?? 'unknown'}`, `size-${size}`]"
       :aria-expanded="open"
       aria-haspopup="menu"
-      :aria-label="label(state)"
-      :title="label(state)"
+      :aria-label="buttonLabel"
+      :title="buttonLabel"
       data-testid="word-state-button"
       @click.stop="open = !open"
     >
       <template v-if="size === 'entry'">
         <span class="word-state__dot" aria-hidden="true" />
-        <span>{{ label(state) }}</span>
+        <span>{{ buttonLabel }}</span>
         <svg class="word-state__chevron" viewBox="0 0 24 24" aria-hidden="true"><path :d="mdiChevronDown" fill="currentColor" /></svg>
       </template>
-      <svg v-else class="word-state__icon" viewBox="0 0 24 24" aria-hidden="true"><path :d="ICONS[state]" fill="currentColor" /></svg>
+      <svg v-else class="word-state__icon" viewBox="0 0 24 24" aria-hidden="true"><path :d="ICONS[state ?? 'unknown']" fill="currentColor" /></svg>
     </button>
     <span v-if="open" class="word-state__menu" role="menu" data-testid="word-state-menu">
       <button

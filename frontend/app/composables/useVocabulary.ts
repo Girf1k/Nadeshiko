@@ -327,6 +327,8 @@ export function useVocabulary() {
       const res = await $fetch<{ states: Record<number, WordStateInfo> }>('/v1/user/vocabulary/states', {
         query: { ids: String(wordId) },
       });
+      // A mark saved while the initial lookup was pending supersedes that response.
+      if (!force && wordStates.value[wordId]) return;
       wordStates.value = { ...wordStates.value, ...res.states };
     } catch (error) {
       handleApiError('vocabulary.loadWordState', error);

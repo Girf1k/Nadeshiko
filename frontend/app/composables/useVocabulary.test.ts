@@ -67,6 +67,18 @@ afterEach(() => {
 });
 
 describe('useVocabulary', () => {
+  test('a late initial lookup keeps a mark saved in the meantime', async () => {
+    const vocab = useVocabulary();
+    let finish!: (value: unknown) => void;
+    fetchMock.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+    const pending = vocab.loadWordState(42);
+    fetchMock.mockResolvedValueOnce({}).mockResolvedValueOnce(makeOverview());
+    await vocab.markWord(42, 'known');
+    finish({ states: { 42: { state: 'unknown', manual: false } } });
+    await pending;
+    expect(vocab.wordStates.value[42]).toEqual({ state: 'known', manual: true });
+  });
+
   test('answers every component that asks for the overview while it loads with one request', async () => {
     const ov = makeOverview();
     let finish!: (value: VocabularyOverview) => void;

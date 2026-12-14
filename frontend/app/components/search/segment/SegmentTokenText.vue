@@ -1746,7 +1746,7 @@ function reportDictionaryClick(dictionary: DictionaryId, surface: DictionaryLink
 .token-tooltip__state {
   flex: 0 0 auto;
   align-self: flex-start;
-  margin-top: -1px;
+  margin-top: 3px;
   margin-left: auto;
 }
 
@@ -1756,10 +1756,8 @@ function reportDictionaryClick(dictionary: DictionaryId, surface: DictionaryLink
   margin-left: 0;
 }
 
-/* One row with the note buttons: the same top (tools sit 3px down, the notes 1px back up) and no head gap
-   between their 24px boxes, so the spacing between icons is even. */
+/* Keep the same spacing between all 24px note and state buttons. */
 .token-tooltip__tools:has(.token-tooltip__notes) ~ .token-tooltip__state {
-  margin-top: 2px;
   margin-left: -8px;
 }
 
@@ -2120,7 +2118,7 @@ a.token-tooltip__word:hover {
   display: inline-flex;
   align-items: flex-start;
   min-width: 0;
-  margin: -1px 0 0;
+  margin: 0;
   padding: 0;
   border: 0;
 }
@@ -2191,8 +2189,8 @@ a.token-tooltip__word:hover {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
   padding: 0;
   border: 0;
   border-radius: 999px;
