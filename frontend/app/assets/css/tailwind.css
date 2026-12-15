@@ -27,16 +27,41 @@
     color: var(--ink-muted);
     background: var(--surface-lift);
   }
-  .health-badge.is-leech { color: rgb(180 83 9); background: rgb(245 158 11 / 0.14); }
-  .health-badge.is-due { color: var(--accent-hover); background: color-mix(in srgb, var(--accent) 14%, transparent); }
-  .health-badge.is-good { color: rgb(4 120 87); background: rgb(16 185 129 / 0.14); }
-  .dark .health-badge.is-leech { color: rgb(252 211 77); }
-  .dark .health-badge.is-due { color: var(--accent-soft); }
-  .dark .health-badge.is-good { color: rgb(110 231 183); }
+  .health-badge.is-leech {
+    color: rgb(180 83 9);
+    background: rgb(245 158 11 / 0.14);
+  }
+  .health-badge.is-due {
+    color: var(--accent-hover);
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+  }
+  .health-badge.is-good {
+    color: rgb(4 120 87);
+    background: rgb(16 185 129 / 0.14);
+  }
+  .dark .health-badge.is-leech {
+    color: rgb(252 211 77);
+  }
+  .dark .health-badge.is-due {
+    color: var(--accent-soft);
+  }
+  .dark .health-badge.is-good {
+    color: rgb(110 231 183);
+  }
   /* Supporting facts: the same badge, outlined instead of filled, so the status leads. */
-  .health-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; }
-  .health-facts:empty { display: none; }
-  .health-facts .health-badge:not(.is-leech, .is-good) { background: transparent; box-shadow: inset 0 0 0 1px var(--line-subtle); }
+  .health-facts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+  }
+  .health-facts:empty {
+    display: none;
+  }
+  .health-facts .health-badge:not(.is-leech, .is-good) {
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--line-subtle);
+  }
 
   /* `--level`: the JLPT hue of `data-level="n5"`…`"n1"`, the accent for anything else. */
   .nd-level {
@@ -910,7 +935,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .nd-sheet-panel { transition-duration: 1ms; }
+  .nd-sheet-panel {
+    transition-duration: 1ms;
+  }
 }
 
 /* Dropdown menu transition (see components/search/dropdown/DropdownContainer.vue). */
