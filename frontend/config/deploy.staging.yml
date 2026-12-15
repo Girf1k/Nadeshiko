@@ -1,5 +1,7 @@
 service: nadeshiko-frontend-stg
 image: natsume-197/nadeshiko-frontend-stg
+# Staging shares the 75 GB host disk with production; keep current + 1 rollback container instead of Kamal's default 5.
+retain_containers: 2
 
 servers:
   web:
