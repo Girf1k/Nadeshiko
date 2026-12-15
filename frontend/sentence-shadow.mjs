@@ -5,7 +5,7 @@ import { isIP } from 'node:net';
 
 const WINDOW = 900_000;
 const TOPIC = 'nadeshiko.sentence.shadow.v1';
-const route = /^\/(en|es|ja|zh|zh-hant|pt-BR|id)\/sentence\/[^/]+\/?$/;
+const route = /^\/(en|es|ja|zh|zh-hant|pt-BR|id)\/(sentence|search|kanji)\/[^/]+\/?$/;
 
 // One store per container. A global FIFO bounds both distinct keys and repeated paths.
 // Count repeats so 30 distinct pages out of 100 requests cannot trigger a match.
@@ -50,9 +50,9 @@ export function createWindow(cap = 50000) {
     const eligible = g.locales.size >= 3 && distinct * 10 >= g.count * 9;
     const level = !eligible || distinct < 30 ? 0 : distinct < 60 ? 30 : distinct < 120 ? 60 : 120;
     // A retry during a cooldown cannot shorten it by diluting the distinct ratio.
-    if (level >= 60 && (!g.until || now >= g.until || level > g.penalty)) {
+    if (level >= 30 && (!g.until || now >= g.until || level > g.penalty)) {
       g.penalty = level;
-      g.until = now + (level === 120 ? 300_000 : 60_000);
+      g.until = now + (level === 120 ? 300_000 : level === 60 ? 180_000 : 60_000);
     }
     const retry = g.until > now ? Math.ceil((g.until - now) / 1000) : 0;
     return { level, evicted, retry };
@@ -100,7 +100,7 @@ export function installShadow(meter, enforce = false) {
       const b = msg.browser ? browser.record(msg.cohort + msg.browser, msg.path, msg.locale, now) : null;
       if (a.evicted || b?.evicted) dropped.add(1, { reason: 'capacity' });
       observed.add(1, { cohort: msg.cohort, network: String(a.level), clearance: b ? String(b.level) : 'missing' });
-      return enforce ? a.retry : 0;
+      return enforce ? Math.max(a.retry, b?.retry ?? 0) : 0;
     };
     cluster.on('message', (worker, msg) => {
       if (msg?.topic !== TOPIC || !worker.isConnected()) return;
