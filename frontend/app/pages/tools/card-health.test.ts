@@ -81,7 +81,8 @@ const reader = { userId: 'reader', isLoggedIn: false };
 vi.stubGlobal('userStore', () => reader);
 vi.stubGlobal('$fetch', fetchMock);
 vi.stubGlobal('useI18n', () => ({
-  t: (k: string, args?: { n?: number; when?: string }) => ((args?.n ?? args?.when) == null ? k : `${k} ${args?.n ?? args?.when}`),
+  t: (k: string, args?: { n?: number; when?: string }) =>
+    (args?.n ?? args?.when) == null ? k : `${k} ${args?.n ?? args?.when}`,
   locale: ref('es'),
 }));
 vi.stubGlobal('useLocalePath', () => (p: string) => `/es${p}`);
@@ -223,7 +224,11 @@ function makeLeechResponse(overrides: Record<string, unknown> = {}) {
 
 /** Open one of the /search-style dropdowns (by its trigger's test id) and pick the item with this text. */
 // Leeches and frequent lapses are a filter menu on the Needs attention list.
-function attentionMenu(page: { findAllComponents: (c: typeof UiSelectMenu) => { props: (k: string) => unknown; vm: { $emit: (e: string, v: string) => void } }[] }) {
+function attentionMenu(page: {
+  findAllComponents: (
+    c: typeof UiSelectMenu,
+  ) => { props: (k: string) => unknown; vm: { $emit: (e: string, v: string) => void } }[];
+}) {
   const menu = page.findAllComponents(UiSelectMenu).find((c) => c.props('testId') === 'attention-filter');
   if (!menu) throw new Error('no attention filter');
   return menu;
@@ -837,7 +842,8 @@ describe('/tools/card-health', () => {
         return { result: [] };
       }
       if (action === 'deckNames') return leechFails && { result: leechFails.map((_, i) => `Deck ${i}`) };
-      if (action === 'multi') return { result: leechFails?.map((n) => ({ result: { lapse: { leechFails: n } }, error: null })) };
+      if (action === 'multi')
+        return { result: leechFails?.map((n) => ({ result: { lapse: { leechFails: n } }, error: null })) };
     });
     const page = mountPage();
     try {

@@ -632,10 +632,14 @@ test('orders cards to rescue by urgency, then by lapses', async () => {
     ],
   });
   await flushPromises();
-  const order = () => page.findAll('[data-testid=leeches-list] > li[data-note]').map((row) => row.attributes('data-note'));
+  const order = () =>
+    page.findAll('[data-testid=leeches-list] > li[data-note]').map((row) => row.attributes('data-note'));
   expect(order()).toEqual(['202', '203', '204', '201', '205']);
   // Each row says why it is listed.
-  const badges = (id: number) => ['row-status', 'row-due', 'row-failed'].filter((key) => page.find(`[data-note="${id}"] [data-testid=${key}]`).exists());
+  const badges = (id: number) =>
+    ['row-status', 'row-due', 'row-failed'].filter((key) =>
+      page.find(`[data-note="${id}"] [data-testid=${key}]`).exists(),
+    );
   expect(badges(202)).toEqual(['row-status', 'row-due', 'row-failed']);
   expect(badges(203)).toEqual(['row-status', 'row-due']);
   expect(badges(201)).toEqual(['row-status']);
@@ -653,12 +657,20 @@ test('lists only due cards in the due filter and drops a rescue until it fails a
       { id: 302, status: 'risk', word: '二', lapses: 7, urgency: 0 },
       { id: 303, status: 'leeches', word: '三', lapses: 12, urgency: 1 },
       { id: 304, status: 'leeches', word: '四', lapses: 12, urgency: 1, updatedAt: now },
-      { id: 305, status: 'risk', word: '五', lapses: 9, urgency: 1, updatedAt: now,
-        followUp: { since: now, total: 2, passed: 1, latestFailed: true, before: [], recent: [true, false] } },
+      {
+        id: 305,
+        status: 'risk',
+        word: '五',
+        lapses: 9,
+        urgency: 1,
+        updatedAt: now,
+        followUp: { since: now, total: 2, passed: 1, latestFailed: true, before: [], recent: [true, false] },
+      },
     ],
   });
   await flushPromises();
-  const ids = () => page.findAll('[data-testid=leeches-list] > li[data-note]').map((row) => row.attributes('data-note'));
+  const ids = () =>
+    page.findAll('[data-testid=leeches-list] > li[data-note]').map((row) => row.attributes('data-note'));
   expect(ids().sort()).toEqual(['302', '303', '305']);
   expect(page.emitted('due')?.at(-1)).toEqual([3]);
   await page.setProps({ view: 'attention' });
