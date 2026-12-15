@@ -47,21 +47,8 @@ export function createWindow(cap = 50000) {
     g.paths.set(path, (g.paths.get(path) ?? 0) + 1);
     g.locales.set(locale, (g.locales.get(locale) ?? 0) + 1);
     const distinct = g.paths.size;
-    const uniqueEnough = distinct * 10 >= g.count * 9;
-    const multiLocale = g.locales.size >= 3;
-    const level = !uniqueEnough
-      ? 0
-      : multiLocale
-        ? distinct < 30
-          ? 0
-          : distinct < 60
-            ? 30
-            : distinct < 120
-              ? 60
-              : 120
-        : distinct < 120
-          ? 0
-          : 120;
+    const eligible = g.locales.size >= 3 && distinct * 10 >= g.count * 9;
+    const level = !eligible || distinct < 30 ? 0 : distinct < 60 ? 30 : distinct < 120 ? 60 : 120;
     // A retry during a cooldown cannot shorten it by diluting the distinct ratio.
     if (level >= 30 && (!g.until || now >= g.until || level > g.penalty)) {
       g.penalty = level;

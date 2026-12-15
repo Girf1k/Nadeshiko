@@ -33,17 +33,17 @@ if (cluster.isWorker) {
     assert.equal(w.record('b', 1, 'ja', 0).level, 0);
     assert.equal(w.record('a', 61, 'ja', 900000).level, 0);
   });
-  test('requires three locales for 30/60 tiers, 90 percent distinct paths, and catches single-locale at 120', () => {
+  test('requires three locales and 90 percent distinct paths, never throttling single-locale study', () => {
     const w = createWindow();
     for (let i = 0; i < 36; i++) assert.equal(w.record('a', i, i % 2, 0).level, 0);
     for (let i = 0; i < 4; i++) assert.equal(w.record('a', 0, 2, 0).level, 30);
     assert.equal(w.record('a', 0, 2, 0).level, 0);
 
     const mono = createWindow();
-    for (let i = 0; i < 120; i++) {
+    for (let i = 0; i < 150; i++) {
       const { level, retry } = mono.record('m', i, 'en', 0);
-      assert.equal(level, i < 119 ? 0 : 120);
-      assert.equal(retry, i < 119 ? 0 : 300);
+      assert.equal(level, 0);
+      assert.equal(retry, 0);
     }
   });
   test('eviction at capacity only removes the oldest event', () => {
