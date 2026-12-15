@@ -3477,9 +3477,7 @@
     "monitoring": "経過観察中",
     "beforeRescue": "救済前",
     "afterRescue": "救済後",
-    "reviewHint": "救済前の直近10回と救済後の全復習を比較します。点は各期間の直近10回の結果です。緑は正解、黄は不正解です。",
     "moreActions": "その他の操作",
-    "updateOptions": "更新オプション",
     "replaceExample": "例文を変更",
     "examples": "例文",
     "useSentence": "この例文を使う",
@@ -3516,7 +3514,6 @@
     "failedRecently": "今月失敗",
     "tab": "すべてのカード",
     "allIssues": "すべての問題",
-    "cardProblems": "このカードの問題",
     "why": {
       "leech": "{n}回の失敗でAnkiにリーチとしてタグ付けされました。分かりやすい例文に替えると定着しやすくなります。",
       "leechPlain": "復習で何度も失敗したため、Ankiにリーチとしてタグ付けされました。分かりやすい例文に替えると定着しやすくなります。",
@@ -3555,7 +3552,7 @@
     "needMapping": "Anki の設定でノートタイプを選び、単語が入っているフィールドをキーフィールドに指定してください。",
     "needVocabulary": "単語帳に既知語を追加してください。",
     "unavailable": "未確認",
-    "failed": "スキャンが完了しませんでした。AnkiConnect を確認して再試行してください。",
+    "failed": "Anki が開いていて AnkiConnect が動作していることを確認して、再試行してください。",
     "clear": {
       "analysis": "解析結果",
       "analysisHint": "結果とキャッシュを削除します。",
@@ -3580,7 +3577,31 @@
     "skipped": "未評価の例文 · {n}",
     "sentences": "例文",
     "partialMappingTitle": "未設定のAnkiフィールドがあります",
-    "partialMappingBody": "Anki設定で{fields}を割り当てるまで、カードヘルスに表示できません。"
+    "partialMappingBody": "Anki設定で{fields}を割り当てるまで、カードヘルスに表示できません。",
+    "parts": {
+      "sentence": "例文",
+      "translation": "翻訳",
+      "audio": "音声",
+      "image": "画像",
+      "info": "出典"
+    },
+    "rescueSettings": {
+      "autoplay": "音声を自動再生"
+    },
+    "rescueParts": "この例文から使う",
+    "reasons": {
+      "allKnown": "すべて既知",
+      "unknown": "未知語 {n} 語"
+    },
+    "beforeAfter": "救済前 → 救済後の正解数",
+    "impact": {
+      "improved": "{total}枚中{n}枚が改善",
+      "rate": "復習の正解率 {after}%（以前は {before}%）"
+    },
+    "progressWaiting": "救済後の復習はまだありません。",
+    "progressAfter": "救済後 {total} 回中 {passed} 回正解",
+    "progressBefore": "以前は {total} 回中 {passed} 回",
+    "failedTitle": "スキャンが完了しませんでした"
   },
   "mining": {
     "menu": {
@@ -3622,13 +3643,11 @@
       "emptyTitle": "対象のリーチはありません",
       "emptyDesc": "この条件に一致するカードはありません。",
       "suspendedBadge": "一時停止中",
-      "openSearch": "検索",
       "openInAnki": "Ankiで開く",
       "moreClips": "他のクリップ",
       "noMoreClips": "この単語の追加クリップは見つかりませんでした。",
       "searchExamples": "例文を探す",
       "findSentence": "候補の例文が見つかりません",
-      "searchHint": "別の読み方や関連する表現で検索してみてください。",
       "undoReady": "Ankiで更新済み",
       "revertInAnki": "Ankiで元に戻す",
       "mobileOfflineHint": "カードの更新はPCでAnkiを起動して行ってください。",
@@ -3647,26 +3666,23 @@
       "updateFailed": "Ankiノートの更新に失敗しました。",
       "revertSuccess": "Ankiで「{word}」を元に戻しました",
       "revertFailed": "Ankiノートの復元に失敗しました。",
-      "markKnown": "既知にする",
-      "dismissWord": "無視する",
       "markedKnown": "既知としてマークしました",
       "markedIgnored": "単語を無視しました",
-      "autoplay": "自動再生",
       "doneTitle": "全部クリア！",
       "doneDesc": "このフィルターのリーチをすべて確認しました。",
       "doneAgain": "最初に戻る",
-      "skip": "スキップ",
       "rescue": "カードを更新",
       "next": "次の単語",
       "noSentence": "例文なし",
-      "fieldsLabel": "置き換えるフィールド",
       "listTitle": "{n}語",
       "position": "{n} / {total}",
       "prevWord": "前の単語",
       "nextWord": "次の単語",
       "audio": "音声",
       "imageNotSaved": "現在のAnki設定では画像は保存されません",
-      "unchanged": "変更なし"
+      "unchanged": "変更なし",
+      "leechTagRemoved": "leech タグを削除",
+      "unsuspended": "カードの保留を解除"
     }
   }
 }

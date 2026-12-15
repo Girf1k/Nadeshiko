@@ -3477,9 +3477,7 @@
     "monitoring": "Monitoring",
     "beforeRescue": "Before rescue",
     "afterRescue": "After rescue",
-    "reviewHint": "Before shows up to 10 previous reviews. After includes all subsequent reviews. Dots show the latest 10 per period, green for passed and amber for failed.",
     "moreActions": "More actions",
-    "updateOptions": "Update options",
     "replaceExample": "Replace example",
     "examples": "Examples",
     "useSentence": "Use sentence",
@@ -3516,7 +3514,6 @@
     "failedRecently": "Failed this month",
     "tab": "All cards",
     "allIssues": "All issues",
-    "cardProblems": "What's wrong with this card",
     "why": {
       "leech": "Anki tagged it as a leech after {n} failed reviews. A clearer sentence often helps it stick.",
       "leechPlain": "Anki tagged it as a leech because it keeps being failed in review. A clearer sentence often helps it stick.",
@@ -3555,7 +3552,7 @@
     "needMapping": "In Anki settings, select your note type and set the key field to the field that contains the word.",
     "needVocabulary": "Add known words to Vocabulary.",
     "unavailable": "Not verified",
-    "failed": "Scan incomplete. Check AnkiConnect and try again.",
+    "failed": "Check that Anki is open and AnkiConnect is running, then try again.",
     "clear": {
       "analysis": "Analysis",
       "analysisHint": "Clear results and cached checks.",
@@ -3580,7 +3577,31 @@
     "skipped": "Sentences not assessed · {n}",
     "sentences": "Sentences",
     "partialMappingTitle": "Some Anki fields are not assigned",
-    "partialMappingBody": "Card Health cannot display {fields} until you map those fields in Anki settings."
+    "partialMappingBody": "Card Health cannot display {fields} until you map those fields in Anki settings.",
+    "parts": {
+      "sentence": "Sentence",
+      "translation": "Translation",
+      "audio": "Audio",
+      "image": "Image",
+      "info": "Source"
+    },
+    "rescueSettings": {
+      "autoplay": "Play audio automatically"
+    },
+    "rescueParts": "Take from this sentence",
+    "reasons": {
+      "allKnown": "All words known",
+      "unknown": "{n} unknown word | {n} unknown words"
+    },
+    "beforeAfter": "Passed reviews before → after the rescue",
+    "impact": {
+      "improved": "{n} of {total} card improved | {n} of {total} cards improved",
+      "rate": "{after}% of their reviews passed, was {before}%"
+    },
+    "progressWaiting": "No reviews since the rescue yet.",
+    "progressAfter": "{passed} of {total} review passed since the rescue | {passed} of {total} reviews passed since the rescue",
+    "progressBefore": "{passed} of {total} before | {passed} of {total} before",
+    "failedTitle": "Scan incomplete"
   },
   "mining": {
     "menu": {
@@ -3622,13 +3643,11 @@
       "emptyTitle": "No leeches to rescue here",
       "emptyDesc": "No cards match this filter.",
       "suspendedBadge": "Suspended",
-      "openSearch": "Search",
       "openInAnki": "Open in Anki",
       "moreClips": "More clips",
       "noMoreClips": "No more clips found for this word.",
       "searchExamples": "Search examples",
       "findSentence": "No suggestions found",
-      "searchHint": "Try a different reading or a related expression.",
       "undoReady": "Updated in Anki",
       "revertInAnki": "Revert in Anki",
       "mobileOfflineHint": "Open on desktop with Anki to update cards.",
@@ -3647,26 +3666,23 @@
       "updateFailed": "Could not update the note in Anki.",
       "revertSuccess": "Restored \"{word}\" in Anki",
       "revertFailed": "Could not revert the note in Anki.",
-      "markKnown": "Mark known",
-      "dismissWord": "Ignore",
       "markedKnown": "Marked as known",
       "markedIgnored": "Word ignored",
-      "autoplay": "Autoplay",
       "doneTitle": "Feed cleared",
       "doneDesc": "You went through every leech in this filter.",
       "doneAgain": "Back to the top",
-      "skip": "Skip",
       "rescue": "Update card",
       "next": "Next word",
       "noSentence": "No sentence",
-      "fieldsLabel": "Fields to replace",
       "listTitle": "{n} words",
       "position": "{n} of {total}",
       "prevWord": "Previous word",
       "nextWord": "Next word",
       "audio": "Audio",
       "imageNotSaved": "Your Anki setup doesn’t save the image",
-      "unchanged": "unchanged"
+      "unchanged": "unchanged",
+      "leechTagRemoved": "Leech tag removed",
+      "unsuspended": "Card unsuspended"
     }
   }
 }

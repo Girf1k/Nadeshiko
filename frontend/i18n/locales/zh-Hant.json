@@ -3477,9 +3477,7 @@
     "monitoring": "觀察中",
     "beforeRescue": "挽救前",
     "afterRescue": "挽救後",
-    "reviewHint": "比較挽救前最近 10 次和挽救後的所有複習。圓點顯示各時段最近 10 次的結果，綠色表示正確，黃色表示錯誤。",
     "moreActions": "更多操作",
-    "updateOptions": "更新選項",
     "replaceExample": "更換例句",
     "examples": "例句",
     "useSentence": "使用此例句",
@@ -3516,7 +3514,6 @@
     "failedRecently": "本月失敗",
     "tab": "全部卡片",
     "allIssues": "所有問題",
-    "cardProblems": "這張卡片的問題",
     "why": {
       "leech": "複習失敗 {n} 次後，Anki 將其標記為 leech。換一個更清楚的例句通常有助於記住。",
       "leechPlain": "因為複習中反覆失敗，Anki 將其標記為 leech。換一個更清楚的例句通常有助於記住。",
@@ -3555,7 +3552,7 @@
     "needMapping": "在 Anki 設定中選擇筆記類型，並將包含單字的欄位設為關鍵欄位。",
     "needVocabulary": "請在詞彙中新增已知單字。",
     "unavailable": "未驗證",
-    "failed": "掃描未完成。請檢查 AnkiConnect 後重試。",
+    "failed": "請確認 Anki 已開啟且 AnkiConnect 正在執行，然後重試。",
     "clear": {
       "analysis": "分析",
       "analysisHint": "清除結果和快取。",
@@ -3580,7 +3577,31 @@
     "skipped": "未評估例句 · {n}",
     "sentences": "例句",
     "partialMappingTitle": "部分 Anki 欄位尚未指派",
-    "partialMappingBody": "在 Anki 設定中對應 {fields} 欄位之前，卡片健康無法顯示這些內容。"
+    "partialMappingBody": "在 Anki 設定中對應 {fields} 欄位之前，卡片健康無法顯示這些內容。",
+    "parts": {
+      "sentence": "例句",
+      "translation": "翻譯",
+      "audio": "音訊",
+      "image": "圖片",
+      "info": "出處"
+    },
+    "rescueSettings": {
+      "autoplay": "自動播放音訊"
+    },
+    "rescueParts": "從此例句使用",
+    "reasons": {
+      "allKnown": "全部已知",
+      "unknown": "{n} 個生詞"
+    },
+    "beforeAfter": "修復前 → 修復後的通過次數",
+    "impact": {
+      "improved": "{total} 張卡片中有 {n} 張改善",
+      "rate": "複習通過率 {after}%，之前為 {before}%"
+    },
+    "progressWaiting": "修復後還沒有複習。",
+    "progressAfter": "修復後 {total} 次複習通過 {passed} 次",
+    "progressBefore": "之前 {total} 次通過 {passed} 次",
+    "failedTitle": "掃描未完成"
   },
   "mining": {
     "menu": {
@@ -3622,13 +3643,11 @@
       "emptyTitle": "目前沒有需要救援的難詞",
       "emptyDesc": "沒有符合此篩選條件的卡片。",
       "suspendedBadge": "已暫停",
-      "openSearch": "搜尋",
       "openInAnki": "在 Anki 中開啟",
       "moreClips": "更多片段",
       "noMoreClips": "找不到該詞的更多片段。",
       "searchExamples": "搜尋例句",
       "findSentence": "找不到推薦例句",
-      "searchHint": "試試其他讀音或相關表達。",
       "undoReady": "已在 Anki 中更新",
       "revertInAnki": "在 Anki 中復原",
       "mobileOfflineHint": "請在電腦上開啟 Anki 以更新卡片。",
@@ -3647,26 +3666,23 @@
       "updateFailed": "無法更新 Anki 筆記。",
       "revertSuccess": "已在 Anki 中還原「{word}」",
       "revertFailed": "無法復原 Anki 筆記修改。",
-      "markKnown": "標記為已掌握",
-      "dismissWord": "忽略",
       "markedKnown": "已標記為掌握",
       "markedIgnored": "已忽略該詞",
-      "autoplay": "自動播放",
       "doneTitle": "全部清空！",
       "doneDesc": "你已看完此篩選中的所有難記卡。",
       "doneAgain": "回到頂部",
-      "skip": "跳過",
       "rescue": "更新卡片",
       "next": "下一個單字",
       "noSentence": "無例句",
-      "fieldsLabel": "要替換的欄位",
       "listTitle": "{n} 個單字",
       "position": "{n} / {total}",
       "prevWord": "上一個單字",
       "nextWord": "下一個單字",
       "audio": "音訊",
       "imageNotSaved": "你的 Anki 設定不會儲存圖片",
-      "unchanged": "不變"
+      "unchanged": "不變",
+      "leechTagRemoved": "已移除 leech 標籤",
+      "unsuspended": "已取消暫停卡片"
     }
   }
 }

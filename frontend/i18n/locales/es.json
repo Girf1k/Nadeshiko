@@ -3477,9 +3477,7 @@
     "monitoring": "En seguimiento",
     "beforeRescue": "Antes del rescate",
     "afterRescue": "Después del rescate",
-    "reviewHint": "Se comparan hasta 10 repasos previos con todos los posteriores. Los puntos muestran los últimos 10 de cada período, en verde los aciertos y en ámbar los fallos.",
     "moreActions": "Más acciones",
-    "updateOptions": "Opciones de actualización",
     "replaceExample": "Cambiar ejemplo",
     "examples": "Ejemplos",
     "useSentence": "Usar frase",
@@ -3516,7 +3514,6 @@
     "failedRecently": "Fallada este mes",
     "tab": "Todas las tarjetas",
     "allIssues": "Todos los problemas",
-    "cardProblems": "Qué le pasa a esta tarjeta",
     "why": {
       "leech": "Anki la marcó como leech tras {n} fallos en repaso. Una frase más clara suele ayudar a fijarla.",
       "leechPlain": "Anki la marcó como leech porque falla una y otra vez en repaso. Una frase más clara suele ayudar a fijarla.",
@@ -3555,7 +3552,7 @@
     "needMapping": "En los ajustes de Anki, elige el tipo de nota y selecciona como campo clave el que contiene la palabra.",
     "needVocabulary": "Añade palabras conocidas a Vocabulario.",
     "unavailable": "Sin verificar",
-    "failed": "No se completó la lectura. Comprueba AnkiConnect y vuelve a intentarlo.",
+    "failed": "Comprueba que Anki esté abierto y AnkiConnect funcionando, y vuelve a intentarlo.",
     "clear": {
       "analysis": "Análisis",
       "analysisHint": "Borra los resultados y la caché.",
@@ -3580,7 +3577,31 @@
     "skipped": "Frases sin evaluar · {n}",
     "sentences": "Frases",
     "partialMappingTitle": "Faltan campos de Anki por asignar",
-    "partialMappingBody": "Card Health no puede mostrar {fields} hasta que asignes esos campos en la configuración de Anki."
+    "partialMappingBody": "Card Health no puede mostrar {fields} hasta que asignes esos campos en la configuración de Anki.",
+    "parts": {
+      "sentence": "Oración",
+      "translation": "Traducción",
+      "audio": "Audio",
+      "image": "Imagen",
+      "info": "Fuente"
+    },
+    "rescueSettings": {
+      "autoplay": "Reproducir audio automáticamente"
+    },
+    "rescueParts": "Tomar de esta oración",
+    "reasons": {
+      "allKnown": "Todas conocidas",
+      "unknown": "{n} palabra nueva | {n} palabras nuevas"
+    },
+    "beforeAfter": "Repasos acertados antes → después del rescate",
+    "impact": {
+      "improved": "{n} de {total} tarjeta mejoró | {n} de {total} tarjetas mejoraron",
+      "rate": "aciertas el {after} % de sus repasos, antes el {before} %"
+    },
+    "progressWaiting": "Aún no hay repasos desde el rescate.",
+    "progressAfter": "{passed} de {total} repaso acertado desde el rescate | {passed} de {total} repasos acertados desde el rescate",
+    "progressBefore": "antes, {passed} de {total} | antes, {passed} de {total}",
+    "failedTitle": "No se completó la lectura"
   },
   "mining": {
     "menu": {
@@ -3622,13 +3643,11 @@
       "emptyTitle": "Sin leeches que rescatar",
       "emptyDesc": "Ninguna tarjeta coincide con este filtro.",
       "suspendedBadge": "Suspendida",
-      "openSearch": "Buscar",
       "openInAnki": "Abrir en Anki",
       "moreClips": "Más clips",
       "noMoreClips": "No se encontraron más clips para esta palabra.",
       "searchExamples": "Buscar ejemplos",
       "findSentence": "No encontramos sugerencias",
-      "searchHint": "Prueba con otra lectura o una expresión relacionada.",
       "undoReady": "Actualizada en Anki",
       "revertInAnki": "Deshacer en Anki",
       "mobileOfflineHint": "Abre en PC con Anki para actualizar tarjetas.",
@@ -3647,26 +3666,23 @@
       "updateFailed": "No se pudo actualizar la nota en Anki.",
       "revertSuccess": "Se restauró «{word}» en Anki",
       "revertFailed": "No se pudo deshacer el cambio en Anki.",
-      "markKnown": "Marcar conocida",
-      "dismissWord": "Ignorar",
       "markedKnown": "Marcada como conocida",
       "markedIgnored": "Palabra ignorada",
-      "autoplay": "Reproducción automática",
       "doneTitle": "Feed completado",
       "doneDesc": "Recorriste todos los leeches de este filtro.",
       "doneAgain": "Volver al inicio",
-      "skip": "Saltar",
       "rescue": "Actualizar tarjeta",
       "next": "Siguiente palabra",
       "noSentence": "Sin oración",
-      "fieldsLabel": "Campos a reemplazar",
       "listTitle": "{n} palabras",
       "position": "{n} de {total}",
       "prevWord": "Palabra anterior",
       "nextWord": "Siguiente palabra",
       "audio": "Audio",
       "imageNotSaved": "Tu configuración de Anki no guarda la imagen",
-      "unchanged": "sin cambios"
+      "unchanged": "sin cambios",
+      "leechTagRemoved": "Tag leech quitado",
+      "unsuspended": "Tarjeta reactivada"
     }
   }
 }

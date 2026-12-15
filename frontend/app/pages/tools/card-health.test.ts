@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
+import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { ref, shallowRef } from 'vue';
 import type { HealthSession } from '~/utils/liveLeeches';
@@ -254,6 +254,13 @@ async function pickFromMenu(
   );
   if (!item) throw new Error(`no menu item ${text}`);
   item.click();
+  await flushPromises();
+}
+
+/** Rescue options sit on the chosen sentence and apply to the open card only. */
+async function setRescueOption(page: VueWrapper, testid: string, value: boolean) {
+  const option = page.get(`[data-testid="${testid}"]`);
+  if ((option.attributes('aria-pressed') === 'true') !== value) await option.trigger('click');
   await flushPromises();
 }
 
@@ -1142,7 +1149,7 @@ describe('/tools/card-health', () => {
     expect(wrapper.find('[data-testid="leeches-empty"]').exists()).toBe(true);
   });
 
-  test('returning from Anki preserves unchecked fields in the open note', async () => {
+  test('returning from Anki keeps the parts skipped in the open note', async () => {
     findNotes.mockReturnValue([999888]);
     fetchMock.mockImplementation(async (url: string) =>
       url.includes('/search?') ? { words: [] } : { clips: makeLeechResponse().items[0]!.clips },
@@ -1151,11 +1158,10 @@ describe('/tools/card-health', () => {
     await flushPromises();
     await wrapper.get('[data-testid="leech-row--999888"]').trigger('click');
     await flushPromises();
-    await wrapper.get('[data-testid="rescue-settings"]').trigger('click');
-    await wrapper.get('[data-testid="leech-field-Sentence"]').trigger('change');
+    await setRescueOption(wrapper, 'rescue-part-sentence', false);
     window.dispatchEvent(new Event('focus'));
     await flushPromises();
-    // One queue search per visit and a cheap change query on return.
+    // One queue search per visit and a cheap change query on return; the skipped sentence stays skipped.
     expect(findNotes).toHaveBeenCalledTimes(3);
     expect(wrapper.get('[data-testid="leech-new-card"]').text()).toContain('private sentence');
   });
@@ -1198,24 +1204,34 @@ describe('/tools/card-health', () => {
     await page.get('[data-testid="leech-row--999888"]').trigger('click');
     await flushPromises();
     // The dialog says why the card is here: its review state and what the content checks found.
-    const problems = page.get('[data-testid="leech-inspector"] [data-testid="card-problems"]');
+    const problems = page.get('[data-testid="card-problems"]');
     expect(problems.text()).toContain('cardHealth.why.leech 12');
     expect(problems.find('[data-problem="status"]').text()).toContain('vocabulary.wordsTable.leechBadge');
-    expect(problems.find('[data-problem="sentenceAudio"]').text()).toContain('cardHealth.sentenceAudio');
-    expect(problems.find('[data-problem="sentenceAudio"]').text()).toContain('cardHealth.why.sentenceAudio');
+    // What the content checks found sits under the status, like the row's footer.
+    const facts = page.get('[data-testid="card-facts"]');
+    expect(facts.find('[data-problem="sentenceAudio"]').text()).toContain('cardHealth.sentenceAudio');
+    expect(facts.find('[data-problem="sentenceAudio"]').text()).toContain('cardHealth.why.sentenceAudio');
     expect(
       page.get('[data-testid="leech-row--999888"] [data-testid=status-details]').attributes('aria-label'),
     ).toContain('cardHealth.sentenceAudio');
     ankiGetSnapshotMock.mockResolvedValueOnce(null);
     await page.get('[data-testid="compare-rescue"]').trigger('click');
     await flushPromises();
-    const preview = page.get('[data-testid="rescue-comparison"]');
-    const faces = () => preview.findAll('iframe').map((frame) => frame.attributes('srcdoc'));
+    const comparison = () => page.get('[data-testid="rescue-comparison"]');
+    const faces = () =>
+      comparison()
+        .findAll('iframe')
+        .map((frame) => frame.attributes('srcdoc'));
     expect(faces()[0]).toContain('private sentence');
     expect(faces()[1]).toContain('勇気を出して');
-    await page.get('[data-testid="rescue-settings"]').trigger('click');
-    await page.get('[data-testid="leech-field-Sentence"]').trigger('change');
-    expect(faces()[1]).toContain('private sentence');
+    // Parts are chosen on the sentence in Examples; Preview then shows the card that keeps Anki's sentence.
+    await page.get('[aria-label="cardHealth.compare"] button').trigger('click');
+    await setRescueOption(page, 'rescue-part-sentence', false);
+    await page.get('[data-testid="compare-rescue"]').trigger('click');
+    await flushPromises();
+    const preview = comparison();
+    // The new face keeps the sentence Anki has now.
+    expect(faces()[1]).toContain('古い例文');
     expect(faces()[1]).not.toContain('勇気を出して');
     await preview.get('button').trigger('click');
     expect(faces().every((html) => html?.includes('word') && !html.includes('private sentence'))).toBe(true);
@@ -1513,7 +1529,10 @@ describe('/tools/card-health', () => {
         unsuspendCards: true,
       }),
     );
-    expect(toastSuccess).toHaveBeenCalledWith('勇気 · mining.leeches.undoReady', 'top-right');
+    expect(toastSuccess).toHaveBeenCalledWith(
+      '勇気 · mining.leeches.undoReady · mining.leeches.leechTagRemoved · mining.leeches.unsuspended',
+      'top-right',
+    );
     expect(wrapper.find('[data-testid="leech-undo-banner"]').exists()).toBe(false);
 
     await wrapper.get('[data-testid="leech-undo-btn"]').trigger('click');
@@ -1751,8 +1770,8 @@ describe('/tools/card-health', () => {
     expect(rows[0]!.find('[data-testid="open-context"]').exists()).toBe(true);
     expect(rows[0]!.get('button[aria-pressed]').attributes('aria-label')).toBe('cardHealth.useSentence 1');
     expect(rows[1]!.get('button[aria-pressed]').attributes('aria-label')).toBe('cardHealth.useSentence 2');
-    expect(choices[0]!.text()).toContain('cardHealth.selectedSentence');
-    expect(choices[1]!.text()).toContain('cardHealth.useSentence');
+    expect(choices[0]!.attributes('title')).toBe('cardHealth.selectedSentence');
+    expect(choices[1]!.attributes('title')).toBe('cardHealth.useSentence');
     await rows[1]!.get('[data-testid="audio-play-button"]').trigger('click');
     expect(previewMock).toHaveBeenLastCalledWith(
       expect.objectContaining({ segment: expect.objectContaining({ publicId: 'second' }) }),
@@ -1770,8 +1789,8 @@ describe('/tools/card-health', () => {
     expect(rows[0]!.attributes('data-selected')).toBe('false');
     expect(rows[1]!.classes()).not.toContain('nd-row-active');
     expect(choices[0]!.attributes('aria-pressed')).toBe('false');
-    expect(choices[0]!.text()).toContain('cardHealth.useSentence');
-    expect(choices[1]!.text()).toContain('cardHealth.selectedSentence');
+    expect(choices[0]!.attributes('title')).toBe('cardHealth.useSentence');
+    expect(choices[1]!.attributes('title')).toBe('cardHealth.selectedSentence');
     // Clicking anywhere on a card also selects it.
     await rows[0]!.trigger('click');
     expect(rows[0]!.attributes('data-selected')).toBe('true');
@@ -1781,25 +1800,18 @@ describe('/tools/card-health', () => {
     expect(ankiUpdateLeechNoteMock).not.toHaveBeenCalled();
   });
 
-  test('keeps secondary actions in the menu and summarizes only enabled updates', async () => {
+  test('offers Open in Anki directly and lets each card keep its leech tag and suspension', async () => {
     fetchMock.mockResolvedValue(makeLeechResponse());
     const page = mountPage();
     await flushPromises();
     await page.get('[data-testid="leech-row-500"]').trigger('click');
     await flushPromises();
-    const menu = page.get('[data-testid="rescue-actions"]');
-    expect(menu.attributes('aria-expanded')).toBe('false');
-    await menu.trigger('click');
-    expect(page.get('[data-testid="dropdown-menu"]').text()).toContain('mining.leeches.openInAnki');
-    await menu.trigger('click');
-    const options = page.get('[data-testid="rescue-settings"]');
-    expect(options.text()).toContain('mining.leeches.removeLeechTag');
-    expect(options.text()).toContain('mining.leeches.unsuspendCard');
-    await options.trigger('click');
-    for (const toggle of page.findAll('#rescue-fields .nd-settings-switch')) await toggle.setValue(false);
-    await options.trigger('click');
-    expect(options.text()).not.toContain('mining.leeches.removeLeechTag');
-    expect(options.text()).not.toContain('mining.leeches.unsuspendCard');
+    expect(page.find('[data-testid="rescue-actions"]').exists()).toBe(false);
+    expect(page.get('[data-testid="open-in-anki"]').attributes('aria-label')).toBe('mining.leeches.openInAnki');
+    // The footer has no options: they sit on the chosen sentence.
+    expect(page.find('[data-testid="rescue-settings"]').exists()).toBe(false);
+    await setRescueOption(page, 'rescue-remove-leech', false);
+    await setRescueOption(page, 'rescue-unsuspend', false);
     await page.get('[data-testid="leech-update-anki-btn"]').trigger('click');
     await flushPromises();
     expect(ankiUpdateLeechNoteMock).toHaveBeenCalledWith(
@@ -1871,22 +1883,11 @@ describe('/tools/card-health', () => {
     expect(wrapper.get('[data-testid="leech-old-card"]').text()).toContain('古い例文');
     expect(wrapper.get('[data-testid="leech-new-card"]').text()).toContain('勇気を出して');
 
-    const settings = wrapper.get('[data-testid="rescue-settings"]');
-    expect(settings.attributes('aria-expanded')).toBe('false');
-    expect(settings.text()).toContain('3/3');
-    expect(settings.text()).not.toContain('SentenceAudio');
-    expect(wrapper.find('#rescue-fields').exists()).toBe(false);
-    await settings.trigger('click');
-    expect(wrapper.get('#rescue-fields').text()).toContain('SentenceAudio');
-    await wrapper.get('[data-testid="leech-field-Sentence"]').trigger('change');
-
+    await setRescueOption(wrapper, 'rescue-part-sentence', false);
     expect(wrapper.get('[data-testid="leech-new-card"]').text()).toContain('古い例文');
-    expect(settings.text()).toContain('2/3');
-    expect(settings.attributes('aria-expanded')).toBe('true');
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    await flushPromises();
-    expect(settings.attributes('aria-expanded')).toBe('false');
     expect(wrapper.find('[data-testid="leech-inspector"]').exists()).toBe(true);
+    await setRescueOption(wrapper, 'rescue-part-audio', false);
+    await setRescueOption(wrapper, 'rescue-part-image', false);
     expect(wrapper.get('[data-testid="leech-new-card"]').text()).toContain('mining.leeches.unchanged');
   });
 
@@ -1904,11 +1905,11 @@ describe('/tools/card-health', () => {
     await flushPromises();
     await wrapper.get('[data-testid="leech-update-anki-btn"]').trigger('click');
     await flushPromises();
-    expect(wrapper.get('[data-testid="leech-inspector"]').text()).toContain('今日');
+    expect(wrapper.get('[data-testid="leech-word"]').text()).toContain('今日');
     await wrapper.get('[data-testid="leech-undo-btn"]').trigger('click');
     await flushPromises();
     expect(ankiRevertLeechNoteMock).toHaveBeenCalledWith(expect.objectContaining({ noteId: 999888 }));
-    expect(wrapper.get('[data-testid="leech-inspector"]').text()).toContain('今日');
+    expect(wrapper.get('[data-testid="leech-word"]').text()).toContain('今日');
     wrapper.unmount();
   });
 
@@ -1930,7 +1931,7 @@ describe('/tools/card-health', () => {
     await flushPromises();
     const prev = page.get('button[aria-label="mining.leeches.prevWord"]');
     const next = page.get('button[aria-label="mining.leeches.nextWord"]');
-    const current = () => page.get('[data-testid="leech-inspector"] h2').text();
+    const current = () => page.get('[data-testid="leech-word"]').text();
     expect(prev.attributes('disabled')).toBeDefined();
     await next.trigger('click');
     expect(current()).toContain('word4');
@@ -1996,14 +1997,14 @@ describe('/tools/card-health', () => {
     const next = page.get('button[aria-label="mining.leeches.nextWord"]');
     await next.trigger('click');
     expect(next.attributes('aria-busy')).toBe('true');
-    expect(page.get('[data-testid="leech-inspector"] h2').text()).toContain('word1');
+    expect(page.get('[data-testid="leech-word"]').text()).toContain('word1');
     expect(page.get('[data-testid="leech-update-anki-btn"]').attributes('disabled')).toBeDefined();
     resolve();
     await flushPromises();
     expect(searches).toEqual(['word1', 'word2', 'word3', 'word4']);
-    expect(page.get('[data-testid="leech-inspector"] h2').text()).toContain('word4');
+    expect(page.get('[data-testid="leech-word"]').text()).toContain('word4');
     await page.get('button[aria-label="mining.leeches.prevWord"]').trigger('click');
-    expect(page.get('[data-testid="leech-inspector"] h2').text()).toContain('word1');
+    expect(page.get('[data-testid="leech-word"]').text()).toContain('word1');
     expect(searches).toHaveLength(4);
     expect(ankiUpdateLeechNoteMock).not.toHaveBeenCalled();
     page.unmount();
@@ -2027,7 +2028,8 @@ describe('/tools/card-health', () => {
     await flushPromises();
     await page.get('[data-testid="leech-row--1"]').trigger('click');
     await flushPromises();
-    expect(searches).toEqual(['word1', 'word2', 'word3', 'word4']);
+    // The open word, the empty ones after it, and one prefetch of the next word with sentences.
+    expect(searches).toEqual(['word1', 'word2', 'word3', 'word4', 'word5']);
     previewMock.mockClear();
     await page.get('button[aria-label="mining.leeches.nextWord"]').trigger('click');
     await page.get('button[aria-label="adminLayout.close"]').trigger('click');
@@ -2076,7 +2078,7 @@ describe('/tools/card-health', () => {
     await page.get('button[aria-label="adminLayout.close"]').trigger('click');
     await page.get('[data-testid="leech-row--2"]').trigger('click');
     await flushPromises();
-    expect(page.get('[data-testid="leech-inspector"] h2').text()).toContain('word2');
+    expect(page.get('[data-testid="leech-word"]').text()).toContain('word2');
     expect(fetchMock.mock.calls.filter(([url]) => url.endsWith('/clips'))).toHaveLength(3);
     page.unmount();
   });
@@ -2184,7 +2186,8 @@ describe('/tools/card-health', () => {
     await flushPromises();
     const empty = wrapper.get('[data-testid="leech-new-card"]');
     expect(empty.get('h3').text()).toBe('mining.leeches.findSentence');
-    expect(empty.find('button').exists()).toBe(false);
+    // No retry for a finished search: only the way on to the next word.
+    expect(empty.findAll('button').map((button) => button.attributes('data-testid'))).toEqual(['empty-next-word']);
     const link = empty.get('a');
     expect(link.attributes('href')).toBe('/es/search/' + encodeURIComponent('今日'));
     expect(link.attributes('target')).toBe('_blank');

@@ -3477,9 +3477,7 @@
     "monitoring": "Dipantau",
     "beforeRescue": "Sebelum perbaikan",
     "afterRescue": "Setelah perbaikan",
-    "reviewHint": "Hingga 10 ulasan sebelumnya dibandingkan dengan semua ulasan sesudahnya. Titik menunjukkan 10 hasil terakhir tiap periode, hijau untuk benar dan kuning untuk salah.",
     "moreActions": "Tindakan lainnya",
-    "updateOptions": "Opsi pembaruan",
     "replaceExample": "Ganti contoh",
     "examples": "Contoh",
     "useSentence": "Gunakan kalimat",
@@ -3516,7 +3514,6 @@
     "failedRecently": "Gagal bulan ini",
     "tab": "Semua kartu",
     "allIssues": "Semua masalah",
-    "cardProblems": "Masalah pada kartu ini",
     "why": {
       "leech": "Anki menandainya sebagai leech setelah {n} kali gagal diulas. Kalimat yang lebih jelas biasanya membantu.",
       "leechPlain": "Anki menandainya sebagai leech karena terus gagal saat diulas. Kalimat yang lebih jelas biasanya membantu.",
@@ -3555,7 +3552,7 @@
     "needMapping": "Di pengaturan Anki, pilih jenis catatan dan jadikan kolom yang berisi kata sebagai kolom kunci.",
     "needVocabulary": "Tambahkan kata yang dikenal ke Kosakata.",
     "unavailable": "Belum diperiksa",
-    "failed": "Pemindaian belum selesai. Periksa AnkiConnect dan coba lagi.",
+    "failed": "Pastikan Anki terbuka dan AnkiConnect berjalan, lalu coba lagi.",
     "clear": {
       "analysis": "Analisis",
       "analysisHint": "Hapus hasil dan cache.",
@@ -3580,7 +3577,31 @@
     "skipped": "Kalimat belum diperiksa · {n}",
     "sentences": "Kalimat",
     "partialMappingTitle": "Beberapa kolom Anki belum ditetapkan",
-    "partialMappingBody": "Card Health tidak dapat menampilkan {fields} sampai Anda memetakan kolom tersebut di pengaturan Anki."
+    "partialMappingBody": "Card Health tidak dapat menampilkan {fields} sampai Anda memetakan kolom tersebut di pengaturan Anki.",
+    "parts": {
+      "sentence": "Kalimat",
+      "translation": "Terjemahan",
+      "audio": "Audio",
+      "image": "Gambar",
+      "info": "Sumber"
+    },
+    "rescueSettings": {
+      "autoplay": "Putar audio otomatis"
+    },
+    "rescueParts": "Ambil dari kalimat ini",
+    "reasons": {
+      "allKnown": "Semua kata dikenal",
+      "unknown": "{n} kata baru"
+    },
+    "beforeAfter": "Ulasan lulus sebelum → sesudah penyelamatan",
+    "impact": {
+      "improved": "{n} dari {total} kartu membaik",
+      "rate": "{after}% ulasannya lulus, sebelumnya {before}%"
+    },
+    "progressWaiting": "Belum ada ulasan sejak penyelamatan.",
+    "progressAfter": "{passed} dari {total} ulasan lulus sejak penyelamatan",
+    "progressBefore": "sebelumnya {passed} dari {total}",
+    "failedTitle": "Pemindaian belum selesai"
   },
   "mining": {
     "menu": {
@@ -3622,13 +3643,11 @@
       "emptyTitle": "Tidak ada leech untuk diselamatkan",
       "emptyDesc": "Tidak ada kartu yang cocok dengan filter ini.",
       "suspendedBadge": "Ditangguhkan",
-      "openSearch": "Cari",
       "openInAnki": "Buka di Anki",
       "moreClips": "Klip lainnya",
       "noMoreClips": "Tidak ada klip lain untuk kata ini.",
       "searchExamples": "Cari contoh",
       "findSentence": "Tidak ada saran kalimat",
-      "searchHint": "Coba cara baca lain atau ungkapan terkait.",
       "undoReady": "Diperbarui di Anki",
       "revertInAnki": "Batalkan di Anki",
       "mobileOfflineHint": "Buka di PC dengan Anki untuk memperbarui kartu.",
@@ -3647,26 +3666,23 @@
       "updateFailed": "Gagal memperbarui catatan di Anki.",
       "revertSuccess": "Mengembalikan \"{word}\" di Anki",
       "revertFailed": "Gagal mengembalikan catatan di Anki.",
-      "markKnown": "Tandai diketahui",
-      "dismissWord": "Abaikan",
       "markedKnown": "Ditandai diketahui",
       "markedIgnored": "Kata diabaikan",
-      "autoplay": "Putar otomatis",
       "doneTitle": "Feed selesai",
       "doneDesc": "Kamu sudah melihat semua leech di filter ini.",
       "doneAgain": "Kembali ke atas",
-      "skip": "Lewati",
       "rescue": "Perbarui kartu",
       "next": "Kata berikutnya",
       "noSentence": "Tanpa kalimat",
-      "fieldsLabel": "Kolom yang diganti",
       "listTitle": "{n} kata",
       "position": "{n} dari {total}",
       "prevWord": "Kata sebelumnya",
       "nextWord": "Kata berikutnya",
       "audio": "Audio",
       "imageNotSaved": "Pengaturan Anki-mu tidak menyimpan gambar",
-      "unchanged": "tidak berubah"
+      "unchanged": "tidak berubah",
+      "leechTagRemoved": "Tag leech dihapus",
+      "unsuspended": "Kartu diaktifkan kembali"
     }
   }
 }

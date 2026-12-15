@@ -39,6 +39,23 @@ export function afterRescue(cards: number[], reviews: Record<number, Review[]>, 
   };
 }
 
+/**
+ * Did rescues help? Each card is compared with itself: its scheduled reviews before the rescue against those after.
+ * Only cards with at least 3 reviews on both sides count, and nothing is claimed until 5 cards qualify.
+ */
+export function rescueImpact(followUps: (FollowUp | undefined)[]) {
+  const ready = followUps.filter((data): data is FollowUp => !!data && data.total >= 3 && data.before.length >= 3);
+  if (ready.length < 5) return null;
+  const sum = (pick: (data: FollowUp) => number) => ready.reduce((total, data) => total + pick(data), 0);
+  const beforeRate = (data: FollowUp) => data.before.filter(Boolean).length / data.before.length;
+  return {
+    cards: ready.length,
+    improved: ready.filter((data) => data.passed / data.total > beforeRate(data)).length,
+    before: Math.round((100 * sum((data) => data.before.filter(Boolean).length)) / sum((data) => data.before.length)),
+    after: Math.round((100 * sum((data) => data.passed)) / sum((data) => data.total)),
+  };
+}
+
 export async function readLastLapses(
   ids: number[],
   invoke: Invoke,

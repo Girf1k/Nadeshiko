@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { afterRescue, readLeechMetadata, rescueState } from './leechMetadata';
+import { afterRescue, readLeechMetadata, rescueImpact, rescueState } from './leechMetadata';
 
 test('groups cards by note and ignores learning, relearning and successful reviews', async () => {
   const invoke = vi
@@ -24,7 +24,9 @@ test('groups cards by note and ignores learning, relearning and successful revie
         ],
       },
     });
-  expect(await readLeechMetadata([20], invoke)).toEqual({ 20: { decks: ['Mining', 'Anime'], lastLapse: 200 } });
+  expect(await readLeechMetadata([20], invoke)).toEqual({
+    20: { decks: ['Mining', 'Anime'], lastLapse: 200 },
+  });
 });
 
 test('keeps the deck when AnkiConnect cannot return reviews', async () => {
@@ -98,4 +100,26 @@ test('distinguishes progress from missing data and flags relapses immediately', 
   expect(state([1], [3, 3, 3, 3, 3])).toBe('recovered');
   expect(state([1], [3, 3, 3, 3, 3, 1])).toBe('attention');
   expect(state([], [1, 1, 3])).toBe('attention');
+});
+
+test('claims a rescue result only from cards with enough reviews on both sides', () => {
+  const card = (before: boolean[], after: boolean[]) => ({
+    since: 1,
+    before,
+    recent: after.slice(-10),
+    total: after.length,
+    passed: after.filter(Boolean).length,
+    latestFailed: after.at(-1) === false,
+  });
+  const helped = card([false, false, true, false], [true, true, true]);
+  const worse = card([true, true, true], [true, false, false]);
+  const thin = card([false, false, false], [true]);
+  // Four qualifying cards and one too thin to judge: no claim yet.
+  expect(rescueImpact([helped, helped, helped, worse, thin, undefined])).toBeNull();
+  expect(rescueImpact([helped, helped, helped, helped, worse, thin])).toEqual({
+    cards: 5,
+    improved: 4,
+    before: 37,
+    after: 87,
+  });
 });

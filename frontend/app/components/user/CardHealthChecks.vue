@@ -221,7 +221,9 @@ async function run(manual = false) {
   const queue = !manual ? props.queueScan : null;
   if ((props.indexing && !queue) || busy.value || !current?.model || !fields.value?.word) return;
   cancelEdits();
-  if (manual || (queue && !queue.session?.table)) pageCache.value = createHealthCache();
+  // An automatic refresh (e.g. returning to the tab) keeps the loaded thumbnails: media file names
+  // do not change between scans, and dropping them blanks every row while they reload.
+  if (manual) pageCache.value = createHealthCache();
   // Keep the previous complete table usable while refreshing the same collection.
   error.value = false;
   pending.value = [];
@@ -820,6 +822,8 @@ const showPartialMapping = computed(
         v-if="error && !firstRead && !offline && !indexing"
         variant="danger"
         role="alert"
+        :title="t('cardHealth.failedTitle')"
+        data-testid="health-scan-failed"
         class="mb-4"
       >
         <p>{{ t('cardHealth.failed') }}</p>

@@ -431,16 +431,16 @@ watch(playingVideoId, (id) => {
       @close="reportTarget = null"
     />
 
-    <div class="flex flex-col gap-4" :class="{ 'segment-picker': picking }">
+    <div class="flex flex-col" :class="picking ? 'segment-picker gap-2' : 'gap-4'">
     <!-- biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: card click is a pointer shortcut; the #choice button is the keyboard path -->
     <div v-for="(result, index) in resultList" :key="result.segment.publicId"
       :id="result.segment.publicId"
       data-testid="segment-card"
       :data-focused="focusedIndex === index ? 'true' : 'false'"
-      class="items-stretch b-2 min-[650px]:rounded-lg group transition-colors flex flex-col min-[650px]:flex-row relative yomitan-ignore"
+      class="items-stretch b-2 min-[650px]:rounded-lg group transition-colors flex relative yomitan-ignore"
       :data-selected="picking ? selectedSegmentId === result.segment.publicId : undefined"
       @click="onCardClick($event, index, result)"
-      :class="picking ? 'segment-choice nd-row-hover cursor-pointer rounded-lg' : {
+      :class="picking ? 'segment-choice nd-row-hover cursor-pointer rounded-lg flex-col min-[650px]:flex-row min-[650px]:gap-3 min-[650px]:p-2' : ['flex-col min-[650px]:flex-row', {
         'nd-row-active': currentResult && result.segment.publicId === currentResult.segment.publicId,
         'nd-row-highlight': highlightedPosition != null && result.segment.position === highlightedPosition
           && !(currentResult && result.segment.publicId === currentResult.segment.publicId),
@@ -448,8 +448,11 @@ watch(playingVideoId, (id) => {
           && !(currentResult && result.segment.publicId === currentResult.segment.publicId),
         'nd-row-hover': focusedIndex !== index
           && !(currentResult && result.segment.publicId === currentResult.segment.publicId),
-      }">
-      <div class="segment-visual shrink-0 w-auto min-[650px]:w-2/5 min-[900px]:w-[25rem] aspect-video min-[650px]:aspect-auto min-[650px]:h-[var(--segment-card-height)] min-w-[200px] flex justify-center relative overflow-hidden">
+      }]">
+      <!-- In the picker (card-health "Replace example") the screenshot is a small thumbnail from 650px so several candidates
+           fit; below that the card stacks like on /search. -->
+      <div class="segment-visual shrink-0 flex justify-center relative overflow-hidden"
+        :class="picking ? 'w-auto aspect-video min-[650px]:w-36 min-[650px]:self-start' : 'w-auto min-[650px]:w-2/5 min-[900px]:w-[25rem] aspect-video min-[650px]:aspect-auto min-[650px]:h-[var(--segment-card-height)] min-w-[200px]'">
         <!-- YouTube: the host is always present so the IFrame API can mount its
              iframe synchronously inside the tap (required for iOS autoplay).
              Empty Vue-managed wrapper; the API mounts its iframe into a JS-created
@@ -506,8 +509,8 @@ watch(playingVideoId, (id) => {
         </div>
       </div>
 
-      <div class="segment-body w-full py-3 px-4 rounded-e-lg text-ink flex flex-col"
-        :class="segmentLangRows.length > 0 ? 'sm:py-2' : 'sm:pt-5 sm:pb-3'"
+      <div class="segment-body w-full min-w-0 rounded-e-lg text-ink flex flex-col"
+        :class="picking ? 'justify-center px-3 py-2 min-[650px]:p-0 min-[650px]:pe-8' : ['py-3 px-4', segmentLangRows.length > 0 ? 'sm:py-2' : 'sm:pt-5 sm:pb-3']"
       >
         <div class="segment-details flex flex-col">
           <div class="segment-line flex items-center justify-between py-1">
@@ -523,7 +526,7 @@ watch(playingVideoId, (id) => {
             </button>
 
             <div class="flex min-w-0 flex-1 relative items-start justify-start my-auto gap-2">
-              <h3 lang="ja" data-testid="segment-japanese-text" class="nd-sentence-ja ml-2 text-xl xxl:text-lg leading-snug">
+              <h3 lang="ja" data-testid="segment-japanese-text" :class="picking ? 'text-lg' : 'text-xl xxl:text-lg'" class="nd-sentence-ja ml-2 leading-snug">
                 <slot name="japanese" :result="result" :index="index">
                   <SearchSegmentTokenText
                     v-if="result.segment.textJa.tokens"
@@ -560,10 +563,11 @@ watch(playingVideoId, (id) => {
               </span>
             </div>
           </div>
-          <div v-if="segmentLangRows.length > 0" class="segment-translations mt-1 pb-2 flex-1 flex items-center">
+          <div v-if="segmentLangRows.length > 0" class="segment-translations mt-1 flex-1 flex items-center" :class="picking ? 'pb-0.5' : 'pb-2'">
             <ul class="m-0 w-full list-none text-ink-muted space-y-1.5">
               <li :data-testid="`translation-row-${segmentLanguageLabel[row.lang]}`"
-                class="text-base xxl:text-lg xxm:text-2xl flex items-center gap-2 transition-opacity duration-200"
+                class="flex items-center gap-2 transition-opacity duration-200"
+                :class="picking ? 'text-sm' : 'text-base xxl:text-lg xxm:text-2xl'"
                 v-for="row in segmentLangRows"
                 :key="row.lang">
                 <span
@@ -604,15 +608,20 @@ watch(playingVideoId, (id) => {
             </ul>
           </div>
 
-          <div class="segment-extras">
-            <div v-if="!hideActions || picking" class="segment-tools pt-2 pb-2" :class="{ 'flex flex-wrap items-center': picking }">
+          <!-- Picker: media info and the actions share one row, actions at the end. -->
+          <div class="segment-extras" :class="{ 'flex flex-wrap items-center gap-x-3': picking }">
+            <div v-if="!hideActions || picking" class="segment-tools" :class="picking ? 'order-last ms-auto flex flex-wrap items-center' : 'pt-2 pb-2'">
               <SearchSegmentActionsContainer v-if="!hideActions" :content="result" :picking="picking" :hide-context-button="hideContextButton" :is-expanding="isConcatenating" :is-expanded="isConcatenated(result)" @open-context-modal="openModal"
                 @open-anki-modal="openAnkiModal(result)" @open-quick-action-modal="showQuickActionModal = true" @open-edit-modal="openEditModal" @open-report-modal="openReportModal" @concat-sentence="(s, dir) => onConcat(index, s, dir)" @revert-concat="() => revertActiveConcatenation()" />
               <slot v-if="picking" name="choice" :result="result" :index="index" />
             </div>
 
-            <div class="justify-left">
-              <p data-testid="segment-media-info" class="segment-media-info text-sm xxl:text-base xxm:text-2xl text-ink-faint font-medium mt-0 mb-0">
+            <div v-if="picking && $slots.reasons" class="flex flex-wrap items-center gap-1 empty:hidden">
+              <slot name="reasons" :result="result" :index="index" />
+            </div>
+            <div class="justify-left" :class="{ 'min-w-[9rem] flex-1': picking }">
+              <p data-testid="segment-media-info" class="segment-media-info text-ink-faint font-medium mt-0 mb-0"
+                :class="picking ? 'truncate text-xs' : 'text-sm xxl:text-base xxm:text-2xl'">
                 <NuxtLink
                   data-testid="segment-media-name"
                   :to="mediaFilterLink(result.media)"
@@ -680,6 +689,7 @@ watch(playingVideoId, (id) => {
               </p>
             </div>
           </div>
+          <slot v-if="picking && selectedSegmentId === result.segment.publicId" name="selected" :result="result" :index="index" />
         </div>
       </div>
     </div>
@@ -797,7 +807,7 @@ watch(playingVideoId, (id) => {
 </style>
 
 <style scoped>
-/* The picker (card-health "Replace example") renders the same card as /search; it only must not overflow its dialog. */
+/* The picker (card-health "Replace example") renders a compact /search card: thumbnail, sentence, translation, one row of actions. */
 .segment-picker { min-width: 0; max-width: 100%; overflow-x: hidden; }
 .segment-choice {
   outline: 1px solid transparent;
@@ -806,8 +816,16 @@ watch(playingVideoId, (id) => {
 }
 .segment-choice .segment-visual { border-radius: 0.5rem 0.5rem 0 0; }
 @media (min-width: 650px) {
-  .segment-choice .segment-visual { border-radius: 0.5rem 0 0 0.5rem; }
+  .segment-choice .segment-visual { border-radius: 0.375rem; }
 }
+/* With a mouse, a candidate's Context and More appear on the chosen card, on hover or on keyboard focus only, so the
+   list reads as sentences rather than rows of buttons. Touch screens always show them. */
+@media (hover: hover) and (pointer: fine) {
+  .segment-choice .segment-tools :deep(:is([data-testid="open-context"], [data-testid="more-dropdown"])) { transition: opacity 0.15s ease; }
+  .segment-choice:not([data-selected="true"]):not(:hover):not(:focus-within) .segment-tools :deep(:is([data-testid="open-context"], [data-testid="more-dropdown"])) { opacity: 0; }
+}
+/* Picker actions are a step smaller than on /search so the row stays one line under the sentence. */
+.segment-choice .segment-tools :deep(button) { height: 2rem; padding-block: 0; }
 /* Chosen: a quiet neutral lift and a hairline ring over the card edge (an outline, so the image cannot cover it).
    Not `nd-row-active`: on /search that tint means "playing". */
 .segment-choice[data-selected="true"],

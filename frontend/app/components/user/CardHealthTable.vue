@@ -157,10 +157,25 @@ const selectedProgress = computed(() => {
   const data = props.rows.find(entry => entry.id === row.id)?.review?.followUp;
   return data?.since === row.review.updatedAt ? data : undefined;
 });
+/** Passed reviews before the rescue against after it, with a tone only once both sides have 3 reviews. */
+function outcomeTone(state: string) {
+  return state === 'attention' ? 'is-leech' : state === 'improving' || state === 'recovered' ? 'is-good' : '';
+}
+function beforeAfter(data: LeechMetadata['followUp']) {
+  if (!data?.total || !data.before.length) return null;
+  const before = data.before.filter(Boolean).length;
+  const ready = data.total >= 3 && data.before.length >= 3;
+  const change = data.passed / data.total - before / data.before.length;
+  return {
+    text: `${before}/${data.before.length} → ${data.passed}/${data.total}`,
+    tone: !ready ? '' : change > 0 ? 'is-good' : change < 0 ? 'is-leech' : '',
+  };
+}
 const tableRows = computed(() => visible.value.map(row => ({
   row, followUp: row.review?.followUp, state: rescueState(row.review?.followUp), waiting: props.indexing && row.summaryOnly,
   lapses: row.review?.lapses ?? history.value[row.id]?.lapses,
   lastLapse: row.review?.lastLapse ?? history.value[row.id]?.lastLapse,
+  change: beforeAfter(row.review?.followUp),
 })));
 watch([search, () => props.progressFilter, () => props.selectedIssue, deck, order], () => { page.value = 0; });
 watch([search, () => props.progressFilter, () => props.selectedIssue, deck, order, page], () => emit('stop'));
@@ -356,7 +371,7 @@ const preview = computed(() => design.value?.cards[ordinal.value]);
     <ul class="health-list nd-settings-group divide-y divide-line-subtle" :class="{ 'is-offline': offline }" data-testid="leeches-list"
       :aria-label="t('mining.leeches.listTitle', { n: filtered.length })">
       <!-- biome-ignore lint/a11y/useKeyWithClickEvents: a larger pointer target; each row's buttons are the keyboard path -->
-      <li v-for="{ row, waiting, lapses, lastLapse, followUp, state } in tableRows" :key="row.id" :aria-busy="waiting || undefined"
+      <li v-for="{ row, waiting, lapses, lastLapse, followUp, state, change } in tableRows" :key="row.id" :aria-busy="waiting || undefined"
         class="health-row" :class="{ 'is-active': selected?.id === row.id }" :data-note="row.id" :data-lapses="lapses ?? ''"
         :data-testid="row.review?.wordId != null ? 'leech-row-' + row.review.wordId : undefined" @click="activate(row)">
         <!-- Thumbnail: opens the card preview; the sentence audio plays from its corner. -->
@@ -391,44 +406,54 @@ const preview = computed(() => design.value?.cards[ordinal.value]);
               @click.stop="play(row.wordAudio)">
               <UiBaseIcon :path="playing === row.wordAudio ? mdiPause : mdiVolumeHigh" size="15" />
             </button>
-            <!-- Every listed card says why: its leech status, then whether Anki shows it soon or it failed lately. -->
-            <!-- The badges wrap as one group, so a narrow row never splits them mid-line. -->
+            <!-- Beside the word, only what decides whether to act now: the card's status and whether Anki shows it soon. -->
             <div class="flex min-w-0 flex-wrap items-center gap-1">
               <template v-if="view === 'rescued'">
-                <span data-testid="row-rescued" class="health-badge">{{ t('mining.leeches.rescued') }} {{ date(row.review?.updatedAt) || '—' }}</span>
-                <span v-if="followUp?.total" data-testid="row-passed" class="health-badge tabular-nums">{{ t('cardHealth.passed', { passed: followUp.passed, total: followUp.total }) }}</span>
+                <span v-if="row.review?.updatedAt" data-testid="rescue-outcome" class="health-badge" :class="outcomeTone(state)">
+                  {{ t('cardHealth.' + state) }}<template v-if="followUp?.latestFailed"> · {{ t('cardHealth.again') }}</template>
+                </span>
               </template>
               <template v-else-if="view !== 'issues' && !waiting">
                 <span v-if="statusLabel(row)" data-testid="row-status" class="health-badge" :class="{ 'is-leech': row.review?.status === 'leeches' }">
                   {{ statusLabel(row) }}<span v-if="lapses != null" class="font-normal tabular-nums">· {{ t('cardHealth.lapsesShort', { n: lapses }, lapses) }}</span>
                 </span>
                 <span v-if="row.review?.urgency === 0 || row.review?.urgency === 1" data-testid="row-due" class="health-badge is-due">{{ t('cardHealth.dueSoon') }}</span>
-                <span v-if="indexing && lapses && !lastLapse" class="health-placeholder h-5 w-24 rounded-md" aria-hidden="true" />
-                <span v-else-if="lastLapse" data-testid="row-last" class="health-badge" :title="new Date(lastLapse).toLocaleString(locale)">{{ t('cardHealth.lastLapseAgo', { when: date(lastLapse) }) }}</span>
-                <span v-else-if="row.review?.urgency === 0 || row.review?.urgency === 2" data-testid="row-failed" class="health-badge">{{ t('cardHealth.failedRecently') }}</span>
               </template>
-              <span v-if="row.review?.updatedAt" data-testid="rescue-outcome" class="health-badge"
-                :class="state === 'attention' ? 'is-leech' : ['improving', 'recovered'].includes(state) ? 'is-good' : ''">
-                {{ t('cardHealth.' + state) }}<template v-if="view === 'rescued' && followUp?.latestFailed"> · {{ t('cardHealth.again') }}</template>
-              </span>
-              <button v-if="view === 'difficult'" type="button" lang="ja" class="health-badge max-w-full cursor-pointer truncate hover:text-ink"
-                :title="row.issues.find(issue => issue.key === 'difficult')?.detail" @click.stop="selected = row; $emit('stop')">
-                <UiBaseIcon :path="mdiBookAlertOutline" size="13" class="shrink-0" />
-                {{ row.issues.find(issue => issue.key === 'difficult')?.detail }}
-              </button>
-              <button v-else-if="!waiting && row.issues.length && view !== 'rescued'" type="button" data-testid="status-details"
-                class="health-badge min-w-0 cursor-pointer hover:text-ink"
-                :aria-label="issueSummary(row)" :title="issueSummary(row)" @click.stop="selected = row; $emit('stop')">
-                <UiBaseIcon v-if="issueIcons[mainIssue(row)?.key ?? '']" :path="issueIcons[mainIssue(row)?.key ?? '']" size="13" class="shrink-0" />
-                <span class="truncate">{{ t('cardHealth.' + mainIssue(row)?.key) }}</span>
-                <span v-if="row.issues.length > 1" class="tabular-nums">+{{ row.issues.length - 1 }}</span>
-              </button>
             </div>
           </div>
           <span v-if="waiting" class="health-placeholder block h-3 w-2/3 rounded" aria-hidden="true" />
           <p v-else-if="!row.summaryOnly && row.sentence" data-testid="row-sentence" lang="ja" class="line-clamp-1 break-all text-sm text-ink-muted">
             <CardHealthText :text="row.sentence" :target="row.sentenceTarget || row.word" plain />
           </p>
+          <!-- The row's footer: the supporting facts, quieter and after the sentence. -->
+          <div v-if="!waiting" class="health-facts" data-testid="row-facts">
+            <template v-if="view === 'rescued'">
+              <span data-testid="row-rescued" class="health-badge">{{ t('mining.leeches.rescued') }} {{ date(row.review?.updatedAt) || '—' }}</span>
+              <span v-if="change" data-testid="row-passed" class="health-badge tabular-nums" :class="change.tone"
+                :title="t('cardHealth.beforeAfter')" :aria-label="t('cardHealth.beforeAfter') + ' ' + change.text">{{ change.text }}</span>
+              <span v-else-if="followUp?.total" data-testid="row-passed" class="health-badge tabular-nums">{{ t('cardHealth.passed', { passed: followUp.passed, total: followUp.total }) }}</span>
+            </template>
+            <template v-else-if="view !== 'issues'">
+              <span v-if="indexing && lapses && !lastLapse" class="health-placeholder h-[1.375rem] w-24 rounded-md" aria-hidden="true" />
+              <span v-else-if="lastLapse" data-testid="row-last" class="health-badge" :title="new Date(lastLapse).toLocaleString(locale)">{{ t('cardHealth.lastLapseAgo', { when: date(lastLapse) }) }}</span>
+              <span v-else-if="row.review?.urgency === 0 || row.review?.urgency === 2" data-testid="row-failed" class="health-badge">{{ t('cardHealth.failedRecently') }}</span>
+              <span v-if="row.review?.updatedAt" data-testid="rescue-outcome" class="health-badge" :class="outcomeTone(state)">
+                {{ t('cardHealth.' + state) }}
+              </span>
+            </template>
+            <button v-if="view === 'difficult'" type="button" lang="ja" class="health-badge max-w-full cursor-pointer hover:text-ink"
+              :title="row.issues.find(issue => issue.key === 'difficult')?.detail" @click.stop="selected = row; $emit('stop')">
+              <UiBaseIcon :path="mdiBookAlertOutline" size="13" w="w-3.5" h="h-3.5" class="shrink-0" />
+              <span class="truncate">{{ row.issues.find(issue => issue.key === 'difficult')?.detail }}</span>
+            </button>
+            <button v-else-if="row.issues.length && view !== 'rescued'" type="button" data-testid="status-details"
+              class="health-badge min-w-0 cursor-pointer hover:text-ink"
+              :aria-label="issueSummary(row)" :title="issueSummary(row)" @click.stop="selected = row; $emit('stop')">
+              <UiBaseIcon v-if="issueIcons[mainIssue(row)?.key ?? '']" :path="issueIcons[mainIssue(row)?.key ?? '']" size="13" w="w-3.5" h="h-3.5" class="shrink-0" />
+              <span class="truncate">{{ t('cardHealth.' + mainIssue(row)?.key) }}</span>
+              <span v-if="row.issues.length > 1" class="tabular-nums">+{{ row.issues.length - 1 }}</span>
+            </button>
+          </div>
         </div>
         <div v-if="!offline" class="flex shrink-0 items-center gap-1.5 self-center" data-testid="row-actions">
           <button v-if="row.review?.canUndo" data-testid="undo-rescue" type="button" class="nd-btn !size-8 !px-0"
@@ -463,22 +488,30 @@ const preview = computed(() => design.value?.cards[ordinal.value]);
       overlay-class="items-stretch justify-end bg-fixed-scrim/60"
       panel-class="h-full w-full max-w-[36rem] overflow-y-auto border-s border-line-subtle bg-background p-5"
       @close="selected = null">
-      <article v-if="selected" class="space-y-5" data-testid="health-preview">
-        <header class="flex items-center justify-between gap-3">
-          <div class="min-w-0">
-            <h2 lang="ja" class="break-words text-xl font-semibold">{{ selected.word || '#' + selected.id }}</h2>
-            <span class="text-sm text-ink-muted">{{ selected.reading }}<span v-if="previewModel"> · {{ previewModel }}</span></span>
+      <article v-if="selected" class="space-y-6" data-testid="health-preview">
+        <!-- Who the card is: the word, its reading and meaning, then where it lives in Anki. -->
+        <header class="flex items-start justify-between gap-3">
+          <div class="min-w-0 space-y-1">
+            <div class="flex min-w-0 flex-wrap items-baseline gap-x-2.5">
+              <h2 lang="ja" class="break-words text-2xl font-semibold tracking-tight">{{ selected.word || '#' + selected.id }}</h2>
+              <span v-if="selected.reading && selected.reading !== selected.word" lang="ja" class="text-base text-ink-muted">{{ selected.reading }}</span>
+              <span v-if="selected.review?.gloss" class="text-base text-ink-muted">{{ selected.review.gloss }}</span>
+            </div>
+            <p v-if="previewModel || decksFor(selected).length" class="truncate text-xs text-ink-faint"
+              :title="[previewModel, decksFor(selected).join(', ')].filter(Boolean).join(' · ')">
+              {{ [previewModel, decksFor(selected).join(', ')].filter(Boolean).join(' · ') }}
+            </p>
           </div>
-          <button type="button" class="nd-btn !size-8 !px-0" :aria-label="t('adminLayout.close')" @click="selected = null"><UiBaseIcon :path="mdiClose" size="16" /></button>
+          <button type="button" class="nd-btn !size-8 shrink-0 !px-0" :aria-label="t('adminLayout.close')" @click="selected = null"><UiBaseIcon :path="mdiClose" size="16" /></button>
         </header>
-        <p v-if="selected.review?.gloss || decksFor(selected).length" class="text-sm text-ink-muted">
-          {{ [selected.review?.gloss, decksFor(selected).join(', ')].filter(Boolean).join(' · ') }}
-        </p>
-        <ul v-if="selected.issues.length" class="space-y-1 text-sm" data-testid="all-statuses">
-          <li v-if="statusLabel(selected)" class="text-amber-600 dark:text-amber-400">{{ statusLabel(selected) }}</li>
-          <li v-for="issue in selected.issues" :key="issue.key" class="break-words">
-            {{ t('cardHealth.' + issue.key) }}
-            <span v-if="issue.key === 'difficult'" lang="ja" class="text-ink-muted">{{ issue.detail }}</span>
+        <!-- Why it is listed, in the same badges as its row. -->
+        <ul v-if="statusLabel(selected) || selected.issues.length" class="flex flex-wrap gap-1.5" data-testid="all-statuses">
+          <li v-if="statusLabel(selected)" class="health-badge" :class="{ 'is-leech': selected.review?.status === 'leeches' }">
+            {{ statusLabel(selected) }}<span v-if="selected.review?.lapses != null" class="font-normal tabular-nums">· {{ t('cardHealth.lapsesShort', { n: selected.review.lapses }, selected.review.lapses) }}</span>
+          </li>
+          <li v-for="issue in selected.issues" :key="issue.key" class="health-badge max-w-full">
+            <UiBaseIcon v-if="issueIcons[issue.key]" :path="issueIcons[issue.key]!" size="13" w="w-3.5" h="h-3.5" class="shrink-0" />
+            <span class="truncate">{{ t('cardHealth.' + issue.key) }}<template v-if="issue.key === 'difficult' && issue.detail"> · <span lang="ja">{{ issue.detail }}</span></template></span>
           </li>
         </ul>
         <RescueProgress v-if="selectedProgress" :data="selectedProgress" />
@@ -501,11 +534,15 @@ const preview = computed(() => design.value?.cards[ordinal.value]);
           </button>
           <span v-if="failed" role="status">{{ t('accountSettings.anki.noRecording') }}</span>
         </div>
-        <div class="flex flex-wrap gap-2">
+        <div class="flex flex-wrap gap-2 border-t border-line-subtle pt-4">
+          <button v-if="!offline && canReplace(selected)" type="button" class="nd-btn-accent" data-testid="preview-rescue"
+            @click="stop(); $emit('stop'); $emit('rescue', selected); selected = null">
+            {{ t(selected.review ? 'cardHealth.againAction' : 'cardHealth.rescueAction') }}
+          </button>
+          <button v-if="!offline" type="button" :class="canReplace(selected) ? 'nd-btn' : 'nd-btn-accent'" @click="$emit('open', selected.id)">{{ t('mining.leeches.openInAnki') }}</button>
           <NuxtLink v-if="selected.word" :to="localePath('/search/' + encodeURIComponent(selected.word))" target="_blank" rel="noopener" class="nd-btn">
             {{ t('mining.leeches.searchExamples') }}
           </NuxtLink>
-          <button v-if="!offline" class="nd-btn-accent" type="button" @click="$emit('open', selected.id)">{{ t('mining.leeches.openInAnki') }}</button>
         </div>
       </article>
     </CommonBaseModal>
@@ -558,24 +595,6 @@ const preview = computed(() => design.value?.cards[ordinal.value]);
   cursor: pointer;
 }
 .health-icon:hover, .health-icon[aria-pressed="true"] { color: var(--ink); background: var(--surface-lift); }
-.health-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.0625rem 0.375rem;
-  border-radius: 0.375rem;
-  font-size: 0.75rem;
-  font-weight: 500;
-  line-height: 1.25rem;
-  color: var(--ink-muted);
-  background: var(--surface-lift);
-}
-.health-badge.is-leech { color: rgb(180 83 9); background: rgb(245 158 11 / 0.14); }
-.health-badge.is-due { color: var(--accent-hover); background: color-mix(in srgb, var(--accent) 14%, transparent); }
-.health-badge.is-good { color: rgb(4 120 87); background: rgb(16 185 129 / 0.14); }
-.dark .health-badge.is-leech { color: rgb(252 211 77); }
-.dark .health-badge.is-due { color: var(--accent-soft); }
-.dark .health-badge.is-good { color: rgb(110 231 183); }
 @container (max-width: 40rem) {
   .health-row { gap: 0.75rem; padding-inline: 0.75rem; }
   .health-thumb { width: 5.5rem; }
