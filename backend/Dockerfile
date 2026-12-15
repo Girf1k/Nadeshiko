@@ -1,6 +1,6 @@
 # Build from the repository root so npm workspaces resolve the root manifests and lockfile. Usage: docker build -f
 # backend/Dockerfile .
-FROM node:26.14.0-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS build
+FROM node:26.15.0-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS build
 WORKDIR /build
 
 # `npm ci` reconciles the whole workspace set against the root lockfile, so every
@@ -37,7 +37,7 @@ RUN set -eux; \
   node -e "require.resolve('tsx',{paths:['/app']})"; \
   node -e "require.resolve('@brigadasos/nadeshiko-shared/traffic',{paths:['/app']})"
 
-FROM node:26.14.0-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS release
+FROM node:26.15.0-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS release
 WORKDIR /app
 COPY --from=build /app /app
 RUN mkdir -p /app/data/user-dictionaries && chown -R node:node /app/data
