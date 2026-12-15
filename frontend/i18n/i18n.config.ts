@@ -37,6 +37,7 @@ export default {
     'zh-hant': datetimeFormats,
     id: datetimeFormats,
     'pt-BR': datetimeFormats,
+    ru: datetimeFormats,
   },
   numberFormats: {
     en: numberFormats,
@@ -46,5 +47,6 @@ export default {
     'zh-hant': numberFormats,
     id: numberFormats,
     'pt-BR': numberFormats,
+    ru: numberFormats,
   },
 };

@@ -1,5 +1,5 @@
 export const LOCALE_PREFERENCE_COOKIE_NAME = 'nd-locale-preference';
-export const SUPPORTED_LOCALES = ['en', 'es', 'ja', 'zh', 'zh-hant', 'id', 'pt-BR'] as const;
+export const SUPPORTED_LOCALES = ['en', 'es', 'ja', 'zh', 'zh-hant', 'id', 'pt-BR', 'ru'] as const;
 
 export type SupportedLocale = (typeof SUPPORTED_LOCALES)[number];
 
@@ -12,6 +12,7 @@ export const LOCALE_LANGUAGE_TAGS: Record<SupportedLocale, string> = {
   'zh-hant': 'zh-Hant',
   id: 'id',
   'pt-BR': 'pt-BR',
+  ru: 'ru',
 };
 
 /**

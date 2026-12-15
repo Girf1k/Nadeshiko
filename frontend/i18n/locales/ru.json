@@ -1,0 +1,3668 @@
+{
+  "errors": {
+    "generic": "Что-то пошло не так. Попробуйте ещё раз.",
+    "rateLimited": "Слишком много запросов. Подождите немного и попробуйте снова."
+  },
+  "searchErrors": {
+    "invalidRequest": {
+      "title": "Некорректный поисковый запрос",
+      "message": "Проверьте поисковое выражение и фильтры, затем повторите поиск."
+    },
+    "rateLimited": {
+      "title": "Достигнут лимит поиска",
+      "message": "Слишком много поисковых запросов. Подождите перед повторной попыткой."
+    },
+    "quotaExceeded": {
+      "title": "Достигнут месячный лимит поиска",
+      "message": "Месячный лимит поисковых запросов исчерпан. Попробуйте снова после его обновления."
+    },
+    "unavailable": {
+      "title": "Поиск недоступен",
+      "message": "Не удалось загрузить данные поиска. Попробуйте ещё раз."
+    },
+    "retry": "Повторить попытку"
+  },
+  "navbar": {
+    "buttons": {
+      "myVocabulary": "Словарный запас",
+      "myKanji": "Мои кандзи",
+      "cardHealth": "Состояние карточек",
+      "anki": "Подключить Anki",
+      "home": "Главная",
+      "about": "О проекте",
+      "api": "API",
+      "login": "Войти / Регистрация",
+      "profile": "Профиль",
+      "privacy": "Конфиденциальность",
+      "dmca": "DMCA",
+      "sources": "Источники",
+      "terms": "Условия использования",
+      "settings": "Настройки",
+      "blog": "Блог",
+      "changelog": "История изменений",
+      "stats": "Статистика",
+      "media": "Каталог",
+      "supporters": "Plus",
+      "collections": "Коллекции",
+      "language": "Язык",
+      "logout": "Выйти",
+      "requests": "Запросы",
+      "admin": "Администрирование",
+      "lightMode": "Светлая тема",
+      "darkMode": "Тёмная тема",
+      "kanji": "Кандзи",
+      "learn": "JLPT",
+      "grammar": "Грамматика",
+      "polls": "Опросы",
+      "vocabulary": "Лексика",
+      "mining": "Сбор слов",
+      "dictionaries": "Словари"
+    },
+    "menu": {
+      "content": "Контент",
+      "resources": "Ресурсы по японскому",
+      "project": "Nadeshiko",
+      "tools": "Инструменты",
+      "library": "Библиотека",
+      "anki": "Anki",
+      "explore": "Обзор",
+      "learn": "Обучение",
+      "community": "Сообщество"
+    },
+    "descriptions": {
+      "myVocabulary": "Управляйте сохранёнными словами",
+      "collections": "Организуйте сохранённые предложения",
+      "myKanji": "Отслеживайте изученные кандзи",
+      "cardHealth": "Работайте над сложными карточками Anki",
+      "anki": "Подключите свои колоды Anki",
+      "media": "Аниме, дорамы, фильмы и YouTube",
+      "kanji": "Дзёё-кандзи с примерами предложений",
+      "learn": "Грамматика, лексика и кандзи от N5 до N1",
+      "stats": "Корпус предложений в цифрах",
+      "requests": "Предлагайте произведения и голосуйте за чужие варианты",
+      "polls": "Помогите выбрать дальнейшее направление развития",
+      "mining": "Профиль словарного запаса и настройка Anki",
+      "blog": "Новости, руководства и описание обновлений",
+      "about": "Что такое Nadeshiko и как он работает",
+      "dictionaries": "Пользовательские словари и ссылки для поиска слов"
+    }
+  },
+  "announcementBanner": {
+    "titles": {
+      "INFO": "Уведомление",
+      "WARNING": "Важное уведомление",
+      "MAINTENANCE": "Технические работы"
+    }
+  },
+  "player": {
+    "controls": {
+      "rewind": "Назад",
+      "forward": "Вперёд",
+      "previous": "Предыдущий фрагмент",
+      "next": "Следующий фрагмент",
+      "play": "Воспроизвести",
+      "pause": "Пауза",
+      "autoplay": "Автовоспроизведение",
+      "repeat": "Повтор",
+      "speed": "Скорость воспроизведения ({rate}×)",
+      "speedMenu": "Скорость воспроизведения",
+      "volume": "Громкость",
+      "close": "Закрыть плеер",
+      "withShortcut": "{label} ({key})",
+      "spaceKey": "Пробел",
+      "showSentence": "Показать предложение в результатах",
+      "loading": "Загрузка аудио",
+      "settings": "Настройки плеера"
+    },
+    "listening": {
+      "title": "Режим аудирования",
+      "enter": "Режим аудирования",
+      "exit": "Выйти из режима аудирования",
+      "position": "{current} / {total}",
+      "yourTurn": "Ваша очередь — произнесите вслух",
+      "playCount": "Повтор {current} из {total}",
+      "speed": "Скорость",
+      "gap": "Пауза",
+      "gapNone": "Выкл.",
+      "gapAuto": "Авто",
+      "gapAutoHint": "Пауза равна длине фрагмента: обычно хватает на повтор.",
+      "seconds": "{n} с",
+      "repeat": "Повтор",
+      "repeatForever": "Бесконечный повтор",
+      "practice": "Практика",
+      "reveal": "Показать перевод"
+    }
+  },
+  "common": {
+    "loading": "Загрузка…",
+    "example": "Например, {value}",
+    "cancel": "Отмена",
+    "search": "Поиск",
+    "clearSearch": "Очистить поиск",
+    "close": "Закрыть",
+    "confirm": "Подтвердить",
+    "logoAlt": "Логотип Nadeshiko",
+    "navigationMenu": "Меню навигации",
+    "searchAnything": "Ищите всё что угодно!",
+    "toggleNavigation": "Переключить меню навигации",
+    "translationUnavailable": "Эта страница пока недоступна на вашем языке, поэтому отображается английская версия.",
+    "justNow": "Только что",
+    "skipToContent": "Перейти к содержимому"
+  },
+  "appMeta": {
+    "defaultTitle": "Nadeshiko: поиск японских предложений из аниме, дорам и YouTube",
+    "defaultPageTitle": "Поиск японских предложений из аниме, дорам и YouTube",
+    "defaultDescription": "Поиск по более чем миллиону японских предложений из аниме, дорам и YouTube с аудио, кадрами и переводами в контексте. Для сбора предложений и изучения языка."
+  },
+  "home": {
+    "supportOnPatreon": "Поддержать нас на Patreon",
+    "version": "v{version}",
+    "nadeDbDescription": "Ищите примеры среди более чем миллиона японских предложений из аниме, дорам, youtube и аудиокниг. К каждому доступны аудио, скриншоты, перевод и экспорт в Anki. Создано для {sentenceMining}.",
+    "sentenceMiningLabel": "майнинга предложений",
+    "nadeDbDescriptionJpSearch": "Поиск на японском",
+    "nadeDbDescriptionOtherSearch": "Поиск на английском",
+    "nadeDbDescriptionExclusiveSearch": "Исключение слов",
+    "nadeDbDescriptionExactSearch": "Точный поиск",
+    "keyFeatures": {
+      "feature1": {
+        "title": "Экспорт в Anki",
+        "description": "Сохраняйте в Anki любые предложения вместе с кадрами, аудио и переводами на разные языки."
+      },
+      "feature2": {
+        "title": "Сохранение предложений",
+        "description": "Сохраняйте предложения в виде изображений, аудио и видео."
+      },
+      "feature3": {
+        "title": "Просмотр контекста",
+        "description": "Узнайте, что было до или после предложения."
+      },
+      "feature4": {
+        "title": "Разнообразный контент",
+        "description": "Разные жанры, форматы и голоса."
+      },
+      "feature5": {
+        "title": "Интеграция с Discord",
+        "description": "Ищите среди 1,3млн предложений прямо на сервере с нашим официальным ботом.",
+        "linkText": "Добавить бота на свой Discord сервер!"
+      }
+    },
+    "support": {
+      "title": "Нравится Nadeshiko?",
+      "description": "Если сайт вам полезен, поддержите его развитие: вы можете внести вклад в проект на GitHub, сделать пожертвование или поделиться сайтом с друзьями."
+    },
+    "stats": {
+      "sentenceCount": "Предложения",
+      "episodeCount": "Эпизоды",
+      "mediaCount": "Произведения"
+    },
+    "nadeDbDescriptionGrammarSearch": "Грамматика и глаголы"
+  },
+  "batchSearch": {
+    "title": "Поиск нескольких слов",
+    "description1": "Ищите несколько слов сразу, чтобы узнать число предложений для каждого. Перейдите по ссылкам, чтобы увидеть примеры.",
+    "description2": "Введите слова в поле ниже.",
+    "description3": "По одному слову на строку или через запятую.",
+    "description4": "Лимит: ",
+    "description5": "100 слов за один поиск",
+    "totalWords": "Всего слов",
+    "search": "Поиск",
+    "close": "Закрыть",
+    "results": {
+      "title": "Результаты поиска нескольких слов",
+      "words": "Слова в запросе",
+      "wordsWithMatch": "Слова с совпадениями",
+      "percentageMatched": "Доля совпадений",
+      "wordColumn": "Слово",
+      "match": "Совпадение?",
+      "matchesCount": "Всего совпадений",
+      "true": "Да",
+      "false": "Нет",
+      "searching": "Поиск…",
+      "return": "Назад"
+    }
+  },
+  "animeList": {
+    "recentlyAddedTitle": "Недавно добавлено",
+    "fullListTitle": "Все произведения",
+    "seeAll": "Смотреть всё",
+    "sentenceCount": "предложения",
+    "episodes": "Эпизоды",
+    "videos": "Видео",
+    "episodeCount": "Эпизоды: {count}",
+    "videoCount": "Видео: {count}",
+    "chapters": "Главы",
+    "chapterCount": "Главы: {count}",
+    "anilistButton": "AniList",
+    "tmdbButton": "TMDB",
+    "imdbButton": "IMDb",
+    "youtubeButton": "YouTube",
+    "audibleButton": "Audible",
+    "malButton": "MyAnimeList"
+  },
+  "hiddenCategories": {
+    "updateError": "Не удалось обновить скрытые категории. Попробуйте ещё раз."
+  },
+  "hiddenMedia": {
+    "updateError": "Не удалось обновить скрытые произведения. Попробуйте ещё раз."
+  },
+  "favoriteMedia": {
+    "updateError": "Не удалось обновить избранные произведения. Попробуйте ещё раз.",
+    "capReached": "В избранном уже 100 произведений. Удалите одно, чтобы добавить другое."
+  },
+  "familiarMedia": {
+    "forgetError": "Не удалось забыть это произведение. Попробуйте ещё раз."
+  },
+  "mediaBrowse": {
+    "nextPage": "Следующая страница",
+    "showHiddenMedia": "Показать скрытые",
+    "hideHiddenMedia": "Не показывать скрытые",
+    "loadError": "Не удалось загрузить список произведений.",
+    "loadMoreError": "Не удалось загрузить ещё произведения.",
+    "empty": "Произведения не найдены.",
+    "emptySearch": "По запросу «{query}» ничего не найдено.",
+    "requestHint": "Нет нужного аниме, дорамы, аудиокниги или YouTube-канала? Оставьте запрос.",
+    "requestCta": "Предложить произведение",
+    "sortByCoverage": "Доля знакомых слов",
+    "myList": "Мой список",
+    "coverageHookTitle": "Узнайте, насколько вам понятно каждое произведение: импортируйте данные Anki или Jiten либо выберите уровень.",
+    "coverageHookCta": "Настроить лексику",
+    "stats": {
+      "sentences": "Предложения",
+      "uniqueWords": "Уникальные слова",
+      "charsUnit": "симв.",
+      "difficulty": "Сложность",
+      "i1Sentences": "1 новое слово",
+      "characterCount": "Символы",
+      "wordCount": "Слова",
+      "avgSentence": "Средняя длина предложения",
+      "i0Sentences": "Все слова знакомы",
+      "openSentences": "Смотреть предложения",
+      "viewMore": "Читать далее",
+      "viewLess": "Свернуть",
+      "i0Tooltip": "Предложения, в которых вам знакомы все слова (i+0)",
+      "i1Tooltip": "Предложения с одним незнакомым словом — идеальны для майнинга (i+1)",
+      "vocabularyCoverage": "Доля знакомых слов",
+      "allWords": "Все слова",
+      "sentenceBreakdown": "Распределение предложений",
+      "coverageTooltip": "Доля слов произведения, которые вы знаете.",
+      "breakdownTooltip": "Распределение оценённых предложений (со словарными словами) по числу незнакомых слов (0, 1, 2 или 3+).",
+      "i2Sentences": "2 новых слова",
+      "i2Tooltip": "Предложения с двумя незнакомыми словами (i+2)",
+      "i3PlusSentences": "3+ новых слова",
+      "ratedSentences": "Оценено: {count}",
+      "perEpisode": "{count} на эпизод",
+      "perChapter": "{count} на главу",
+      "perVideo": "{count} на видео"
+    },
+    "difficulty": {
+      "beginner": "Начальный",
+      "easy": "Лёгкий",
+      "intermediate": "Средний",
+      "hard": "Сложный",
+      "expert": "Экспертный"
+    }
+  },
+  "searchSettingsModal": {
+    "exactMatchTitle": "Точное совпадение",
+    "exactMatchDescription": "Поиск точного совпадения без других форм слова и прочих результатов"
+  },
+  "anki": {
+    "configRequired": "Настройте Anki, чтобы использовать эту функцию.",
+    "notRunning": "Anki не отвечает. Откройте Anki с дополнением AnkiConnect и повторите попытку.",
+    "mobileUnreachable": "Экспорт из браузера работает только на компьютере с запущенным Anki и AnkiConnect. Откройте Nadeshiko на этом компьютере.",
+    "keyFieldRequired": "Укажите ключевое поле в настройках Anki.",
+    "modal": {
+      "title": "Поиск по коллекции Anki",
+      "description": "Найдите карточку Anki и добавьте кадр или аудио. В настройках должно быть задано ключевое поле.",
+      "idColumn": "ID",
+      "keyColumn": "Ключ",
+      "noCardsFound": "Карточки не найдены",
+      "noCardsMessage": "Попробуйте другой запрос или сначала добавьте предложение в Anki.",
+      "validationError": "Что-то пошло не так",
+      "errorMessage": "Ключевое поле не задано",
+      "errorTip": "Проверьте ключевое поле в настройках Nadeshiko."
+    },
+    "toast": {
+      "noSettings": "Настройте Anki в Nadeshiko.",
+      "miningCard": "Добавление в Anki…",
+      "noCardToExport": "Нет карточки для экспорта. Сначала добавьте карточку.",
+      "cardFoundInOtherDeck": "Карточка найдена, но не в колоде «{deck}». Проверьте, что в Yomitan и Nadeshiko выбрана одна колода.",
+      "cardFoundWithOtherModel": "Карточка найдена, но её тип записи отличается от «{model}». Проверьте тип записи в Yomitan и Nadeshiko.",
+      "cardAdded": "Карточка добавлена в Anki",
+      "cardAddError": "Не удалось добавить карточку в Anki. Ошибка: {error}"
+    }
+  },
+  "modalAnkiNotes": {
+    "closeSrOnly": "Закрыть",
+    "searchPlaceholder": "女"
+  },
+  "modalBatch": {
+    "closeSrOnly": "Закрыть",
+    "wordLimitExceeded": "Превышен лимит слов: {count} / {max}",
+    "wordLengthExceeded": "Не более {max} симв. в каждом слове.",
+    "inputFormatError": "Неверный формат. Проверьте, не смешаны ли запятые и переносы строк.",
+    "notAvailable": "Недоступно",
+    "searchError": "Не удалось выполнить поиск слов. Попробуйте ещё раз.",
+    "searchTypeLabel": "Тип поиска: {type}",
+    "searchTypeExact": "Точный",
+    "searchTypeNormal": "Обычный",
+    "searchTypeContains": "Внутри слов",
+    "containsTitle": "Внутри слов",
+    "containsDescription": "Учитывать вхождения в другие слова (憬 в 憧憬)",
+    "examplePlaceholder": "彼女\n彼氏\n走る\n恋人\n...\n...\n..."
+  },
+  "modalContext": {
+    "closeSrOnly": "Закрыть"
+  },
+  "modalMediaEdit": {
+    "title": "Редактировать произведение",
+    "editButton": "Редактировать",
+    "publicId": "Публичный ID",
+    "cover": "Обложка",
+    "banner": "Баннер",
+    "nameJa": "Название на японском",
+    "nameRomaji": "Название в ромадзи",
+    "nameEn": "Название на английском",
+    "airingFormat": "Формат",
+    "airingStatus": "Статус выхода",
+    "category": "Категория",
+    "genres": "Жанры",
+    "genresPlaceholder": "Комедия, драма, романтика",
+    "studio": "Студия",
+    "startDate": "Дата начала",
+    "endDate": "Дата окончания",
+    "seasonName": "Сезон",
+    "seasonYear": "Год",
+    "externalIds": "Внешние ID",
+    "save": "Сохранить",
+    "saving": "Сохранение…",
+    "cancel": "Отмена",
+    "close": "Закрыть",
+    "saveSuccess": "Произведение обновлено",
+    "saveError": "Не удалось обновить произведение",
+    "delete": "Удалить",
+    "deleteConfirm": "Вы уверены?",
+    "confirmYes": "Да, удалить",
+    "confirmNo": "Нет",
+    "deleting": "Удаление…",
+    "deleteSuccess": "Произведение удалено",
+    "deleteError": "Не удалось удалить произведение",
+    "description": "Описание"
+  },
+  "modalSegmentEdit": {
+    "title": "Редактировать предложение",
+    "editButton": "Редактировать",
+    "japanese": "Японский",
+    "english": "Английский",
+    "spanish": "Испанский",
+    "machineTranslated": "Машинный перевод",
+    "status": "Статус",
+    "contentRating": "Возрастная маркировка",
+    "save": "Сохранить",
+    "saving": "Сохранение…",
+    "cancel": "Отмена",
+    "close": "Закрыть",
+    "saveSuccess": "Предложение обновлено",
+    "saveError": "Не удалось обновить предложение",
+    "timing": "Позиция и время",
+    "position": "Позиция",
+    "startTimeMs": "Начало (мс)",
+    "endTimeMs": "Конец (мс)",
+    "ratingAnalysis": "Анализ контента",
+    "ratingAnalysisDesc": "Оценки и теги WD Tagger v3 для определения категории контента",
+    "invalidJson": "Некорректный JSON",
+    "loading": "Загрузка…",
+    "history": "История изменений",
+    "historyToggle": "Показать или скрыть историю",
+    "snapshot": "Версия",
+    "noRevisions": "Истории изменений пока нет",
+    "viewingSnapshot": "Версия {n}",
+    "current": "Текущая версия",
+    "metadata": {
+      "media": "Произведение",
+      "episode": "Эп.",
+      "time": "Время",
+      "duration": "Длительность",
+      "id": "ID",
+      "position": "Позиция",
+      "publicId": "Публичный ID",
+      "copyPublicId": "Копировать публичный ID",
+      "mediaId": "ID произведения",
+      "hashedId": "Хешированный ID",
+      "storage": "Хранилище",
+      "storagePath": "Путь в хранилище",
+      "image": "Изображение",
+      "audio": "Аудио",
+      "video": "Видео"
+    },
+    "deleteEpisode": "Удалить эпизод",
+    "deleteEpisodeConfirm": "Удалить эпизод {episode} и все его предложения?",
+    "deleteEpisodeYes": "Удалить",
+    "deleteEpisodeSuccess": "Эпизод удалён",
+    "deleteEpisodeError": "Не удалось удалить эпизод"
+  },
+  "filterContent": {
+    "categoryBadge": {
+      "jdrama": "Лайв-экшн",
+      "youtube": "YouTube",
+      "audiobook": "Аудиокнига"
+    },
+    "searchPlaceholder": "Поиск",
+    "backToTitles": "К списку произведений",
+    "sort": {
+      "label": "Сортировка произведений",
+      "alphabetical": "А–Я",
+      "matches": "По количеству предложений"
+    }
+  },
+  "episodeFilter": {
+    "noEpisodes": "Эпизоды не найдены"
+  },
+  "segmentSidebar": {
+    "loading": "Загрузка…",
+    "filtersTitle": "Фильтры",
+    "openFilters": "Открыть фильтры",
+    "close": "Закрыть"
+  },
+  "searchpage": {
+    "main": {
+      "translationPreferences": {
+        "combinedMenuButton": "Отображение перевода и фуриганы",
+        "englishMenu": "Английский перевод",
+        "spanishMenu": "Испанский перевод",
+        "furiganaMenu": "Фуригана (чтение)",
+        "languageSettingsHint": "Выберите доступные языки перевода в настройках аккаунта.",
+        "modeShown": "Показано",
+        "modeSpoiler": "При наведении",
+        "modeHidden": "Скрыто",
+        "englishShown": "Английский перевод виден",
+        "englishSpoiler": "Английский перевод при наведении",
+        "englishHidden": "Английский перевод скрыт",
+        "spanishShown": "Испанский перевод виден",
+        "spanishSpoiler": "Испанский перевод при наведении",
+        "spanishHidden": "Испанский перевод скрыт",
+        "furiganaShown": "Фуригана (чтение) видна",
+        "furiganaSpoiler": "Фуригана (чтение) при наведении",
+        "furiganaHidden": "Фуригана (чтение) скрыта"
+      },
+      "buttons": {
+        "addToAnkiLast": "В Anki (последняя карточка)",
+        "addToAnkiSearch": "В Anki (поиск по коллекции)",
+        "download": "Сохранить",
+        "dl-expanded": "Расширенное аудио",
+        "add": "Добавить",
+        "video": "Изображение + аудио",
+        "image": "Изображение",
+        "audio": "Аудио",
+        "info": "Об эпизоде",
+        "copyclipboard": "Копировать",
+        "jpsentence": "Японское предложение",
+        "jpsentencehighlight": "Японское предложение (слово выделено)",
+        "jpsentencefurigana": "Японское предложение (с фуриганой)",
+        "ensentence": "Английское предложение",
+        "essentence": "Испанское предложение",
+        "word": "Слово",
+        "wordreadinghiragana": "Чтение слова (хирагана)",
+        "wordreadingkatakana": "Чтение слова (катакана)",
+        "wordfurigana": "Слово (с фуриганой)",
+        "wordsurface": "Слово в предложении",
+        "worddictionary": "Слово (словарная форма)",
+        "definition": "Определение (все словари)",
+        "definitionFirst": "Определение (первый словарь)",
+        "wordpitch": "Тональное ударение",
+        "wordpitchnum": "Позиция тонального ударения",
+        "wordaudio": "Аудио слова",
+        "wordinfo": "О слове",
+        "context": "Контекст",
+        "share": "Поделиться",
+        "more": "Ещё",
+        "expandLeft": "Добавить предыдущую реплику",
+        "expandBoth": "Добавить предыдущую и следующую реплики",
+        "expandRight": "Добавить следующую реплику",
+        "hideMedia": "Скрыть",
+        "unhideMedia": "Показать",
+        "favoriteMedia": "В избранное",
+        "unfavoriteMedia": "Убрать из избранного",
+        "addToCollection": "Добавить в коллекцию",
+        "manageCollections": "Управление коллекциями",
+        "collectionsLoading": "Загрузка коллекций…",
+        "collectionsEmpty": "Пока нет коллекций",
+        "chooseCollection": "Выберите коллекцию…",
+        "sortmain": "Сортировка предложений",
+        "sortlengthnone": "Нет",
+        "sortlengthmin": "Сначала короткие",
+        "sortlengthmax": "Сначала длинные",
+        "sortasc": "Сначала короткие",
+        "sortdesc": "Сначала длинные",
+        "sorttime_asc": "По порядку",
+        "sorttime_desc": "В обратном порядке",
+        "sortdifficulty_asc": "Сначала простые",
+        "sortdifficulty_desc": "Сначала сложные",
+        "sortdifficulty_hint": "Учитывает редкость слов в аниме и сложность грамматики, но не скорость речи.",
+        "sortrandom": "Случайный порядок",
+        "wordfrequency": "Ранг частотности",
+        "wordjlpt": "Уровень JLPT",
+        "wordpitchcategories": "Тип тонального ударения",
+        "sentencefurigana": "Предложение (с фуриганой)"
+      },
+      "labels": {
+        "noresults": "Ничего не найдено…",
+        "episode": "Эпизод {number}",
+        "movie": "Фильм",
+        "chapter": "Глава {number}",
+        "video": "Видео {number}",
+        "hiddenMediaBadge": "Скрыто",
+        "hiddenMediaBadgeTitle": "Произведение в списке скрытых",
+        "searchmain": "Поиск произведения…",
+        "copiedcontent": "Скопировано в буфер обмена.",
+        "errorcopiedcontent": "Не удалось скопировать. Попробуйте ещё раз.",
+        "copiedsharingurl": "Ссылка скопирована.",
+        "errorcopiedsharingurl": "Не удалось скопировать ссылку. Попробуйте ещё раз.",
+        "collectionAdded": "Добавлено в «{name}»",
+        "collectionAddFailed": "Не удалось добавить в коллекцию. Попробуйте ещё раз.",
+        "mtTooltip": "Машинный перевод может быть неточным",
+        "zoomedImage": "Увеличенное изображение",
+        "collectionsLoadFailed": "Не удалось загрузить коллекции.",
+        "collectionRemoveFailed": "Не удалось удалить предложение из коллекции.",
+        "downloadFailed": "Не удалось скачать файл. Попробуйте ещё раз."
+      },
+      "quickAction": {
+        "customize": "Настроить быстрое действие…",
+        "badge": "1 клик",
+        "moreOptions": "Другие варианты добавления",
+        "modalTitle": "Быстрое действие кнопки «Добавить»",
+        "modalSubtitle": "Выберите действие при нажатии «Добавить».",
+        "close": "Закрыть",
+        "cancel": "Отмена",
+        "save": "Сохранить",
+        "options": {
+          "menu": {
+            "label": "Открыть меню (по умолчанию)",
+            "description": "Открывает полное выпадающее меню."
+          },
+          "ankiLast": {
+            "label": "В Anki (последняя карточка)",
+            "description": "Экспорт в последнюю добавленную карточку Anki в один клик."
+          },
+          "ankiSearch": {
+            "label": "В Anki (поиск по коллекции)",
+            "description": "Открывает выбор карточки Anki в один клик."
+          },
+          "collectionLast": {
+            "label": "В последнюю коллекцию",
+            "description": "Сохраняет в последнюю использованную коллекцию в один клик."
+          }
+        }
+      }
+    },
+    "modalcontext": {
+      "labels": {
+        "context": "Контекст",
+        "loadError": "Не удалось загрузить контекст."
+      }
+    }
+  },
+  "activity": {
+    "deleteDayActivity": "Удалить активность за этот день",
+    "deletingDayActivity": "Удаление…"
+  },
+  "accountSettings": {
+    "menu": {
+      "search": "Поиск по настройкам…",
+      "noMatches": "Ничего не найдено",
+      "tabsAriaLabel": "Разделы настроек аккаунта",
+      "title": "Ваши настройки",
+      "accountTitle": "Аккаунт",
+      "studyTitle": "Обучение",
+      "advancedTitle": "Дополнительно",
+      "toolsMovedNotice": "Ищете словари, коллекции, лексику или Anki? Теперь они в меню «Инструменты».",
+      "dismissNotice": "Закрыть уведомление"
+    },
+    "themes": {
+      "description": "Выберите тему или используйте системную.",
+      "appearance": "Тема оформления",
+      "patronThemes": "Темы для подписчиков",
+      "yourTheme": "Ваша тема",
+      "createOwn": "Создать свою тему",
+      "cancel": "Отмена"
+    },
+    "tabs": {
+      "themes": "Внешний вид",
+      "sync": "Anki",
+      "collections": "Коллекции",
+      "activity": "Активность",
+      "media": "Поиск",
+      "developer": "Для разработчиков",
+      "users": "Пользователи",
+      "reports": "Жалобы",
+      "dictionaries": "Словари",
+      "vocabulary": "Лексика",
+      "notifications": "Уведомления",
+      "general": "Главная",
+      "account": "Профиль",
+      "connections": "Синхронизация"
+    },
+    "dashboard": {
+      "roles": {
+        "ADMIN": "Администратор",
+        "MOD": "Модератор",
+        "USER": "Пользователь",
+        "PATREON": "Подписчик Patreon"
+      },
+      "title": "Пользователи",
+      "searchPlaceholder": "Поиск по почте…",
+      "empty": "Пользователи не найдены.",
+      "table": {
+        "name": "Название",
+        "role": "Роль",
+        "providers": "Способы входа",
+        "registered": "Дата регистрации",
+        "status": "Статус"
+      },
+      "providers": {
+        "google": "Google",
+        "discord": "Discord",
+        "email": "Электронная почта"
+      },
+      "status": {
+        "active": "Активен",
+        "banned": "Заблокирован"
+      },
+      "actions": {
+        "impersonate": "Войти от имени пользователя",
+        "ban": "Заблокировать",
+        "unban": "Разблокировать"
+      },
+      "loadError": "Не удалось загрузить список пользователей."
+    },
+    "announcement": {
+      "title": "Баннер сайта",
+      "fields": {
+        "message": "Сообщение",
+        "type": "Тип",
+        "active": "Активен",
+        "preview": "Предпросмотр"
+      },
+      "placeholders": {
+        "message": "Введите текст объявления…"
+      },
+      "markdownHint": "Поддерживаются **жирный текст**, *курсив*, `код` и [ссылки](/media). Пути сайта, например /media, открываются внутри приложения.",
+      "types": {
+        "INFO": "Информация",
+        "WARNING": "Предупреждение",
+        "MAINTENANCE": "Технические работы"
+      },
+      "save": "Сохранить",
+      "saving": "Сохранение…",
+      "deactivate": "Деактивировать",
+      "updated": "Объявление обновлено",
+      "updateError": "Не удалось обновить объявление",
+      "deactivated": "Объявление деактивировано",
+      "deactivateError": "Не удалось деактивировать объявление",
+      "fallbackMessage": "Нет объявления",
+      "inactive": "Неактивен"
+    },
+    "activity": {
+      "confirmClearHistory": "Удалить всю историю активности? Это действие нельзя отменить.",
+      "trackingOnToast": "Отслеживание активности включено",
+      "trackingOffToast": "Отслеживание активности отключено",
+      "familiarOnToast": "Учёт изучаемых произведений включён",
+      "familiarOffToast": "Учёт изучаемых произведений отключён",
+      "clearHistoryToast": "История активности очищена",
+      "confirmClearDay": "Удалить всю активность за {day}? Это действие нельзя отменить.",
+      "ranges": {
+        "all": "За всё время"
+      },
+      "filters": {
+        "all": "Все"
+      },
+      "types": {
+        "SEARCH": "Поиск",
+        "SEGMENT_PLAY": "Прослушивание",
+        "ANKI_EXPORT": "Экспорт в Anki",
+        "SHARE": "Поделиться"
+      },
+      "metrics": {
+        "searches": "Поисковые запросы",
+        "plays": "Прослушивания",
+        "exports": "Экспорт в Anki",
+        "shares": "Отправленные ссылки"
+      },
+      "overview": {
+        "title": "Обзор активности",
+        "description": "Статистика поиска и обучения."
+      },
+      "heatmap": {
+        "title": "Календарь активности",
+        "description": "Активность за {days} дн. Нажмите на день, чтобы отфильтровать историю.",
+        "loading": "Загрузка календаря…",
+        "less": "Меньше",
+        "more": "Больше",
+        "records": "Записей: {count}",
+        "searches": "Запросов: {count}",
+        "plays": "Прослушиваний: {count}",
+        "exports": "Экспортов: {count}",
+        "shares": "Отправлено ссылок: {count}",
+        "actions": "Действий: {count}"
+      },
+      "history": {
+        "title": "История активности",
+        "description": "Последние действия в аккаунте.",
+        "showing": "За {day}",
+        "clearDayFilter": "Сбросить фильтр по дате",
+        "deleteDayTitle": "Удалить всю активность за этот день",
+        "loading": "Загрузка…",
+        "empty": "История активности пока пуста.",
+        "emptyForDay": "За этот день нет записей.",
+        "emptyForType": "Нет записей этого типа.",
+        "inOneTitle": "В одном произведении",
+        "noDetails": "-",
+        "remove": "Удалить",
+        "loadMore": "Загрузить ещё",
+        "table": {
+          "type": "Тип",
+          "details": "Подробности",
+          "date": "Дата"
+        }
+      },
+      "privacy": {
+        "title": "Конфиденциальность",
+        "trackingTitle": "Отслеживание активности",
+        "trackingDescription": "Сохранять историю поиска, прослушиваний и экспорта в Anki.",
+        "clearHistoryTitle": "Очистка истории",
+        "clearHistoryDescription": "Безвозвратно удалить историю активности.",
+        "clearHistoryButton": "Очистить историю",
+        "clearing": "Очистка…",
+        "familiarTitle": "Запоминать произведения, по которым я учусь",
+        "familiarDescription": "Приоритет изучаемых произведений в фильтрах (независимо от истории).",
+        "familiarListTitle": "Ваши предполагаемые любимые произведения",
+        "familiarListEmpty": "Пока пусто. Экспортируйте карточку или прослушайте фрагмент, чтобы добавить сюда произведение.",
+        "familiarCounts": "{cards} · {plays} · {shares}",
+        "forgetTitle": "Забыть",
+        "forgetTitleHint": "Забыть «{title}»",
+        "familiarCards": "Экспортов в Anki: {count}",
+        "familiarPlays": "Прослушиваний: {count}",
+        "familiarShares": "Отправлено ссылок: {count}"
+      }
+    },
+    "developer": {
+      "apiUsageTitle": "Использование API",
+      "apiUsageRemaining": "Использовано запросов: {used} / {limit}",
+      "quotaResets": "Лимит обновится {date}",
+      "quotaTier": "Тариф «{tier}»",
+      "quotaTierFree": "Бесплатный тариф",
+      "burstLimit": "Лимит на каждый ключ: {max} запросов в минуту.",
+      "patreonHint": "Подписчикам Patreon доступно до {max} запросов в месяц.",
+      "patreonHintSupport": "Подключить Plus",
+      "patreonHintLink": "Привязать аккаунт Patreon",
+      "usageLimitMessage": {
+        "prefix": "Для увеличения лимита API напишите нам на"
+      },
+      "apiKeyManagement": "Управление ключами API",
+      "addApiKey": "Добавить ключ API",
+      "keyCreated": "Ключ создан",
+      "keyCreatedMessage": "Сохраните ключ: он больше не будет показан.",
+      "copyApiKey": "Скопировать ключ API",
+      "copied": "Скопировано!",
+      "keyDeactivated": "Ключ деактивирован",
+      "noKeysFound": "Ключи API не найдены",
+      "noKeysMessage": "Создайте ключ для своих приложений или проектов!",
+      "tableHeaders": {
+        "name": "Название",
+        "key": "Ключ",
+        "permissions": "Права доступа",
+        "createdAt": "Создан",
+        "status": "Статус"
+      },
+      "statusActive": "Активен",
+      "statusInactive": "Неактивен",
+      "options": "Параметры",
+      "rename": "Переименовать",
+      "deactivate": "Деактивировать",
+      "createApiKeyModal": {
+        "title": "Создание ключа API",
+        "nameLabel": "Название",
+        "namePlaceholder": "Введите название ключа API",
+        "scopesLabel": "Права доступа",
+        "scopesRequired": "Выберите хотя бы одно право доступа.",
+        "presets": {
+          "readOnly": {
+            "label": "Только чтение (рекомендуется)"
+          },
+          "fullAccount": {
+            "label": "Полный доступ к аккаунту"
+          },
+          "custom": {
+            "label": "Выбрать вручную"
+          }
+        },
+        "create": "Создать"
+      },
+      "renameApiKeyModal": {
+        "title": "Переименование ключа API",
+        "nameLabel": "Название",
+        "namePlaceholder": "Введите новое название ключа API",
+        "save": "Сохранить"
+      },
+      "loadError": "Не удалось загрузить ключи API.",
+      "createKeyError": "Не удалось создать ключ API.",
+      "renameKeyError": "Не удалось переименовать ключ API.",
+      "deactivateKeyError": "Не удалось деактивировать ключ API."
+    },
+    "account": {
+      "infoTitle": "Информация",
+      "usernameLabel": "Имя пользователя",
+      "emailLabel": "Электронная почта",
+      "notAvailable": "Недоступно",
+      "logout": "Выйти",
+      "loggingOut": "Выход из аккаунта…",
+      "additionalTitle": "Дополнительно",
+      "mediaNameLanguage": "Язык названий произведений",
+      "mediaNameLanguageDescription": "Выбранный язык: {language} (если доступен). Например:",
+      "mediaNameLanguageOptions": {
+        "ENGLISH": "Английский",
+        "JAPANESE": "Японский",
+        "ROMAJI": "Ромадзи"
+      },
+      "translationLanguages": "Языки перевода",
+      "translationLanguagesDescription": "Язык и порядок субтитров и словарных определений.",
+      "definitionSize": "Размер текста определений",
+      "definitionSizeDescription": "Размер текста в карточке слова.",
+      "definitionSizeOptions": {
+        "SMALL": "Маленький",
+        "MEDIUM": "Средний",
+        "LARGE": "Большой"
+      },
+      "translationLanguageOptions": {
+        "EN": "Только английский",
+        "ES": "Только испанский",
+        "EN_ES": "Английский, затем испанский",
+        "ES_EN": "Испанский, затем английский"
+      },
+      "defaultSearchCategory": "Категория поиска по умолчанию",
+      "defaultSearchCategoryDescription": "Категория, открываемая при поиске по умолчанию.",
+      "themeOptions": {
+        "dark": "Тёмная",
+        "light": "Светлая",
+        "system": "Как в системе",
+        "custom": "Пользовательская"
+      },
+      "customTheme": {
+        "patronBadge": "Plus",
+        "description": "Выберите палитру или свои цвета.",
+        "presetNames": {
+          "sepia": "Сепия",
+          "midnight": "Полночь",
+          "matcha": "Матча",
+          "indigo": "Индиго",
+          "ocean": "Океан",
+          "sunset": "Закат",
+          "lavender": "Лаванда"
+        },
+        "base": "Основной цвет",
+        "accent": "Акцентный цвет",
+        "background": "Фон",
+        "previewText": "Девушка? Она его девушка?",
+        "previewButton": "Добавить в Anki",
+        "warning_text": "Текст может быть плохо виден на этом фоне.",
+        "warning_accent": "Белый текст может быть плохо виден на этом цвете.",
+        "needsPatron": "Темы для подписчиков Nadeshiko. Привяжите Patreon в разделе «Настройки → Синхронизация». Подойдёт любая платная подписка.",
+        "seeSupport": "Посмотреть тарифы.",
+        "apply": "Применить тему",
+        "remove": "Удалить свою тему",
+        "saved": "Пользовательская тема применена",
+        "removed": "Пользовательская тема удалена"
+      },
+      "motion": "Анимации",
+      "motionOptions": {
+        "system": "Как в системе",
+        "reduced": "Минимальные",
+        "none": "Отключены"
+      },
+      "motionHint_system": "Учитывает системные настройки уменьшения анимации.",
+      "motionHint_reduced": "Только плавные переходы цвета и прозрачности, без движения и изменения размеров.",
+      "motionHint_none": "Отключает все анимации. Выберите, если интерфейс всё ещё работает медленно.",
+      "mediaCard": "Карточка произведения",
+      "mediaCardOptions": {
+        "OPEN": "Развёрнута по умолчанию",
+        "CLOSED": "Свёрнута по умолчанию"
+      },
+      "mediaCardHint_OPEN": "Карточка над предложениями сразу показывает другие названия, студию, сезон, жанры и ссылки на каталоги. Её можно свернуть.",
+      "mediaCardHint_CLOSED": "Только обложка, название и статистика. Нажмите на строку, чтобы раскрыть подробности.",
+      "defaultSearchCategoryHiddenOption": "{category} (скрыто)",
+      "defaultSearchCategoryHiddenNotice": "Категория «{category}» скрыта. Поиск будет открываться во вкладке «Все», пока вы её не включите.",
+      "dictionaryLinks": "Интеграции со словарями",
+      "dictionaryLinksDescription": "Внешние ссылки в карточке слова.",
+      "deleteAccount": "Удаление аккаунта (необратимое действие)",
+      "deleteAccountButton": "Удалить аккаунт",
+      "deletingAccount": "Удаление…",
+      "confirmDeleteAccount": "Ваш аккаунт будет удалён навсегда. Продолжить?",
+      "deleteAccountError": "Не удалось удалить аккаунт. Возможно, нужно войти заново и повторить попытку.",
+      "accountDeleted": "Аккаунт удалён",
+      "exportData": "Экспорт данных",
+      "exportDataDescription": "Скачать все свои данные в формате JSON.",
+      "exportingData": "Экспорт данных…",
+      "questionableContent": "Деликатный контент",
+      "contentRatingShow": "Показать",
+      "contentRatingBlur": "Размывать (по умолчанию)",
+      "contentRatingHide": "Скрыть",
+      "contentRatingHint_show": "Результаты поиска без размытия.",
+      "contentRatingHint_blur": "Результаты поиска с размытием.",
+      "contentRatingHint_hide": "Исключить из результатов поиска.",
+      "contentRatingPreview": "Предпросмотр отмеченного контента в поиске",
+      "contentRatingPreviewAlt": "Пример отображения деликатного контента",
+      "contentRatingHiddenDesc": "Скрыто. Не отображается в поиске.",
+      "preferenceSaved": "Настройка сохранена",
+      "preferenceError": "Не удалось сохранить настройку",
+      "changeEmail": "Изменить почту",
+      "changeEmailPlaceholder": "Новый адрес электронной почты",
+      "changeEmailSend": "Отправить подтверждение",
+      "changeEmailSending": "Отправка…",
+      "changeEmailCancel": "Отмена",
+      "changeEmailSuccess": "На ваш текущий адрес отправлено письмо для подтверждения. Проверьте почту.",
+      "productEmailsOnToast": "Вы будете получать письма о Nadeshiko",
+      "productEmailsOffToast": "Вы больше не будете получать письма о Nadeshiko",
+      "changeEmailFailed": "Не удалось запросить смену почты.",
+      "sessions": {
+        "title": "Сеансы",
+        "refresh": "Обновить",
+        "logoutOtherDevices": "Выйти на других устройствах",
+        "logoutAllSessions": "Завершить все сеансы",
+        "loading": "Загрузка сеансов…",
+        "current": "Текущий",
+        "revoke": "Завершить",
+        "empty": "Нет активных сеансов.",
+        "confirmRevokeAll": "Все ваши сеансы, включая текущий, будут завершены. Продолжить?",
+        "table": {
+          "userAgent": "Данные браузера",
+          "created": "Создан",
+          "expires": "Истекает"
+        },
+        "errors": {
+          "revokeSingle": "Не удалось завершить этот сеанс. Войдите заново и повторите попытку.",
+          "revokeOthers": "Не удалось завершить другие сеансы. Войдите заново и повторите попытку.",
+          "revokeAll": "Не удалось завершить все сеансы. Войдите заново и повторите попытку."
+        }
+      },
+      "hiddenCategories": "Скрытие категорий",
+      "hiddenCategoriesDescription": "Исключить целые категории из поиска.",
+      "hiddenCategoriesLastVisible": "Хотя бы одна категория должна оставаться видимой.",
+      "hiddenCategoryShown": "Показано",
+      "hiddenCategoryHidden": "Скрыто",
+      "hiddenCategoryDescriptions": {
+        "anime": "Аниме-сериалы и фильмы.",
+        "liveaction": "Японские дорамы, игровые сериалы и фильмы.",
+        "youtube": "Видео на YouTube.",
+        "audiobook": "Аудиокниги на японском."
+      },
+      "hiddenMedia": "Скрытые произведения",
+      "hiddenMediaCount": "Скрыто: {count}",
+      "mediaHiddenToast": "«{name}» скрыто из результатов поиска",
+      "mediaUnhiddenToast": "«{name}» снова в результатах поиска",
+      "mediaFavoritedToast": "«{name}» добавлено в избранное",
+      "mediaUnfavoritedToast": "«{name}» удалено из избранного",
+      "categoryHiddenToast": "Категория «{name}» исключена из поиска",
+      "categoryShownToast": "Категория «{name}» снова в поиске",
+      "hiddenMediaTable": {
+        "media": "Каталог",
+        "otherNames": "Другие названия"
+      },
+      "favoriteMedia": "Избранные произведения",
+      "favoriteMediaCount": "В избранном: {count}/{max}",
+      "sessionDetails": {
+        "unknownDevice": "Неизвестное устройство",
+        "tablet": "Планшет",
+        "mobile": "Телефон",
+        "desktop": "Компьютер",
+        "unknownOs": "Неизвестная ОС",
+        "unknownBrowser": "Неизвестный браузер"
+      },
+      "exportError": "Не удалось экспортировать ваши данные. Попробуйте ещё раз.",
+      "mediaLookup": "Найти произведение",
+      "mediaLookupPlaceholder": "Поиск произведения…",
+      "mediaLookupNoResults": "По этому запросу ничего не найдено.",
+      "manageMedia": "Управление произведениями",
+      "manageMediaDescription": "Добавляйте произведения в избранное для приоритета в поиске или скрывайте их.",
+      "manageMediaEmpty": "Нет избранных или скрытых произведений. Найдите произведение через поиск выше.",
+      "manageMediaTableActions": "Действия",
+      "mediaFallback": "Произведение №{id}"
+    },
+    "collections": {
+      "title": "Коллекции",
+      "count": "Коллекций: {count}",
+      "removeFromCollection": "Удалить из коллекции",
+      "confirmRemove": "Удалить?",
+      "yes": "Да",
+      "no": "Нет",
+      "rename": "Переименовать",
+      "delete": "Удалить",
+      "renameTitle": "Переименовать коллекцию",
+      "renameConfirm": "Сохранить",
+      "renameCancel": "Отмена",
+      "renamed": "Коллекция переименована",
+      "renameError": "Не удалось переименовать коллекцию",
+      "deleteTitle": "Удалить коллекцию",
+      "deleteMessage": "Удалить «{name}»? Это действие необратимо.",
+      "deleteConfirm": "Удалить",
+      "deleteCancel": "Отмена",
+      "deleted": "Коллекция удалена",
+      "deleteError": "Не удалось удалить коллекцию",
+      "table": {
+        "name": "Название",
+        "segments": "Предложения",
+        "visibility": "Доступ",
+        "created": "Создана",
+        "updated": "Обновлена"
+      },
+      "visibility": {
+        "PUBLIC": "Публичная",
+        "PRIVATE": "Личная"
+      },
+      "noCollections": "Пока нет коллекций.",
+      "makePublic": "Сделать публичной",
+      "makePrivate": "Сделать личной",
+      "visibilityTitle": "Изменить доступ",
+      "makePublicMessage": "Сделать «{name}» публичной? Коллекция будет доступна всем.",
+      "makePrivateMessage": "Сделать «{name}» личной? Коллекция будет доступна только вам.",
+      "visibilityConfirm": "Подтвердить",
+      "visibilityChanged": "Доступ изменён",
+      "visibilityError": "Не удалось изменить доступ",
+      "createButton": "Новая коллекция",
+      "createTitle": "Создать коллекцию",
+      "createConfirm": "Создать",
+      "createSuccess": "Коллекция создана",
+      "createError": "Не удалось создать коллекцию",
+      "nameLabel": "Название",
+      "namePlaceholder": "Моя коллекция",
+      "loadError": "Не удалось загрузить коллекции."
+    },
+    "anki": {
+      "exportOptions": "Параметры экспорта",
+      "preview": "Предпросмотр",
+      "cardFront": "Лицевая сторона",
+      "cardBack": "Оборотная сторона",
+      "cardTemplate": "Шаблон карточки",
+      "loadingTemplate": "Загрузка шаблона…",
+      "fullscreen": "На весь экран",
+      "cardSample": "Пример данных. Скрипты карточки отключены.",
+      "previewHint": "Шаблон недоступен. Показано содержимое полей.",
+      "previewEmpty": "Добавьте маркер для просмотра примера.",
+      "removeMarker": "Удалить {name}",
+      "reading": "Чтение",
+      "tryWord": "Другое слово",
+      "audioWord": "Слово",
+      "audioSentence": "Предложение",
+      "noRecording": "Аудио недоступно",
+      "sampleMissing": "Нет результатов. Оставлен предыдущий пример.",
+      "sampleDefinition": "мужество, храбрость",
+      "noteFields": "Поля записи",
+      "mappedOnly": "Только заполненные",
+      "mappedCount": "Назначено {n} из {total}",
+      "searchFields": "Найти поле",
+      "addContent": "Добавить содержимое",
+      "clearSearch": "Очистить поиск",
+      "syncStatus": "Статус синхронизации",
+      "testConnection": "Проверить подключение",
+      "loading": "Загрузка…",
+      "loadingMessage": "Подключение…",
+      "successMessage": "Anki успешно подключён",
+      "fieldLoadError": "Не удалось загрузить поля типа записи:",
+      "troubleshootingTips": {
+        "ankiRunning": "Убедитесь, что Anki запущен и установлено дополнение AnkiConnect",
+        "webCors": "Убедитесь, что 'https://nadeshiko.co' есть в настройке webCorsOriginList дополнения AnkiConnect",
+        "adBlock": "Отключите блокировщики рекламы для этого сайта"
+      },
+      "ankiConfig": "Настройки Anki",
+      "deckLabel": "Колода",
+      "selectDeck": "Выберите колоду",
+      "modelLabel": "Тип записи",
+      "selectModel": "Выберите тип записи",
+      "keyFieldLabel": "Ключевое поле",
+      "tagsLabel": "Теги",
+      "tagsPlaceholder": "Добавить тег",
+      "removeTag": "Удалить {tag}",
+      "exportVolumeLabel": "Громкость при экспорте",
+      "selectKeyField": "Выберите поле для поиска записей",
+      "keyFieldRequiredTitle": "Ключевое поле не задано",
+      "keyFieldRequiredMessage": "Добавлять данные в последнюю карточку можно без него. Задайте ключевое поле для майнинга из карточки слова и поиска записи в коллекции.",
+      "missingDeckWarning": "Колода «{deck}» не найдена в Anki. Выберите существующую колоду.",
+      "missingModelWarning": "Тип записи «{model}» не найден в Anki. Выберите существующий тип записи.",
+      "fieldColumn": "Поле",
+      "contentColumn": "Контент",
+      "fieldComposeHelp": "Маркеры добавляются в поле, не заменяя его содержимое. Можно объединить несколько маркеров, например два словаря подряд. Отредактируйте поле, чтобы изменить их сочетание.",
+      "sentenceGroup": "Предложение",
+      "sentenceImage": "Кадр предложения",
+      "sentenceAudio": "Аудио предложения",
+      "selectedWordGroup": "Слово",
+      "cardStylingTitle": "Оформление карточки",
+      "cardStylingHelp": "Поля слова уже содержат стили и при экспорте выглядят так же, как здесь. Для другого оформления вставьте этот код в раздел стилей типа записи в Anki (Карточки… → Стили) и измените его.",
+      "noFieldsFound": "Поля не найдены",
+      "noFieldsMessage": "Попробуйте ещё раз или проверьте подключение AnkiConnect",
+      "serverAddressLabel": "Адрес сервера AnkiConnect",
+      "openBrowserOnExport": "Открывать браузер карточек Anki при экспорте",
+      "profile": "Профиль",
+      "newProfile": "Создать",
+      "defaultProfile": "По умолчанию",
+      "renameProfile": "Переименовать",
+      "profileNamePlaceholder": "Название профиля",
+      "deleteProfile": "Удалить",
+      "saved": "Сохранено",
+      "modal": {
+        "cancel": "Отмена",
+        "save": "Сохранить"
+      },
+      "profileSaveError": "Не удалось сохранить профиль Anki.",
+      "searchMarkers": "Поиск маркеров или кодов",
+      "noMarkers": "Нет подходящих маркеров",
+      "dictionaryGroup": "Словари",
+      "safariHttpWarningTitle": "Safari блокирует локальные HTTP-подключения к AnkiConnect",
+      "safariHttpWarningMessage": "Safari не позволяет HTTPS-сайтам подключаться к AnkiConnect по обычному HTTP (например, http://127.0.0.1:8765). Используйте Firefox, Chrome или Brave либо укажите выше адрес локального HTTPS-прокси (например, https://localhost:8766).",
+      "connectFailure": {
+        "unreachable": {
+          "title": "Anki не отвечает",
+          "body": "Nadeshiko не удалось связаться с AnkiConnect. Почти всегда причина в одном из трёх вариантов ниже."
+        },
+        "mobile": {
+          "title": "Для экспорта в Anki нужен компьютер",
+          "body": "AnkiConnect работает как дополнение для Anki на компьютере, поэтому телефону или планшету не к чему подключиться. Для экспорта карточек и синхронизации словарного запаса откройте Nadeshiko на компьютере с запущенным Anki."
+        },
+        "blocked_by_csp": {
+          "title": "Недопустимый адрес сервера Anki",
+          "body": "Политика безопасности Nadeshiko разрешает подключение AnkiConnect только на этом компьютере. Указанный ниже адрес отклонён до отправки запроса. Подключиться к Anki на другом компьютере или телефоне нельзя. Верните адрес http://127.0.0.1:8765 и запустите Anki на этом компьютере."
+        },
+        "permission_denied": {
+          "title": "Anki ожидает вашего разрешения",
+          "body": "AnkiConnect запросил разрешение на подключение сайта. Перейдите в окно Anki, нажмите «Да» и повторите попытку."
+        },
+        "connect_error": {
+          "title": "AnkiConnect отклонил запрос",
+          "body": "Anki запущен, но AnkiConnect отклонил запрос. Убедитесь, что 'https://nadeshiko.co' есть в настройке webCorsOriginList, и перезапустите Anki."
+        },
+        "http_error": {
+          "title": "Сервер ответил, но это не AnkiConnect",
+          "body": "Сервер вернул ошибку. Проверьте, совпадает ли адрес ниже с адресом AnkiConnect."
+        },
+        "no_decks": {
+          "title": "Подключено, но нет колод",
+          "body": "AnkiConnect подключён, но колод для экспорта нет. Создайте колоду в Anki и повторите попытку."
+        }
+      }
+    },
+    "emails": {
+      "allTitle": "Все письма о Nadeshiko",
+      "recapTitle": "Ежемесячный отчёт",
+      "recapDescription": "Ежемесячная сводка занятий с Nadeshiko.",
+      "checkinsTitle": "Опросы пользователей",
+      "checkinsDescription": "Вопросы об использовании Nadeshiko.",
+      "updatesTitle": "Новые функции и обновления",
+      "updatesDescription": "Последние новости и изменения в Nadeshiko.",
+      "preferenceError": "Не удалось сохранить настройку. Попробуйте ещё раз.",
+      "allDescription": "Ссылки для входа и письма об аккаунте отправляются независимо от настроек.",
+      "turnedOn": "{name}: вкл.",
+      "turnedOff": "{name}: выкл.",
+      "requestsTitle": "Ваши запросы",
+      "requestsDescription": "Новости о произведениях, за которые вы голосовали: начало работы и выход.",
+      "wordsTitle": "Уведомления о словах",
+      "wordsDescription": "Новые слова и еженедельные сводки.",
+      "reportsTitle": "Обработанные жалобы",
+      "reportsDescription": "Исправление ошибок в субтитрах и предложениях, о которых вы сообщили."
+    },
+    "dictionaries": {
+      "title": "Пользовательские словари",
+      "description": "Загружайте словари Yomitan (.zip) с синхронизацией в аккаунте.",
+      "quotaUsed": "Словари: {used} / {max}",
+      "maxZipSize": "До {maxMb} МБ на .zip",
+      "patronUpsell": "Подписчики могут загрузить до {max} словарей (по {zipMb} МБ).",
+      "dropPrompt": "Выберите архив Yomitan .zip или перетащите его сюда",
+      "uploading": "Загрузка… {progress}%",
+      "supportedFormats": "Поддерживаются словари Yomitan v3: слова, частотность, тональное ударение и кандзи (без изображений).",
+      "invalidZipType": "Выберите ZIP-архив Yomitan.",
+      "fileTooLarge": "Файл превышает лимит аккаунта в {maxMb} МБ.",
+      "quotaReached": "Достигнут лимит пользовательских словарей: {max}.",
+      "uploadedReadyToast": "«{title}» готов к использованию.",
+      "uploadedProcessingToast": "«{title}» загружен — фоновая индексация…",
+      "uploadError": "Не удалось загрузить словарь.",
+      "loadError": "Не удалось загрузить пользовательские словари.",
+      "saveError": "Не удалось сохранить порядок словарей.",
+      "deleteError": "Не удалось удалить словарь.",
+      "deletedToast": "Удалён словарь «{title}».",
+      "stackTitle": "Порядок словарей",
+      "stackHint": "Верхний словарь отображается первым в карточках слов",
+      "loading": "Загрузка словарей…",
+      "builtinTitle": "Nadeshiko JMdict",
+      "builtinBadge": "Встроенный",
+      "builtinDescription": "Встроенный японско-английский словарь с частотностью корпуса и данными об ударении из UniDic при отсутствии других данных.",
+      "statusProcessing": "Индексация…",
+      "indexedSpace": "Проиндексировано {used} из {max}",
+      "statusIndexing": "Индексация: {percent}%",
+      "statusQueued": "В очереди · перед вами: {ahead}",
+      "statusQueuedNext": "Следующий в очереди",
+      "statusFailed": "Ошибка",
+      "importErrors": {
+        "indexedQuota": "Место для индексации исчерпано. Удалите один из словарей.",
+        "tooLarge": "Распакованный словарь слишком велик. Используйте меньшую версию или разделите его.",
+        "tooManyEntries": "В словаре больше записей, чем можно проиндексировать (1,5 млн).",
+        "notYomitan": "Этот .zip не является словарём Yomitan: файл index.json отсутствует или повреждён.",
+        "unsupportedFormat": "Поддерживаются только словари Yomitan формата 3. Пересоберите словарь или скачайте новую версию.",
+        "noEntries": "В словаре нет определений, частотности, тонального ударения или кандзи.",
+        "badZip": "ZIP-архив повреждён или неполон. Скачайте его снова и повторите попытку.",
+        "interrupted": "Индексация прервана перезапуском сервера. Загрузите файл снова.",
+        "generic": "Не удалось проиндексировать словарь. Удалите его и повторите попытку."
+      },
+      "bankTerms": "Слова",
+      "bankFrequency": "Частотность",
+      "bankPitch": "Тональное ударение",
+      "bankKanji": "Кандзи",
+      "bankKanjiFrequency": "Частотность кандзи",
+      "termCount": "Слов: {count}",
+      "frequencyCount": "Записей частотности: {count}",
+      "pitchCount": "Записей ударения: {count}",
+      "kanjiCount": "Кандзи: {count}",
+      "kanjiFrequencyCount": "Записей частотности кандзи: {count}",
+      "moveUp": "Переместить словарь вверх",
+      "moveDown": "Переместить словарь вниз",
+      "enable": "Включить словарь",
+      "disable": "Отключить словарь",
+      "delete": "Удалить словарь",
+      "uploadButton": "Загрузить .zip",
+      "confirmDelete": "Удалить",
+      "cancelDelete": "Отмена"
+    },
+    "general": {
+      "searchSectionTitle": "Поиск и контент",
+      "readingSectionTitle": "Карточка слова и внешние ссылки",
+      "interfaceTitle": "Интерфейс",
+      "displaySectionTitle": "Язык и перевод"
+    }
+  },
+  "blog": {
+    "title": "Блог",
+    "empty": "Записей пока нет. Следите за обновлениями!",
+    "readMore": "Читать далее",
+    "backToBlog": "Вернуться в блог",
+    "pagination": {
+      "label": "Навигация по страницам блога",
+      "previous": "Назад",
+      "next": "Далее",
+      "previousPage": "Предыдущая страница",
+      "nextPage": "Следующая страница"
+    }
+  },
+  "errorPage": {
+    "pageNotFound": "Страница не найдена",
+    "somethingWentWrong": "Что-то пошло не так.",
+    "goHome": "На главную",
+    "metaDescription": "Запрашиваемая страница не найдена.",
+    "imageAlt": "Не найдено"
+  },
+  "segment": {
+    "noResultsMessage": "Попробуйте другой запрос или поиск на {link}",
+    "contentRatingShow": "Показать",
+    "contentRatingHide": "Скрыть",
+    "status": {
+      "ACTIVE": "Активен",
+      "VERIFIED": "Проверено",
+      "SUSPENDED": "Приостановлено",
+      "DELETED": "Удалено",
+      "INVALID": "Некорректно",
+      "TOO_LONG": "Слишком длинное",
+      "HIDDEN": "Скрыто"
+    },
+    "contentRating": {
+      "SAFE": "Безопасный",
+      "SUGGESTIVE": "Откровенные намёки",
+      "QUESTIONABLE": "Спорный",
+      "EXPLICIT": "Откровенный"
+    },
+    "nsfwTag": "NSFW",
+    "contentRatingDescription": {
+      "SENSITIVE": "Деликатный контент (спорный)"
+    },
+    "revert": "Отменить изменения",
+    "expandNoPrevious": "В этом эпизоде нет предыдущего предложения.",
+    "expandNoNext": "В этом эпизоде нет следующего предложения.",
+    "expandFailed": "Не удалось расширить предложение. Попробуйте ещё раз.",
+    "expandAudioFailed": "Текст расширен, но аудио не создано. При воспроизведении и экспорте в Anki будет использован исходный фрагмент.",
+    "expandAudioFailedStreamed": "Текст расширен, но аудио не создано. При экспорте в Anki будет использован исходный фрагмент.",
+    "expanding": "Расширение…",
+    "playAudio": "Воспроизвести аудио",
+    "loading": "Загрузка…",
+    "noResultsSupport": "Нет нужного произведения? Предложите его или проголосуйте на {link}.",
+    "noResultsSupportLink": "странице запросов"
+  },
+  "wordEntry": {
+    "label": "Словарная статья",
+    "common": "Частотное",
+    "allSenses": "Все значения ({count})",
+    "fewerSenses": "Свернуть значения",
+    "showMore": "Показать ещё",
+    "others": "Другие варианты",
+    "forms": "Другие написания",
+    "seeAlso": "См. также:",
+    "antonym": "Антоним:",
+    "settings": {
+      "title": "Настройки карточки слова",
+      "collapsed": "Сворачивать по умолчанию",
+      "manageDictionaries": "Управление словарями",
+      "expand": "Развернуть определение",
+      "collapse": "Свернуть определение"
+    },
+    "conjugations": {
+      "button": "Спряжение",
+      "title": "Спряжение {word}",
+      "stem": "Основа",
+      "ending": "Окончание",
+      "clickHint": "Нажмите на форму для поиска предложений",
+      "plain": "Простая форма",
+      "polite": "Вежливая форма",
+      "affirmative": "Утверждение",
+      "negative": "Отрицание",
+      "classes": {
+        "ichidan": "Глагол ичидан",
+        "godan": "Глагол годан",
+        "suru": "Глагол する",
+        "kuru": "Глагол 来る",
+        "iAdjective": "い-прилагательное",
+        "naAdjective": "な-прилагательное"
+      },
+      "groups": {
+        "basics": "Основные формы",
+        "volitionCommand": "Намерение и повеление",
+        "voiceCausation": "Залог и побуждение",
+        "conditionals": "Условные формы"
+      },
+      "rows": {
+        "nonPast": "Непрошедшее время",
+        "past": "Прошедшее время",
+        "te": "て-форма",
+        "continuative": "Соединительная (~i)",
+        "volitional": "Волевое наклонение",
+        "imperative": "Повелительная",
+        "potential": "Форма возможности",
+        "passive": "Страдательный залог",
+        "causative": "Побудительный залог",
+        "causativePassive": "Побудительно-страдательная",
+        "provisional": "Условная (~eba)",
+        "conditional": "Условная (~tara)",
+        "alternative": "Перечисление (~tari)",
+        "adverbial": "Наречная"
+      }
+    }
+  },
+  "grammar": {
+    "title": "Грамматика",
+    "unit": "Раздел {number}",
+    "lessons": "Уроков: {count}",
+    "sentences": "Предложений: {count}",
+    "share": "Поделиться",
+    "copied": "Ссылка скопирована",
+    "previous": "Предыдущий",
+    "next": "Далее",
+    "adjacent": "Близкие грамматические конструкции",
+    "episode": "эп.",
+    "play": "Воспроизвести",
+    "nearby": "Близкие конструкции",
+    "synonyms": "Синонимы",
+    "related": "Связанные конструкции",
+    "openLesson": "Открыть {pattern}",
+    "inScenes": "В сценах",
+    "structure": "Структура",
+    "standard": "Стандартный",
+    "formal": "Формальный",
+    "details": "Подробности",
+    "category": "Категория",
+    "attachesTo": "Присоединяется к",
+    "register": "Регистр речи",
+    "levels": "Уровни JLPT"
+  },
+  "kanjiIndex": {
+    "progress": "Прогресс",
+    "allGroups": "Все группы",
+    "signIn": "Войдите, чтобы увидеть прогресс",
+    "cards": "Вид словаря",
+    "title": "Кандзи",
+    "groupBy": "Группировать кандзи по",
+    "byGrade": "Классам школы",
+    "byKanken": "Уровням Канкэн",
+    "byStrokes": "Числу черт",
+    "groups": "Группы кандзи",
+    "secondary": "Средняя школа",
+    "noJlpt": "Без уровня JLPT",
+    "noKanken": "Без уровня Канкэн",
+    "strokeGroup": "Черт: {count}"
+  },
+  "tokenTooltip": {
+    "ankiNote": {
+      "add": "Добавить {form}",
+      "addTo": "Добавить это предложение в заметку {form}",
+      "view": "Открыть заметку {form} ({state})",
+      "state": {
+        "new": "новая",
+        "learning": "изучение",
+        "review": "повторение",
+        "suspended": "приостановлена",
+        "buried": "отложена"
+      }
+    },
+    "lookupIn": "Искать в",
+    "loading": "Поиск…",
+    "moreSentences": "Ещё предложения",
+    "searchKanji": "Предложения со словами с кандзи {kanji}",
+    "kanjiOpen": "Открыть кандзи {kanji}",
+    "kanjiOn": "Онъёми",
+    "kanjiKun": "Кунъёми",
+    "kanjiStrokes": "Черт: {count} | Черт: {count}",
+    "kanjiGrade": "Класс {grade}",
+    "kanjiJoyo": "Дзёё",
+    "kanjiJinmeiyo": "Дзиммэйё (имена)",
+    "kanjiNewspaper": "№ {rank} в газетах",
+    "kanjiCorpusRank": "№ {rank} в Nadeshiko",
+    "frequencyByCategory": "Частотность по категориям",
+    "pitchAccent": "Тональное ударение",
+    "kanjiReadingShare": "{percent}% предложений с этим кандзи в Nadeshiko",
+    "kanjiWordRank": "№ {rank} среди слов в Nadeshiko",
+    "kanjiParts": "Компоненты",
+    "kanjiWords": "Частые слова в Nadeshiko",
+    "kanjiReplay": "Повторить порядок черт",
+    "kanjiMissing": "Нет статьи для этого кандзи.",
+    "kanjiStrokeOrder": "Порядок черт {kanji}",
+    "kanjiAllReadings": "Все",
+    "kanjiSentenceCount": "предл. | предл.",
+    "kanjiTitleCount": "произв. | произв.",
+    "kanjiRelatedHeading": "Связанные кандзи",
+    "kanjiSentencesHeading": "Предложения с {kanji}",
+    "kanjiAllSentences": "Все предложения с {kanji}",
+    "kanjiNoSentences": "Пока нет предложений с {kanji}.",
+    "kanjiReadingNoSentences": "пока нет предложений",
+    "kanjiSentencesFailed": "Не удалось загрузить предложения. Попробуйте чуть позже.",
+    "kanjiPage": "Страница кандзи",
+    "kanjiOther": "Другие",
+    "kanjiRadical": "Ключ",
+    "kanjiAllWords": "Показать все ({count})",
+    "kanjiArticleMore": "Показать ещё",
+    "kanjiArticleLess": "Свернуть",
+    "kanjiSameRadical": "С тем же ключом ({count})",
+    "kanjiContainedIn": "С этим компонентом ({count})",
+    "playAudio": "Воспроизвести произношение",
+    "unavailable": "Не удалось загрузить определения. Попробуйте чуть позже.",
+    "noEntry": "Нет словарной статьи для этого слова.",
+    "definitionsHidden": "Определения скрыты",
+    "showDefinitions": "Показать",
+    "mineContextOnly": "Добавить предложение, аудио и изображение, сохранив ваши определения",
+    "minedActions": "В вашей коллекции",
+    "alsoWritten": "другие написания",
+    "mineForms": "Добавить в Anki в одной из этих форм",
+    "otherMatches": "Ещё {count}",
+    "showLess": "Свернуть",
+    "isName": "Похоже на имя.",
+    "parts": "Компоненты",
+    "nameEntry": "Имя",
+    "back": "Назад",
+    "forward": "Вперёд",
+    "pickDictionary": "Добавить {dictionary} в карточку",
+    "pickedDictionaries": "Выбрано словарей: {count} из {total}",
+    "pickSelectAll": "Выбрать все",
+    "pickDeselectAll": "Снять выбор"
+  },
+  "searchContainer": {
+    "errorMessage1": "Произошла ошибка",
+    "retryButton": "Повторить подключение",
+    "retrying": "Повторное подключение…",
+    "endOfResults": "Вы дошли до конца!",
+    "categoryAll": "Все",
+    "selectedMediaFallback": "Выбранное произведение",
+    "emptyFallback": {
+      "otherTitles": "В других произведениях: {count}",
+      "otherEpisodes": "В других эпизодах: {count}",
+      "try": "Попробуйте",
+      "seeTitle": "Посмотреть {title}",
+      "wordInTitle": "{word} в «{title}»"
+    },
+    "categoryAnime": "Аниме",
+    "categoryLiveaction": "Лайв-экшн",
+    "categoryYoutube": "YouTube",
+    "categoryAudiobook": "Аудиокниги",
+    "collectionTabPrefix": "Коллекция",
+    "backToCollections": "Коллекции",
+    "hiddenMediaNotice": "Это произведение скрыто",
+    "hiddenMediaDescription": "Произведение скрыто из поиска, но его можно временно просмотреть.",
+    "hiddenMediaShowAnyway": "Всё равно показать",
+    "hiddenResultsMaybe": "Некоторые результаты могут быть скрыты: {filters}",
+    "hiddenResults": "Скрыт {count} результат ({filters}) | Скрыто {count} результатов ({filters})",
+    "hiddenResultsFilters": "ваши фильтры",
+    "hiddenResultsBreakdownTitle": "Скрыто из результатов поиска",
+    "hiddenResultsBreakdownLoading": "Проверка…",
+    "hiddenResultsBreakdownEmpty": "Среди скрытых произведений совпадений нет",
+    "hiddenResultsBreakdownError": "Не удалось загрузить скрытые результаты",
+    "hiddenResultsShow": "Показать",
+    "hiddenResultsRevealed": "Показаны произведения, которые вы обычно скрываете",
+    "hiddenResultsRestore": "Скрыть снова",
+    "hiddenResultsManage": "Управление",
+    "containsActive": "Показаны слова, содержащие {query}.",
+    "containsBack": "Вернуться к поиску целых слов",
+    "loading": "Загрузка…",
+    "hiddenMediaImageAlt": "Иллюстрация скрытого произведения",
+    "noResultsImageAlt": "Иллюстрация отсутствия результатов"
+  },
+  "searchRecents": {
+    "title": "Недавние запросы",
+    "seeAll": "Смотреть всё",
+    "clear": "Очистить",
+    "clearing": "Очистка…",
+    "loading": "Загрузка…",
+    "forget": "Удалить «{query}»",
+    "inOneTitle": "В одном произведении",
+    "clearError": "Не удалось очистить недавние запросы. Попробуйте ещё раз."
+  },
+  "searchFilters": {
+    "grammarWordLabel": "Применить к слову",
+    "grammarWordOptional": "Необязательно",
+    "grammarWordPlaceholder": "Напр. 食べる",
+    "grammarWordHint": "Оставьте пустым для любого слова. Введите словарную форму для поиска с выбранной грамматикой.",
+    "grammarWordUse": "Использовать {word}",
+    "grammarWordInvalid": "Введите одно слово в словарной форме.",
+    "grammarWordApply": "Применить",
+    "title": "Фильтры",
+    "activeBadge": "Активен",
+    "exactTitle": "Точная фраза или форма",
+    "exactDisabledWithContains": "Отключите contains для точного поиска",
+    "containsTitle": "Внутри других слов",
+    "excludeTitle": "Исключить слово",
+    "grammarTitle": "Грамматическая конструкция",
+    "grammarNoMatches": "Конструкции не найдены",
+    "grammarLevelAll": "Все",
+    "grammarLevelNonJlpt": "Вне JLPT",
+    "grammarUnavailable": "Список грамматики временно недоступен",
+    "placeholderWithGrammar": "Добавьте слово или нажмите Enter…",
+    "grammarBack": "К фильтрам",
+    "removeFilter": "Удалить фильтр {filter}",
+    "editFilter": "Изменить фильтр {filter}",
+    "announceAdded": "Фильтр {filter} добавлен",
+    "announceRemoved": "Фильтр {filter} удалён",
+    "announceEditing": "Изменение фильтра {filter}",
+    "lenTitle": "Длина предложения",
+    "lenVeryShort": "Очень короткие",
+    "lenShort": "Короткие",
+    "lenMedium": "Средние",
+    "lenLong": "Длинные",
+    "lenCustom": "Применить",
+    "lenUpTo": "До {n} симв.",
+    "lenBetween": "От {min} до {max} симв.",
+    "lenAtLeast": "От {n} симв.",
+    "lenExactly": "Ровно {n} симв.",
+    "grammarComboTrial": "5 бесплатных поисков по грамматике в день — без лимита с Patreon.",
+    "grammarComboLockedSignIn": "Войдите для 5 бесплатных поисков по грамматике в день или снимите лимит с Patreon.",
+    "grammarComboLockedPatreon": "5 бесплатных поисков по грамматике на сегодня исчерпаны. Снимите лимит с Patreon.",
+    "grammarComboSignIn": "Войти",
+    "grammarComboSeePatreon": "Подключить Plus",
+    "grammarChipLocked": "Не применён: войдите (5 поисков в день) или подключите Patreon",
+    "noticeTrial": "Используется один из 5 бесплатных поисков по грамматике на сегодня.",
+    "noticeLimitedPatreon": "Фильтр не применён: 5 бесплатных поисков по грамматике на сегодня исчерпаны.",
+    "noticeLimitedSignIn": "Фильтр не применён: войдите для 5 бесплатных поисков по грамматике в день.",
+    "grammarModeInclude": "Включить",
+    "grammarModeExclude": "Исключить",
+    "ghost": {
+      "exact": "фраза",
+      "contains": "слово или кандзи",
+      "exclude": "исключаемые слова",
+      "grammar": "конструкция, значение или N5",
+      "len": "<15, 5-20"
+    }
+  },
+  "reports": {
+    "modalTitle": "Сообщить об ошибке",
+    "targetLabel": "Объект жалобы",
+    "reason": "Причина",
+    "tabSegment": "Предложение",
+    "tabMedia": "Произведение",
+    "description": "Описание (необязательно)",
+    "descriptionPlaceholder": "Укажите подробности ошибки…",
+    "submit": "Отправить жалобу",
+    "submitting": "Отправка…",
+    "submitSuccess": "Жалоба отправлена",
+    "submitError": "Не удалось отправить жалобу",
+    "cancel": "Отмена",
+    "reportSegment": "Пожаловаться",
+    "loginRequired": "Войдите в аккаунт, чтобы использовать эту функцию",
+    "noReports": "Жалобы не найдены",
+    "loading": "Загрузка…",
+    "loadMore": "Загрузить ещё",
+    "reasons": {
+      "WRONG_TRANSLATION": "Неверный перевод",
+      "WRONG_TIMING": "Неверный тайминг",
+      "WRONG_AUDIO": "Неверное аудио",
+      "WRONG_JAPANESE_TEXT": "Ошибка в японском тексте",
+      "LOW_QUALITY_AUDIO": "Низкое качество аудио",
+      "NSFW_NOT_TAGGED": "Нет маркировки контента",
+      "DUPLICATE_SEGMENT": "Дубликат предложения",
+      "WRONG_TITLE": "Неверное название",
+      "DUPLICATE_MEDIA": "Дубликат произведения",
+      "WRONG_EPISODE_NUMBER": "Неверный номер эпизода",
+      "IMAGE_ISSUE": "Проблема с изображением",
+      "WRONG_METADATA": "Неверные метаданные",
+      "MISSING_EPISODES": "Отсутствуют эпизоды",
+      "WRONG_COVER_IMAGE": "Неверная обложка",
+      "INAPPROPRIATE_CONTENT": "Неприемлемый контент",
+      "OTHER": "Другое"
+    },
+    "statuses": {
+      "OPEN": "Открыта",
+      "PROCESSING": "В обработке",
+      "FIXED": "Исправлено",
+      "DISMISSED": "Отклонена"
+    },
+    "table": {
+      "type": "Тип",
+      "target": "Объект жалобы",
+      "status": "Статус"
+    },
+    "admin": {
+      "count": "Количество",
+      "filters": {
+        "all": "Все",
+        "orphaned": "Без объекта",
+        "allSources": "Все источники"
+      },
+      "selectedGroups": "Выбрано групп: {count}",
+      "dismiss": "Отклонить",
+      "delete": "Удалить",
+      "clearSelection": "Сбросить выбор",
+      "dismissingAll": "Отклонение…",
+      "dismissAllMatching": "Отклонить все по фильтрам",
+      "deletingAll": "Удаление…",
+      "deleteAllMatching": "Удалить все по фильтрам",
+      "save": "Сохранить",
+      "updateSuccess": "Жалоба обновлена",
+      "updateError": "Не удалось обновить жалобу",
+      "batchUpdated": "Обновлено жалоб: {count}",
+      "batchUpdateError": "Не удалось обновить жалобы",
+      "batchDeleted": "Удалено жалоб: {count}",
+      "batchDeleteError": "Не удалось удалить жалобы",
+      "batchDeletePartialError": "Ошибок удаления: {count}",
+      "batchDismissed": "Отклонено жалоб: {count}",
+      "batchDismissError": "Не удалось отклонить жалобы",
+      "deleteSuccess": "Жалоба удалена",
+      "deleteError": "Не удалось удалить жалобу",
+      "reported": "Дата жалобы",
+      "updated": "Обновлено",
+      "episode": "Эп. {number}",
+      "deletedTarget": "удалено",
+      "reporters": "Авторов жалоб: {count}",
+      "sources": {
+        "USER": "Пользователь",
+        "AUTO": "Авто"
+      },
+      "targetTypes": {
+        "SEGMENT": "Предложение",
+        "EPISODE": "Эпизод",
+        "MEDIA": "Произведение"
+      },
+      "confirm": {
+        "dismissAllTitle": "Отклонить все жалобы по текущим фильтрам?",
+        "dismissAllDescription": "Все жалобы по текущим фильтрам будут отклонены. Действие можно отменить, открыв отдельные жалобы заново.",
+        "dismissAllButton": "Отклонить все",
+        "deleteAllTitle": "Удалить все жалобы по текущим фильтрам?",
+        "deleteAllDescription": "Все жалобы по текущим фильтрам будут удалены навсегда. Это действие нельзя отменить.",
+        "deleteAllButton": "Удалить все",
+        "deleteGroupTitle": "Удалить эту группу жалоб?",
+        "deleteGroupDescription": "Эта жалоба и все дубликаты с тем же объектом и причиной будут удалены навсегда."
+      },
+      "setStatus": "Изменить статус",
+      "moreActions": "Другие действия",
+      "selectAll": "Выбрать все",
+      "notePlaceholder": "Добавить заметку"
+    }
+  },
+  "modalauth": {
+    "signingIn": "Вход в аккаунт",
+    "completingSignIn": "Завершение входа…",
+    "verifyingEmail": "Подтверждение электронной почты…",
+    "headers": {
+      "auth": "Вход / Регистрация"
+    },
+    "buttons": {
+      "google": "Войти через Google",
+      "discord": "Войти через Discord"
+    },
+    "labels": {
+      "successfullogin": "Вы успешно вошли в аккаунт",
+      "logout": "Вы вышли из аккаунта.",
+      "banneduser": "Ваш аккаунт заблокирован. Обратитесь в службу поддержки.",
+      "errorlogin400": "Не удалось войти в аккаунт. Попробуйте ещё раз.",
+      "logindenied": "Вход не был подтверждён. Попробуйте ещё раз или войдите через электронную почту.",
+      "closeSrOnly": "Закрыть"
+    },
+    "magiclink": {
+      "label": "Или войдите через электронную почту",
+      "placeholder": "Введите электронную почту",
+      "send": "Отправить ссылку",
+      "sent": "Письмо со ссылкой для входа отправлено на {email}.",
+      "sentHint": "Перейдите по ссылке из письма или введите полученный код:",
+      "retry": "Указать другую почту",
+      "codeLabel": "Код для входа из письма",
+      "codePlaceholder": "ABC123",
+      "codeSubmit": "Войти",
+      "codeInvalid": "Неверный код. Проверьте письмо или запросите новый код.",
+      "codeWrongBrowser": "Код был запрошен в другом браузере. Воспользуйтесь ссылкой из письма.",
+      "resend": "Отправить повторно",
+      "resendIn": "Повторная отправка через {seconds} с",
+      "rateLimited": "Достигнут лимит отправки писем на этот адрес. Ранее отправленная ссылка всё ещё действительна.",
+      "sending": "Отправка…"
+    },
+    "benefits": {
+      "anki": "Экспортируйте предложения в Anki с аудио, кадрами и значениями слов",
+      "collections": "Сохраняйте предложения в коллекции для дальнейшего просмотра",
+      "sync": "История и настройки доступны на всех устройствах"
+    }
+  },
+  "shortcuts": {
+    "title": "Горячие клавиши",
+    "navigation": "Навигация",
+    "navigateCards": "Переход между результатами",
+    "prevNextSegment": "Предыдущее / следующее предложение",
+    "backToSearch": "К строке поиска",
+    "playback": "Воспроизведение",
+    "playSelected": "Воспроизвести выбранное",
+    "playPause": "Воспроизведение / пауза",
+    "restart": "Воспроизвести сначала",
+    "toggleAutoplay": "Переключить автовоспроизведение",
+    "toggleImmersive": "Переключить режим аудирования",
+    "actions": "Действия",
+    "openAnki": "Добавить в Anki",
+    "openContext": "Открыть контекст",
+    "hint": "При вводе в строке поиска горячие клавиши отключены. Нажмите ?, чтобы открыть или закрыть эту панель."
+  },
+  "seo": {
+    "kanjiIndex": {
+      "title": "Кандзи группы «{group}»: чтения, значения и порядок черт",
+      "description": "Кандзи группы «{group}» ({count}): чтения, значения, порядок черт и примеры предложений из аниме, дорам, аудиокниг и YouTube."
+    },
+    "kanji": {
+      "title": "{kanji}: значение кандзи, чтения и порядок черт",
+      "description": "{kanji} означает «{meaning}». Чтения: {readings}. Порядок черт, ключ, уровни JLPT и Kanken, слова с этим кандзи из аниме, дорам, аудиокниг и YouTube."
+    },
+    "home": {
+      "title": "Поиск японских предложений — аниме, дорамы и YouTube | Nadeshiko",
+      "description": "Поиск по более чем миллиону японских предложений из аниме, дорам, YouTube и аудиокниг с аудио, кадрами, переводом и экспортом в Anki для майнинга."
+    },
+    "stats": {
+      "title": "Статистика",
+      "description": "Узнайте, насколько полно Nadeshiko охватывает самые частотные японские слова. Статистика по частотному списку аниме Jiten."
+    },
+    "statsWords": {
+      "title": "Охват японских слов: ранги частотности {tier}",
+      "description": "Узнайте, для каких японских слов с рангами частотности {tier} есть примеры предложений в Nadeshiko."
+    },
+    "media": {
+      "title": "Каталог произведений",
+      "description": "Аниме, дорамы и видео YouTube в Nadeshiko. Ищите японские реплики с аудио и переводом.",
+      "pageTitle": "{media}: японские предложения, аудио и майнинг в Anki"
+    },
+    "blog": {
+      "title": "Блог",
+      "description": "Последние новости, новые функции и улучшения Nadeshiko."
+    },
+    "search": {
+      "title": "Поиск",
+      "defaultDescription": "Поиск по более чем миллиону японских предложений из аниме и дорам с английским переводом.",
+      "atLeast": "Не менее ",
+      "categoryAnime": "аниме",
+      "categoryJdrama": "лайв-экшн",
+      "fromCategory": "{category}: {count}",
+      "breakdownWrapper": " ({parts})",
+      "descriptionWithResults": "Примеры с «{query}»: {count}{breakdown}, с английским переводом.",
+      "descriptionNoResults": "Поиск «{query}» среди более чем миллиона японских предложений из аниме и дорам с английским переводом.",
+      "mediaDescription": "{media}: {count} японских предложений с аудио, английским переводом и экспортом в Anki.",
+      "mediaDescriptionEpisode": "{media}, эпизод {episode}: {count} японских предложений с аудио, английским переводом и экспортом в Anki.",
+      "mediaDescriptionEpisodes": "{media}: {count} японских предложений из {episodeCount} эп. с аудио, английским переводом и экспортом в Anki.",
+      "wordTitle": "{query}: примеры японских предложений"
+    },
+    "sentence": {
+      "title": "Предложение",
+      "defaultDescription": "Поиск по более чем миллиону японских предложений из аниме и дорам с английским переводом.",
+      "episode": "Эпизод {n}",
+      "chapter": "Глава {n}",
+      "video": "Видео {n}",
+      "pageTitle": "「{sentence}」 ({media})"
+    },
+    "collection": {
+      "description": "Коллекция «{name}» в Nadeshiko"
+    },
+    "learn": {
+      "title": "Изучение японского по уровням JLPT",
+      "description": "Грамматика, лексика и кандзи от JLPT N5 до N1 с примерами предложений из аниме, дорам, аудиокниг и YouTube."
+    },
+    "vocabulary": {
+      "title": "Список слов JLPT {level} с примерами предложений",
+      "description": "Все слова JLPT {level} ({count}) в порядке частотности в аниме и дорамах. Для каждого слова есть примеры предложений из аниме, дорам, аудиокниг и YouTube.",
+      "titlePage": "Список слов JLPT {level}, страница {page}",
+      "descriptionPage": "Слова JLPT {level} с {from} по {to} из {count} в порядке частотности в аниме и дорамах, с примерами предложений."
+    },
+    "grammar": {
+      "title": "Грамматика JLPT {level} с примерами предложений",
+      "description": "Все грамматические конструкции JLPT {level} ({count}): структура, употребление и примеры предложений из аниме, дорам, аудиокниг и YouTube."
+    },
+    "grammarLesson": {
+      "title": "{pattern}: {meaning} · грамматика JLPT {level}"
+    }
+  },
+  "statsPage": {
+    "title": "Nadeshiko в цифрах",
+    "intro": {
+      "prefix": "Насколько полно наш корпус охватывает японский язык? Мы сравниваем его с данными",
+      "source": "Jiten",
+      "suffix": "о частотности слов в аниме. Список включает {totalWords} уникальных слов из тысяч аниме."
+    },
+    "loadError": "Не удалось загрузить статистику. Обновите страницу.",
+    "summary": {
+      "sentences": "Предложения",
+      "uniqueWords": "Уникальные слова",
+      "totalContent": "Произведения",
+      "episodes": "Эпизоды",
+      "dialogueHours": "Часы диалогов"
+    },
+    "coverage": {
+      "title": "Охват частотной лексики",
+      "updated": "Обновлено: {date}",
+      "empty": "Данных об охвате пока нет.",
+      "fullCorpus": "Весь корпус ({count} тыс. слов)",
+      "topWordsK": "{count} тыс. самых частотных слов",
+      "topWords": "{count} самых частотных слов",
+      "updateError": "Не удалось запустить обновление охвата."
+    },
+    "translations": {
+      "title": "Наличие переводов",
+      "description": "У каждого предложения есть японские субтитры. Мы стремимся обеспечить весь контент английским и испанским переводами. Для некоторых источников нет надёжных испанских субтитров, поэтому охват испанского может быть ниже.",
+      "translated": "Переведено: {percent}",
+      "official": "Перевод человеком: {percent}",
+      "machine": "DeepL: {percent}",
+      "none": "Без перевода: {percent}",
+      "languages": {
+        "english": "Английский",
+        "spanish": "Испанский"
+      }
+    },
+    "admin": {
+      "title": "Администратор: обновление охвата",
+      "updating": "Обновление…",
+      "fullRescan": "Полная перепроверка",
+      "missingOnly": "Проверить только отсутствующие",
+      "wordsChecked": "Проверено слов",
+      "newlyCovered": "Новые найденные слова",
+      "totalCovered": "Всего найдено слов"
+    }
+  },
+  "statsWordsPage": {
+    "back": "К статистике",
+    "title": "Охват слов",
+    "description": {
+      "prefix": "Слова из частотного списка",
+      "source": "Jiten",
+      "suffix": "по аниме и их наличие в корпусе Nadeshiko."
+    },
+    "filters": {
+      "all": "Все ({count})",
+      "covered": "Найденные ({count})",
+      "missing": "Отсутствующие ({count})"
+    },
+    "missingLabel": "отсутствует",
+    "empty": "Нет слов, соответствующих фильтру.",
+    "loading": "Загрузка…",
+    "footer": {
+      "prefix": "Данные частотности из корпуса",
+      "source": "Jiten",
+      "suffix": "по аниме. Показано {shown} из {total} слов."
+    },
+    "loadError": "Не удалось загрузить список слов."
+  },
+  "connections": {
+    "title": "Подключённые сервисы",
+    "patreon": {
+      "name": "Patreon",
+      "description": "Привяжите Patreon для подтверждения подписки, усиления голосов за запросы и доступа к своим темам.",
+      "connect": "Подключить",
+      "disconnect": "Отключить",
+      "active": "Подключён аккаунт {name} — подписка активна",
+      "inactive": "Подключён аккаунт {name} — нет активной платной подписки",
+      "member": "ваш аккаунт Patreon",
+      "join": "Подписаться",
+      "confirmDisconnect": "Отвязать аккаунт Patreon от Nadeshiko?"
+    },
+    "tracker": {
+      "title": "Аниме трекер",
+      "anilistName": "AniList",
+      "anilistDescription": "Синхронизируйте список аниме для поиска по просмотренному и проверки наличия в каталоге.",
+      "malName": "MyAnimeList",
+      "malDescription": "Синхронизируйте список MyAnimeList с теми же настройками трекера.",
+      "comingSoon": "Скоро",
+      "connect": "Подключить AniList",
+      "connectMal": "Подключить MyAnimeList",
+      "unavailable": "Недоступно",
+      "linkedAs": "{provider} · {username}",
+      "defaultAccount": "ваш аккаунт",
+      "lastSynced": "Последняя синхронизация: {date}",
+      "neverSynced": "никогда",
+      "syncNow": "Синхронизировать",
+      "syncCooldown": "Следующая синхронизация в {time}",
+      "cooldownHint": "Ручная синхронизация снова будет доступна в {time}.",
+      "syncFailed": "Не удалось синхронизировать данные. Попробуйте ещё раз.",
+      "disconnect": "Отключить",
+      "confirmDisconnect": "Отключить аниме-трекер и удалить синхронизированный прогресс из Nadeshiko?",
+      "coverageTitle": "В Nadeshiko есть {inCatalog} из {total} аниме вашего списка",
+      "showMissing": "Показать отсутствующие ({count})",
+      "hideMissing": "Скрыть отсутствующие",
+      "requestTitle": "Запросить",
+      "requested": "Запрошено",
+      "patronSectionTitle": "Автосинхронизация и защита от спойлеров",
+      "unlockPatron": "Plus",
+      "autoSyncLabel": "Ежедневная автосинхронизация",
+      "autoSyncDesc": "Ежедневно обновлять список просмотренного и прогресс просмотра в фоне.",
+      "spoilerGuardLabel": "Защита от спойлеров",
+      "spoilerGuardDesc": "Скрывать ещё не просмотренные эпизоды текущих аниме.",
+      "hidePlanningLabel": "Автоматически скрывать запланированное",
+      "hidePlanningDesc": "Автоматически исключать из поиска запланированные к просмотру аниме."
+    }
+  },
+  "supporters": {
+    "seoTitle": "Nadeshiko Plus",
+    "seoDescription": "Nadeshiko Plus открывает поиск i+N, повышенные лимиты и другие возможности. Сравните тарифы.",
+    "hero": {
+      "from": "От {price}/мес.",
+      "more": "Что входит в подписку"
+    },
+    "headline": "Ещё больше с {accent}",
+    "headlineAccent": "Nadeshiko Plus",
+    "intro": "Поиск, аудио, карточки слов и экспорт в Anki навсегда останутся бесплатными. Plus открывает остальные возможности и поддерживает работу серверов."
+  },
+  "feedback": {
+    "open": "Обращение",
+    "title": "Отправить обращение",
+    "subtitle": "Нашли баг или есть предложения? Отправьте нам сообщение здесь.",
+    "discord": "Вы также можете нас найти на нашем {link}.",
+    "discordLink": "сервере в Discord",
+    "bodyLabel": "Ваше сообщение",
+    "bodyPlaceholder": "Ваше сообщение…",
+    "emailLabel": "Электронная почта",
+    "emailOptional": "(необязательно)",
+    "emailPlaceholder": "you{'@'}example.com",
+    "emailHint": "Укажите почту, если хотите получить ответ.",
+    "submit": "Отправить",
+    "submitting": "Отправка…",
+    "close": "Закрыть",
+    "successTitle": "Спасибо!",
+    "successBody": "Мы получили ваше обращение.",
+    "error": "Не удалось отправить сообщение. Проверьте его и повторите попытку.",
+    "errorRetry": "Не удалось подготовить форму. Попробуйте отправить ещё раз.",
+    "errorRateLimited": "Слишком много сообщений. Повторите попытку через минуту."
+  },
+  "unsubscribe": {
+    "cancel": "Нет, оставить подписку",
+    "invalid": "Ссылка для отписки недействительна. Отключите эти письма в настройках аккаунта.",
+    "failed": "Не удалось выполнить действие. Повторите попытку или отключите эти письма в настройках аккаунта.",
+    "goToSettings": "Перейти в настройки",
+    "chooseTitle": "Выберите, какие письма получать"
+  },
+  "signupNudge": {
+    "action": "Создать аккаунт",
+    "dismiss": "Не сейчас",
+    "download": {
+      "title": "Экспорт в Anki?",
+      "message": "С аккаунтом можно отправлять предложения прямо в колоду Anki."
+    },
+    "depth": {
+      "title": "Нравится Nadeshiko?",
+      "message": "С аккаунтом можно сохранять любимые предложения и экспортировать их в Anki."
+    }
+  },
+  "featureNudge": {
+    "dismiss": "Не сейчас",
+    "cardHealth": {
+      "title": "Постоянно забываете карточки?",
+      "message": "Раздел «Состояние карточек» проверяет колоду Anki и заменяет такие карточки фрагментами, которые легче запомнить.",
+      "action": "Проверить карточки"
+    },
+    "smartSearch": {
+      "title": "Теперь мы знаем ваш словарный запас",
+      "message": "Умный поиск показывает предложения с одним новым для вас словом. Бесплатных запросов в день: {count}.",
+      "action": "Попробовать умный поиск"
+    }
+  },
+  "plusLimit": {
+    "seePlus": "О Plus",
+    "cardHealth": {
+      "title": "Обновлено карточек за неделю: {n} 🎉",
+      "remaining": "Осталось обновить: {remaining}. С Plus обновления без ограничений и рекомендации предложений i+1. От {price}, 7 дней бесплатно.",
+      "noRemaining": "С Plus обновления без ограничений и рекомендации предложений i+1. От {price}, 7 дней бесплатно.",
+      "later": "Продолжить на следующей неделе"
+    },
+    "smartSearch": {
+      "title": "Дневной лимит исчерпан: {n} запросов",
+      "body": "Лимит обновится завтра. С Plus поиск без ограничений, а вы поддерживаете Nadeshiko. От {price}, 7 дней бесплатно.",
+      "later": "Продолжить завтра"
+    }
+  },
+  "mediaHeader": {
+    "published": "Опубликовано",
+    "collapse": "Свернуть информацию о произведении",
+    "expand": "Развернуть информацию о произведении"
+  },
+  "impersonation": {
+    "active": "Вход от имени {name}",
+    "exit": "Выйти из аккаунта пользователя"
+  },
+  "mediaMetadata": {
+    "screenshot": "Кадр из {media}",
+    "screenshotFallback": "Кадр предложения",
+    "seasonWithYear": "{season} {year}",
+    "seasons": {
+      "WINTER": "Зима",
+      "SPRING": "Весна",
+      "SUMMER": "Лето",
+      "FALL": "Осень",
+      "NONE": "Не указан"
+    },
+    "statuses": {
+      "FINISHED": "Завершено",
+      "RELEASING": "Выходит",
+      "NOT_YET_RELEASED": "Ещё не вышло",
+      "CANCELLED": "Отменено"
+    },
+    "formats": {
+      "TV": "ТВ",
+      "MOVIE": "Фильм",
+      "OVA": "OVA",
+      "ONA": "ONA",
+      "SPECIAL": "Спецвыпуск",
+      "YOUTUBE": "YouTube"
+    },
+    "categories": {
+      "ANIME": "Аниме",
+      "JDRAMA": "Лайв-экшн",
+      "YOUTUBE": "YouTube"
+    }
+  },
+  "support": {
+    "title": "Поддержать Nadeshiko",
+    "perMonth": "{price}/мес.",
+    "discord": "Бонусы в Discord включены",
+    "tierText": {
+      "seed": "Поддержите Nadeshiko и получите дополнительные возможности для обучения.",
+      "flower": "Для тех, кто верит в проект и хочет влиять на его развитие.",
+      "nadeshiko": "Наш высший тариф — больше произведений, ускоренное развитие и максимальные лимиты."
+    },
+    "tiersIntro": "Выберите подходящий тариф. Изменить или отменить подписку можно в Patreon в любое время.",
+    "chooseTier": "Выбрать {tier}",
+    "tiers": {
+      "seed": "Seed",
+      "flower": "Flower",
+      "nadeshiko": "Nadeshiko"
+    },
+    "perks": {
+      "prioritySupport": "Приоритетная поддержка",
+      "everythingIn": "Всё из тарифа {tier}",
+      "apiRequests": "Запросов API в месяц: {count}",
+      "customThemes": "Пользовательские темы",
+      "requestBoosts": "Усилений запросов в месяц: {count}"
+    },
+    "shared": {
+      "headline": "Больше {accent}",
+      "headlineAccent": "возможностей",
+      "dictionaries": "Пользовательские словари",
+      "openRequests": "Открытые запросы",
+      "hidePlanning": "Скрывать запланированные к просмотру произведения из поиска",
+      "episode": "Эпизод {n}",
+      "example": "Пример",
+      "tryIt": "Попробуйте!",
+      "tryRescue": "Обновить карточку",
+      "undoRescue": "Отменить",
+      "titles": {
+        "spoilers": "Без спойлеров",
+        "dictionaries": "Ваши словари",
+        "planning": "Скрытие запланированных к просмотру",
+        "sync": "Ежедневная синхронизация",
+        "lists": "Ваши списки AniList",
+        "boosts": "Буст запросов",
+        "grammar": "Неограниченный поиск по грамматике"
+      },
+      "descriptions": {
+        "cardHealth": "Обновляйте карточки Anki без ограничений. Раздел «Состояние карточек» находит предложения с избытком незнакомых слов и предлагает фрагменты i+1 с учётом вашего словарного запаса.",
+        "spoilers": "Сцены из непросмотренных эпизодов скрываются согласно вашему списку аниме.",
+        "dictionaries": "Загружайте до {max} словарей Yomitan и пользуйтесь ими на всех устройствах и в Anki.",
+        "planning": "Произведения, которые вы только планируете посмотреть, исключаются из поиска.",
+        "sync": "Прогресс AniList и MyAnimeList ежедневно синхронизируется с Nadeshiko.",
+        "lists": "Ограничьте поиск одним из своих списков AniList.",
+        "boosts": "Каждый буст равен пяти голосам, так что желаемые произведения добавятся быстрее.",
+        "alerts": "Отслеживайте любое количество слов и получайте уведомления о новых предложениях с ними.",
+        "grammar": "Ищите реальные диалоги по грамматике JLPT, указывайте конкретные глаголы, сочетайте конструкции или исключайте знакомые формы.",
+        "themes": "Выберите свои цвета или готовую палитру."
+      }
+    },
+    "limits": {
+      "headline": "Выше {accent}",
+      "headlineAccent": "лимиты",
+      "free": "Бесплатно",
+      "api": "Запросы API в месяц",
+      "boosts": "Усиления запросов в месяц",
+      "wordAlerts": "Активные уведомления о словах",
+      "allPaidTiers": "на всех подписках",
+      "unlimited": "Неограниченно",
+      "grammarCombos": "Поиск по грамматике",
+      "grammarCombosFree": "5 в день"
+    },
+    "faq": {
+      "headline": "Частые {accent}",
+      "headlineAccent": "вопросы",
+      "cancel": {
+        "q": "Что будет, если отменить подписку?",
+        "a": "Дополнительные возможности отключатся по окончании подписки, а лимит API вернётся к бесплатному: {count} запросов в месяц. Ваша тема сохранится и снова станет доступна при возобновлении подписки."
+      },
+      "personal": {
+        "q": "Можно ли делиться лимитом API?",
+        "a": "Нет. Лимит индивидуальный и предназначен для личного использования."
+      },
+      "apps": {
+        "q": "Я разрабатываю приложение для других. Распространяется ли мой тариф на них?",
+        "a": "Нет. Каждому пользователю приложения нужен собственный ключ API. См. раздел о сторонних интеграциях в документе «{terms}».",
+        "terms": "Условия использования"
+      },
+      "oneAccount": {
+        "q": "Можно ли одним аккаунтом Patreon активировать несколько аккаунтов Nadeshiko?",
+        "a": "Нет. Один аккаунт Patreon привязывается к одному аккаунту Nadeshiko."
+      },
+      "activate": {
+        "q": "Как активировать преимущества после подписки на Patreon?",
+        "a": "Оформите подписку на Patreon, войдите в Nadeshiko и привяжите Patreon в разделе «Настройки → Синхронизация». Преимущества и повышенные лимиты станут доступны сразу."
+      },
+      "freeStaysFree": {
+        "q": "Останутся ли бесплатные функции бесплатными?",
+        "a": "Да. Поиск, майнинг в Anki и все нынешние бесплатные функции останутся бесплатными. Подписки финансируют серверы и развитие проекта."
+      },
+      "donations": {
+        "q": "Дают ли пожертвования через Ko-fi или GitHub Sponsors преимущества?",
+        "a": "Нет. Ko-fi и GitHub Sponsors предназначены только для пожертвований. Преимущества и повышенные лимиты доступны через Patreon."
+      },
+      "boostRollover": {
+        "q": "Переносятся ли неиспользованные усиления запросов на следующий месяц?",
+        "a": "Нет. Лимит усилений запросов обновляется 1-го числа каждого месяца (UTC)."
+      }
+    },
+    "currentTierBadge": "Ваш текущий тариф",
+    "activeBanner": {
+      "title": "Вы поддерживаете Nadeshiko на тарифе {tier}.",
+      "quota": "Ваш лимит API: {limit} запросов в месяц.",
+      "manage": "Управление привязкой Patreon"
+    },
+    "linkStrip": {
+      "title": "Уже поддерживаете нас на Patreon?",
+      "loggedInCta": "Привязать Patreon в настройках",
+      "loggedOutCta": "Войти для привязки"
+    },
+    "smartSearch": {
+      "headline": "Предложения, которые вы {accent} понимаете",
+      "headlineAccent": "почти",
+      "heroAlt": "Поиск i+1 в Nadeshiko",
+      "body": "Найдите слово и выберите количество новых слов. Nadeshiko знает ваш словарный запас по данным Anki, JPDB или WaniKani.",
+      "sentences": "Предложений: {count}",
+      "all": "Все",
+      "except": {
+        "l1": "Вы знаете все слова, кроме {word}.",
+        "l2": "Вы знаете все слова, кроме {word} и ещё одного.",
+        "l3": "Вы знаете все слова, кроме {word} и ещё двух."
+      },
+      "newWords": {
+        "l0": "Все слова знакомы.",
+        "l1": "Одно новое слово.",
+        "l2": "Два новых слова.",
+        "l3": "Три новых слова."
+      },
+      "demo": {
+        "kyouHot": "Ну и жара сегодня!",
+        "kyouWhat": "Что это сегодня было?",
+        "kyouMovie": "Сегодня мы смотрим этот фильм.",
+        "kyouNailing": "Сегодня у меня всё получается!",
+        "kyouCram": "У тебя сегодня вечером не дополнительные занятия?",
+        "kyouAnniversary": "Ну, сегодня годовщина.",
+        "kyouSetlist": "Вот список песен и ноты на сегодня.",
+        "kyouExcited": "Я так ждал этого дня.",
+        "kyouTrain": "Учитель, давайте и сегодня потренируемся по дороге домой!",
+        "kyouMao": "Мао-сама снова бормочет что-то деревянным куклам по-японски.",
+        "kyouCarp": "Сегодня карпы хороши; поторгуйтесь, и сможете купить много.",
+        "kyouNoon": "Сегодня в полдень в художественном университете города Ямагата…",
+        "outstanding": "Для этого нужна настоящая смелость.",
+        "confess": "Мне не хватает смелости признаться ему в своих чувствах.",
+        "brave": "Надо сказать, вы очень смелы.",
+        "refuse": "Если бы нам хватало смелости отказывать, у нас не было бы социальной тревожности.",
+        "jumpIn": "Наберитесь смелости и прыгайте!",
+        "concert": "Мы почти не выступали на настоящих концертах, поэтому мне не хватает смелости…",
+        "blessing": "Да благословит Бог тех, кто обладает мудростью и смелостью."
+      }
+    },
+    "allFrom": "Всё это от {price}",
+    "allFromPrice": "{price} в месяц",
+    "donate": {
+      "title": "Разовое пожертвование",
+      "body": "Не нужны преимущества? Поддержите проект разовым или ежемесячным пожертвованием."
+    }
+  },
+  "requests": {
+    "seoTitle": "Запросы на добавление аниме, дорам, аудиокниг и YouTube | Nadeshiko",
+    "seoDescription": "Предлагайте аниме, японские дорамы, аудиокниги и YouTube-каналы для Nadeshiko и голосуйте за следующие пополнения каталога.",
+    "title": "Запросы",
+    "intro": "Предлагайте аниме, дорамы, аудиокниги и YouTube-каналы, по которым хотите учиться, и голосуйте за запросы других пользователей. Самые популярные произведения отображаются первыми.",
+    "newRequest": "Новый запрос",
+    "boostWithPatreon": "Усилить запрос с Plus",
+    "manageAdmin": "Управление",
+    "yours": "Ваши запросы",
+    "allowance": {
+      "open": "Открытых запросов: {count} из {limit}",
+      "boosts": "Осталось усилений в этом месяце: {remaining} из {total} (обновление {date})"
+    },
+    "form": {
+      "heading": "Предложить произведение",
+      "help": "Вставьте ссылку на AniList или MyAnimeList для аниме, TMDB или MyDramaList для дорам, Audible или Amazon (либо просто ASIN) для аудиокниг, YouTube для канала или видео. Если запрос уже существует, ваш голос будет добавлен к нему.",
+      "url": "Ссылка",
+      "urlPlaceholder": "https://anilist.co/anime/…",
+      "titleLabel": "Название",
+      "note": "Примечание (необязательно)",
+      "notePlaceholder": "Сезон, где найти субтитры и другие полезные сведения.",
+      "noteMissing": "Чего не хватает?",
+      "noteMissingPlaceholder": "Эпизоды 101–200, сезон 2, новые видео…",
+      "alreadyHere": "Уже в Nadeshiko",
+      "alreadyComplete": "Уже полностью добавлено в Nadeshiko",
+      "episodesOf": "Эпизоды: {count} из {total}",
+      "count": {
+        "ANIME": "Эпизоды: {count}",
+        "JDRAMA": "Эпизоды: {count}",
+        "YOUTUBE": "Видео: {count}",
+        "AUDIOBOOK": "Главы: {count}"
+      },
+      "missingNote": "Укажите, чего не хватает в этом произведении на Nadeshiko.",
+      "submit": "Отправить запрос",
+      "cancel": "Отмена",
+      "unsupported": "Используйте ссылку на AniList, MyAnimeList, TMDB, MyDramaList, Audible, Amazon или YouTube.",
+      "needsTitle": "Не удалось получить название по ссылке. Введите его и отправьте запрос снова.",
+      "limit": "Достигнут лимит открытых запросов ({limit}) или дневной лимит. Пока можно голосовать за существующие запросы."
+    },
+    "outcome": {
+      "created": "Запрос отправлен: {title}",
+      "voted": "«{title}» уже запрошено. Ваш голос добавлен.",
+      "already_voted": "Вы уже голосовали за «{title}»."
+    },
+    "tabs": {
+      "ACTIVE": "Открытые",
+      "IN_PROGRESS": "В работе",
+      "RELEASED": "Добавленные",
+      "DECLINED": "Отклонённые",
+      "MINE": "Мои запросы",
+      "VOTED": "Мои голоса"
+    },
+    "searchLabel": "Поиск запросов",
+    "sortLabel": "Сортировка",
+    "sort": {
+      "TOP": "По популярности",
+      "RECENT": "Сначала новые"
+    },
+    "categoryLabel": "Категория",
+    "category": {
+      "ALL": "Все",
+      "ANIME": "Аниме",
+      "JDRAMA": "Дорамы",
+      "AUDIOBOOK": "Аудиокниги",
+      "YOUTUBE": "YouTube"
+    },
+    "loadError": "Не удалось загрузить запросы.",
+    "emptySearch": "По вашему запросу ничего не найдено.",
+    "empty": {
+      "ACTIVE": "Открытых запросов пока нет. Создайте первый!",
+      "IN_PROGRESS": "Сейчас нет запросов в работе.",
+      "RELEASED": "Пока ни один запрос не выполнен.",
+      "DECLINED": "Отклонённых запросов нет.",
+      "MINE": "Вы пока не запрашивали произведения.",
+      "VOTED": "Вы пока не голосовали за запросы."
+    },
+    "vote": "Голосовать",
+    "unvote": "Убрать голос",
+    "kindUpdate": "Дополнение произведения в Nadeshiko",
+    "status": {
+      "OPEN": "Открыт",
+      "PLANNED": "Запланирован",
+      "IN_PROGRESS": "В работе",
+      "RELEASED": "Выполнен",
+      "DECLINED": "Отклонён"
+    },
+    "declinedBecause": "Причина отклонения: {reason}",
+    "votes": "Голосов: {count}",
+    "boosts": "Усилений: {count}",
+    "viewSource": "Открыть источник",
+    "searchIt": "Найти в поиске",
+    "onNadeshiko": "В Nadeshiko",
+    "releasedOn": "Добавлено {date}",
+    "boost": {
+      "action": "Буст",
+      "boosted": "Пробущено",
+      "already": "Вы уже усилили этот запрос.",
+      "hint": "Усиление даёт пять голосов. Отменить его нельзя.",
+      "patronsOnly": "Только для подписчиков — усиление даёт 5 голосов",
+      "confirmHeading": "Усилить запрос?",
+      "confirmBody": "Усилить запрос на «{title}» (+5 голосов)? Отменить усиление нельзя.",
+      "remainingAfter": "В этом месяце останется {remaining} из {total} усилений.",
+      "nudge": "Хотите «{title}» раньше? Подписчики могут добавить 5 голосов к запросу.",
+      "done": "Вы усилили запрос на «{title}».",
+      "failed": "Не удалось усилить запрос. Возможно, месячный лимит исчерпан.",
+      "unlockHeading": "Усиления с Plus",
+      "unlockBody": "Хотите «{title}» раньше? Подписчикам доступно от 3 до 10 усилений в месяц, каждое даёт 5 голосов.",
+      "alreadyPatronSignIn": "Уже подписаны? Войти"
+    },
+    "withdraw": "Отозвать",
+    "withdrawConfirm": "Отозвать ваш запрос на «{title}»?",
+    "withdrawFailed": "Не удалось отозвать запрос.",
+    "pagination": "Страницы",
+    "previous": "Назад",
+    "next": "Далее",
+    "how": {
+      "title": "Как работают запросы",
+      "vote": "Любой зарегистрированный пользователь может отправлять запросы и голосовать. Каждый голос учитывается один раз. Повторный запрос добавляет ваш голос к существующему.",
+      "boost": "Подписчики ежемесячно получают усиления: {seed} для Seed, {flower} для Flower и {nadeshiko} для Nadeshiko. Одно усиление равно {weight} голосам.",
+      "limits": "Одновременно можно иметь до {free} открытых запросов ({patron} для подписчиков) и отправлять до {daily} в день.",
+      "news": "Мы сообщаем по почте о начале работы и добавлении произведений, за которые вы голосовали. Уведомления можно отключить в настройках."
+    },
+    "admin": {
+      "tab": "Запросы",
+      "title": "Запросы на контент",
+      "publicBoard": "Публичный список",
+      "searchPlaceholder": "Поиск по названию…",
+      "noRequests": "Нет запросов",
+      "dropHere": "Перетащите сюда",
+      "kindUpdate": "Дополнение",
+      "duplicateShort": "Дубликат: {title}",
+      "duplicateOf": "Возможный дубликат «{title}»",
+      "notDuplicate": "Не дубликат",
+      "mergeIntoIt": "Объединить с ним",
+      "copyId": "Копировать ID",
+      "copied": "Скопировано",
+      "fields": {
+        "score": "Баллы",
+        "requested": "Дата запроса",
+        "source": "Источник",
+        "title": "Название",
+        "cover": "URL обложки",
+        "media": "Связанное произведение",
+        "mediaOptional": "Связать с произведением (необязательно)",
+        "declineReason": "Причина отклонения (публичная)"
+      },
+      "sections": {
+        "details": "Подробности",
+        "merge": "Объединение с другим запросом"
+      },
+      "mergePlaceholder": "Выберите запрос или вставьте его ID",
+      "merge": "Объединить",
+      "save": "Сохранить",
+      "move": {
+        "title": "Перенести в «{status}»",
+        "voters": "Проголосовало: {count}",
+        "quiet": "Перенести без уведомления",
+        "email": "Перенести и уведомить по почте",
+        "decline": "Отклонить запрос"
+      },
+      "mergeConfirm": {
+        "title": "Объединить запросы?",
+        "body": "Объединить «{source}» с «{target}»? Голоса и усиления перейдут к целевому запросу, а исходный будет отклонён.",
+        "confirm": "Объединить запросы"
+      },
+      "declinePresets": {
+        "noSubtitles": "Нет японских субтитров.",
+        "alreadyOn": "Уже в Nadeshiko.",
+        "unsupported": "Источник или формат не поддерживается."
+      },
+      "toast": {
+        "saved": "Запрос сохранён.",
+        "merged": "Запросы объединены.",
+        "duplicateDismissed": "Отметка о дубликате снята.",
+        "moved": "Перенесено в «{status}».",
+        "movedQuiet": "Перенесено в «{status}» без уведомления по почте."
+      },
+      "picker": {
+        "search": "Поиск произведений в Nadeshiko…",
+        "searching": "Поиск…",
+        "pasteId": "Вставить ID вручную",
+        "rawId": "Публичный ID произведения",
+        "clear": "Убрать связь с произведением"
+      }
+    }
+  },
+  "adminDashboard": {
+    "title": "Панель администратора",
+    "nav": {
+      "refresh": "Обновить счётчики"
+    },
+    "status": {
+      "bannerActive": "Баннер активен"
+    },
+    "items": {
+      "reportsDesc": "Просмотр, фильтрация и массовое закрытие открытых жалоб.",
+      "requestsDesc": "Управление запросами на контент, усилениями подписчиков и уведомлениями о добавлении.",
+      "usersDesc": "Управление аккаунтами, ролями, блокировками и индивидуальными месячными лимитами API.",
+      "patreonTitle": "Patreon и тарифы",
+      "patreonDesc": "Просмотр привязанных подписок Patreon, лимитов тарифов и статуса синхронизации.",
+      "statusTitle": "Публичная страница статуса",
+      "statusDesc": "Открыть status.nadeshiko.co в новой вкладке.",
+      "emailsDesc": "Отправленные письма, их доставка и заблокированные адреса.",
+      "feedbackDesc": "Сообщения из формы обратной связи",
+      "usageDesc": "Кто использует API в этом месяце",
+      "dictionariesDesc": "Хранилище и ошибки импорта",
+      "auditDesc": "Изменения администраторов",
+      "sendDesc": "Баннер, уведомление или рассылка",
+      "automaticDesc": "Автоматические сообщения сайта",
+      "pollsDesc": "Задать вопрос читателям"
+    },
+    "kpi": {
+      "open": "открыто",
+      "boosted": "Усилено: {n}",
+      "accounts": "аккаунты",
+      "activePatrons": "активные подписчики",
+      "issues24h": "проблемы · 24 ч"
+    },
+    "attention": "Требует внимания",
+    "allClear": "Всё в порядке"
+  },
+  "adminPatreon": {
+    "title": "Patreon и тарифы",
+    "configured": "Настроено · Кампания {campaignId}",
+    "notConfigured": "Не настроено в этой среде",
+    "syncAll": "Синхронизировать все",
+    "syncingAll": "Синхронизация…",
+    "searchPlaceholder": "Поиск по пользователю, почте или Patreon…",
+    "empty": "Нет привязанных аккаунтов Patreon по этому фильтру.",
+    "loadError": "Не удалось загрузить привязки Patreon.",
+    "refreshOneSuccess": "Данные подписки Patreon обновлены.",
+    "refreshOneError": "Не удалось обновить данные подписки Patreon.",
+    "unlinkSuccess": "Аккаунт Patreon отвязан.",
+    "unlinkError": "Не удалось отвязать аккаунт Patreon.",
+    "syncAllSuccess": "Синхронизировано: {checked} (ошибок: {failed}).",
+    "syncAllError": "Не удалось выполнить синхронизацию Patreon.",
+    "quotaPerMonth": "{limit}/мес. · {source}",
+    "linkedDate": "Привязан {date}",
+    "status": {
+      "activePatron": "Активен",
+      "declinedPatron": "Платёж отклонён",
+      "formerPatron": "Бывший подписчик",
+      "notPatron": "Нет подписки"
+    },
+    "badges": {
+      "stale": "Устарело (>7 дн.)",
+      "unmatched": "Нет соответствия: {id}"
+    },
+    "table": {
+      "account": "Аккаунт",
+      "patreon": "Patreon",
+      "status": "Статус",
+      "tierAndQuota": "Тариф и лимит",
+      "lastChecked": "Последняя проверка",
+      "actions": "Действия"
+    },
+    "actions": {
+      "resync": "Синхронизировать повторно",
+      "unlink": "Отвязать",
+      "confirmUnlink": "Подтвердить отвязку",
+      "cancel": "Отмена"
+    },
+    "tiers": {
+      "title": "Соответствие тарифов",
+      "tier": "Тариф",
+      "quota": "API / мес.",
+      "patreon": "Patreon",
+      "linked": "Привязано",
+      "monthly": "В месяц",
+      "perks": "API / усиления"
+    },
+    "manualGrants": {
+      "title": "Ручные назначения тарифов и лимитов",
+      "manageInUsers": "Изменить в разделе «Пользователи»",
+      "assignment": "Назначение",
+      "override": "Индивидуальный лимит",
+      "empty": "Нет индивидуальных лимитов или вручную назначенных платных тарифов."
+    },
+    "campaign": {
+      "subtitle": "Актуальный список с Patreon.com, сопоставленный с аккаунтами Nadeshiko.",
+      "fetchedAt": "Загружено {when}",
+      "unconfigured": "На сервере не задан PATREON_CREATOR_ACCESS_TOKEN.",
+      "unauthorized": "Patreon отклонил Creator Access Token. Обновите токен и SSM.",
+      "error": "Сейчас не удалось подключиться к API Patreon.",
+      "unlinkedFilter": "Не привязаны ({count})",
+      "member": "Подписчик",
+      "since": "Начало поддержки",
+      "nadeshikoLink": "Аккаунт Nadeshiko",
+      "empty": "Нет участников кампании по этому фильтру.",
+      "paidFilter": "Платили хотя бы раз ({count})",
+      "monthly": "В месяц",
+      "lifetime": "За всё время",
+      "lastCharge": "Платёж {date}",
+      "matchedAccount": "Аккаунт найден",
+      "noOauthYet": "Нет привязки OAuth",
+      "noAccount": "Нет аккаунта",
+      "subtotal": "Подытог ({count})"
+    },
+    "pledgePerMonth": "{amount}/мес.",
+    "kpi": {
+      "monthlyLabel": "Доход за месяц",
+      "monthlySub": "Активных подписчиков: {count} · USD до вычетов",
+      "lifetimeLabel": "Всего за всё время",
+      "lifetimeSub": "Поддержали: {count}",
+      "unlinkedLabel": "Активные без привязки",
+      "unlinkedSub": "из {count} активных на Patreon",
+      "issuesLabel": "Проблемы с аккаунтами",
+      "issuesSub": "из {count} привязанных в Nadeshiko"
+    },
+    "tabs": {
+      "members": "Кампания Patreon",
+      "accounts": "Привязанные аккаунты",
+      "tiers": "Тарифы"
+    },
+    "segments": {
+      "all": "Все",
+      "active": "Активен",
+      "issues": "Проблемы",
+      "unlinked": "Не привязаны",
+      "paid": "Платили хотя бы раз"
+    },
+    "quotaSource": {
+      "override": "индивидуальный лимит",
+      "tier": "тариф",
+      "patreon": "Patreon",
+      "legacy_column": "устаревшее значение",
+      "default": "по умолчанию"
+    }
+  },
+  "adminEmails": {
+    "title": "Журнал писем",
+    "tabs": {
+      "sent": "Отправленные",
+      "suppressed": "Заблокированные"
+    },
+    "last24h": "За 24 ч",
+    "kpi": {
+      "sent": "Отправлено",
+      "failed": "Ошибки",
+      "bounced": "Недоставлено",
+      "suppressed": "Заблокировано"
+    },
+    "filters": {
+      "search": "Почта или пользователь",
+      "allKinds": "Все типы",
+      "allStatuses": "Все статусы",
+      "days": {
+        "1": "За 24 ч",
+        "7": "За 7 дней",
+        "30": "За 30 дней",
+        "365": "За год"
+      }
+    },
+    "table": {
+      "date": "Дата",
+      "to": "Получатель",
+      "kind": "Тип",
+      "subject": "Тема",
+      "status": "Статус"
+    },
+    "status": {
+      "sent": "Отправлено",
+      "delivered": "Доставлено",
+      "bounced": "Не доставлено",
+      "complained": "Жалоба",
+      "failed": "Ошибка",
+      "suppressed": "Заблокировано"
+    },
+    "empty": "Нет записей",
+    "detail": {
+      "campaign": "Кампания",
+      "user": "Пользователь",
+      "messageId": "SES ID",
+      "events": "События SES",
+      "noEvents": "Нет событий",
+      "backfill": "Восстановлено",
+      "close": "Закрыть",
+      "resend": "Отправить повторно"
+    },
+    "suppressions": {
+      "address": "Адрес",
+      "cause": "Причина блокировки",
+      "reason": "Причина",
+      "since": "С какого момента",
+      "lift": "Снять блокировку",
+      "permanent": "Бессрочно",
+      "causes": {
+        "hard_bounce": "Постоянная ошибка доставки",
+        "complaint": "Жалоба",
+        "repeated_soft_bounce": "Повторные временные ошибки доставки",
+        "manual": "Вручную"
+      }
+    },
+    "templates": {
+      "bodyMarkdown": "Текст (Markdown)",
+      "sendTest": "Отправить тестовое письмо",
+      "refreshPreview": "Обновить предпросмотр",
+      "resetDefault": "Восстановить по умолчанию",
+      "testSentToast": "Тестовое письмо отправлено на {email}.",
+      "preview": "Предпросмотр письма",
+      "testTo": "Получатель тестового письма",
+      "insertVariable": "Вставить переменную"
+    },
+    "broadcasts": {
+      "testAddress": "Тестовый адрес",
+      "new": "Новая рассылка",
+      "editTitle": "Редактировать черновик",
+      "empty": "Рассылок пока нет.",
+      "actions": "Действия",
+      "send": "Отправить",
+      "cancel": "Отмена",
+      "viewLog": "Посмотреть журнал",
+      "respectsOptOut": "учитывает отписки и блокировки",
+      "previewText": "Текст предпросмотра (необязательно)",
+      "ctaLabel": "Текст кнопки (необязательно)",
+      "ctaUrl": "URL кнопки (необязательно)",
+      "saveDraft": "Сохранить черновик",
+      "savedToast": "Черновик сохранён.",
+      "deletedToast": "Черновик удалён.",
+      "launchedToast": "Рассылка поставлена в очередь.",
+      "cancelledToast": "Рассылка отменена.",
+      "confirmTitle": "Отправить рассылку",
+      "confirmBody": "Отправить «{subject}» группе «{audience}»?",
+      "audiences": {
+        "ALL_OPTED_IN": "Все согласившиеся на рассылку",
+        "PATRONS": "Подписчики",
+        "ACTIVE_DAYS": "Активные пользователи",
+        "SPECIFIC_USERS": "Выбранные пользователи"
+      },
+      "status": {
+        "DRAFT": "Черновик",
+        "SENDING": "Отправка",
+        "SENT": "Отправлено",
+        "FAILED": "Ошибка",
+        "CANCELLED": "Отменено"
+      },
+      "filterAll": "Все",
+      "recipients": "Получатели",
+      "recipientsCount": "Получателей: {count}",
+      "activeDays": "Активны за последние (дн.)",
+      "activeDaysShort": "Последние {days} дн.",
+      "userIds": "ID пользователей",
+      "usersCount": "Пользователей: {count}",
+      "sectionContent": "Контент",
+      "sectionButton": "Кнопка",
+      "sectionAdvanced": "Дополнительно",
+      "sendBroadcast": "Отправить",
+      "preview": "Предпросмотр письма",
+      "previewSubjectFallback": "Предпросмотр",
+      "previewBodyFallback": "Введите текст письма…",
+      "deleteDraft": "Удалить черновик",
+      "deleteTitle": "Удалить черновик?",
+      "deleteBody": "«{subject}» будет удалено.",
+      "confirmBodyCount": "Отправить «{subject}»? Получателей: {count}.",
+      "imageTypeError": "Только изображения PNG, JPEG, WebP или GIF.",
+      "imageSizeError": "Размер изображения не более 2 МБ.",
+      "toolbar": {
+        "title": "Заголовок",
+        "heading": "Подзаголовок",
+        "bold": "Жирный",
+        "list": "Маркированный список",
+        "quote": "Примечание",
+        "link": "Ссылка",
+        "image": "Изображение",
+        "uploading": "Загрузка…",
+        "pasteHint": "Или вставьте через Ctrl+V",
+        "boldPlaceholder": "жирный текст",
+        "linkPlaceholder": "текст ссылки",
+        "italic": "Курсив",
+        "code": "Строчный код",
+        "table": "Таблица",
+        "italicPlaceholder": "курсив",
+        "codePlaceholder": "код"
+      }
+    }
+  },
+  "notifications": {
+    "bell": {
+      "label": "Уведомления",
+      "labelUnread": "Уведомления, непрочитанных: {count}",
+      "unreadDot": "Не прочитано",
+      "empty": "Новых уведомлений пока нет.",
+      "loading": "Загрузка…",
+      "markAllRead": "Отметить всё как прочитанное",
+      "settings": "Настройки уведомлений",
+      "loadMore": "Показать более ранние",
+      "openLink": "Открыть"
+    },
+    "kinds": {
+      "wordAvailable": "Слово {word} появилось в Nadeshiko",
+      "wordAvailableMany": "В Nadeshiko появились ваши слова: {count}",
+      "wordDigest": "Новые предложения для слова {word}: {count}",
+      "wordDigestMany": "Новые предложения для ваших слов ({count})",
+      "requestInProgress": "Началась работа над «{title}»",
+      "requestReleased": "«{title}» появилось в Nadeshiko",
+      "officialFallback": "Объявление от Nadeshiko",
+      "reportResolved": "Ошибка, о которой вы сообщили, исправлена",
+      "reportResolvedMany": "Обработано ваших жалоб: {count}",
+      "requestDeclined": "Запрос на «{title}» отклонён",
+      "requestMerged": "Запрос на «{title}» объединён с «{target}»"
+    },
+    "alerts": {
+      "title": "Уведомления о словах",
+      "count": "{active}/{limit}",
+      "empty": "Уведомлений о словах пока нет.",
+      "loadError": "Не удалось загрузить уведомления о словах.",
+      "modeFirst": "Ожидание",
+      "modeNew": "Отслеживание",
+      "statusFulfilled": "Появилось",
+      "statusPaused": "Приостановлено",
+      "followNew": "Отслеживать",
+      "pause": "Пауза",
+      "resume": "Возобновить",
+      "remove": "Удалить",
+      "removeWord": "Удалить уведомление о слове {word}"
+    },
+    "channels": {
+      "title": "Каналы уведомлений",
+      "site": "Сайт",
+      "email": "Электронная почта",
+      "siteSection": "Уведомления на сайте",
+      "emailSection": "Уведомления по почте"
+    },
+    "watch": {
+      "notify": "Уведомить о появлении",
+      "notifyOn": "Уведомление настроено",
+      "follow": "Отслеживать",
+      "following": "Отслеживается",
+      "commonWarning": "Предложений: {count}. Уведомлений может быть много.",
+      "limit": "Достигнут лимит уведомлений.",
+      "alreadyThere": "Для этого слова уже есть предложения.",
+      "busy": "Сервис занят. Попробуйте чуть позже.",
+      "error": "Не удалось сохранить."
+    }
+  },
+  "patreonCallback": {
+    "declined": "Подключение Patreon не было подтверждено.",
+    "failed": "Не удалось подключить Patreon.",
+    "done": "Patreon подключён",
+    "doneBody": "Подписка проверена. Теперь вы можете вернуться в настройки.",
+    "backToSettings": "Вернуться в настройки"
+  },
+  "trackerCallback": {
+    "declined": "Подключение AniList не было подтверждено.",
+    "malDeclined": "Подключение MyAnimeList не было подтверждено.",
+    "failed": "Не удалось подключить AniList.",
+    "malFailed": "Не удалось подключить MyAnimeList.",
+    "done": "AniList подключён",
+    "malDone": "MyAnimeList подключён",
+    "doneBody": "Синхронизировано с Nadeshiko: {inCatalog} из {total} аниме вашего списка.",
+    "startSearching": "Начать поиск",
+    "backToSettings": "Вернуться к синхронизации"
+  },
+  "trackerFilter": {
+    "onlySeen": "Только просмотренное",
+    "settings": "Настройки аниме-трекера",
+    "clear": "Сбросить фильтр",
+    "customListsHeading": "Пользовательские списки",
+    "allLists": "Все списки",
+    "spoilerPromptSingle": "Показаны эпизоды {title} после {episode}",
+    "spoilerPromptMultiple": "Показаны непросмотренные эпизоды {title} и ещё {others} произведений",
+    "spoilerPromptCta": "Скрыть с Plus",
+    "spoilerPromptCtaWithPlanning": "Скрыть их и запланированное с Plus",
+    "dismissPrompt": "Закрыть уведомление",
+    "connect": "Подключить"
+  },
+  "trackerTitle": {
+    "status": {
+      "WATCHING": "Смотрю",
+      "COMPLETED": "Просмотрено",
+      "PAUSED": "Отложено",
+      "DROPPED": "Брошено",
+      "PLANNING": "Планирую"
+    },
+    "progress": "Эп. {progress}/{total}",
+    "progressOnly": "Эп. {progress}",
+    "next": "Далее: эп. {episode}",
+    "hiddenAfter": "Скрыто после эп. {progress}",
+    "hiddenTitle": "Скрыто из поиска",
+    "shown": "Спойлеры видны",
+    "show": "Показать",
+    "hide": "Скрыть"
+  },
+  "adminNotifications": {
+    "send": {
+      "audience": "Получатели",
+      "audienceAll": "Все активные пользователи",
+      "audiencePatrons": "Только подписчики",
+      "audienceUser": "Один пользователь",
+      "title": "Заголовок",
+      "message": "Сообщение",
+      "linkUrl": "Путь ссылки",
+      "linkLabel": "Текст ссылки",
+      "submit": "Отправить уведомление",
+      "sending": "Отправка…",
+      "preview": "Предпросмотр уведомления",
+      "missingFields": "Заголовок и сообщение обязательны.",
+      "missingUser": "Выберите пользователя.",
+      "invalidLink": "Путь ссылки должен начинаться с /.",
+      "sentToast": "Уведомление поставлено в очередь.",
+      "confirmTitle": "Отправить уведомление?",
+      "confirmBody": "Отправить «{title}» группе «{audience}»?",
+      "confirmAction": "Отправить сейчас",
+      "placeholders": {
+        "title": "Вышел Nadeshiko 3.0!",
+        "message": "Краткий текст в списке уведомлений"
+      },
+      "pinned": "Закрепить вверху списка уведомлений",
+      "findUser": "Поиск по имени или почте",
+      "addLink": "Добавить ссылку"
+    },
+    "history": {
+      "title": "Недавние рассылки",
+      "empty": "Официальных уведомлений пока нет.",
+      "date": "Дата",
+      "titleCol": "Заголовок",
+      "audience": "Получатели",
+      "sent": "Отправлено",
+      "status": "Статус",
+      "userFallback": "Пользователь №{id}",
+      "statuses": {
+        "queued": "В очереди",
+        "sending": "Отправка",
+        "sent": "Отправлено",
+        "failed": "Ошибка"
+      }
+    },
+    "registry": {
+      "trigger": "Условие отправки",
+      "params": "Параметры",
+      "edit": "Редактировать",
+      "save": "Сохранить",
+      "reset": "Сбросить",
+      "saved": "Настройки сохранены.",
+      "triggers": {
+        "realtime": "В реальном времени",
+        "cron": "По расписанию",
+        "admin": "Вручную"
+      },
+      "sent7d": "Отправлено: {count} · 7 дн.",
+      "failed7d": "Ошибок: {count}",
+      "locked": "Всегда включено",
+      "customCopy": "Пользовательский текст",
+      "empty": "Нет типов уведомлений"
+    },
+    "areas": {
+      "official": "Официальные",
+      "words": "Уведомления о словах",
+      "community": "Сообщество",
+      "lifecycle": "Активность пользователей",
+      "transactional": "Транзакционные"
+    }
+  },
+  "adminLayout": {
+    "sections": {
+      "home": "Главная",
+      "inbox": "Входящие",
+      "people": "Пользователи",
+      "communication": "Сообщения",
+      "system": "Система"
+    },
+    "jumpTo": "Перейти к…",
+    "site": "Сайт",
+    "status": "Статус",
+    "noMatches": "Ничего не найдено",
+    "menu": "Меню",
+    "close": "Закрыть",
+    "toggleSidebar": "Показать или скрыть боковую панель",
+    "reload": "Обновить"
+  },
+  "adminUsers": {
+    "lastSeen": "Последняя активность",
+    "emailVerified": "Почта подтверждена",
+    "yes": "Да",
+    "no": "Нет",
+    "trackers": "Сервисы отслеживания",
+    "activity": "Активность",
+    "counts": {
+      "reports": "Жалобы",
+      "requests": "Запросы",
+      "feedback": "Обратная связь",
+      "collections": "Коллекции",
+      "apiKeys": "Ключи API"
+    },
+    "quota": "Лимит API",
+    "tier": "Тариф",
+    "override": "Индивидуальный лимит",
+    "save": "Сохранить",
+    "sessions": "Сеансы",
+    "signOutAll": "Завершить все сеансы",
+    "banReason": "Причина",
+    "banDays": {
+      "0": "Бессрочно",
+      "1": "1 день",
+      "7": "7 дней",
+      "30": "30 дней"
+    },
+    "delete": "Удалить аккаунт",
+    "confirmDelete": "Удалить {name}?",
+    "confirmDeleteBody": "Это действие нельзя отменить.",
+    "confirmSignOut": "Завершить все сеансы пользователя {name}?",
+    "actionError": "Не удалось сохранить изменение.",
+    "loadError": "Не удалось загрузить пользователя.",
+    "filters": {
+      "allRoles": "Все роли",
+      "allStatuses": "Все статусы",
+      "everyone": "Все",
+      "patrons": "Подписчики",
+      "overrides": "Индивидуальный лимит"
+    },
+    "sort": {
+      "newest": "Сначала новые",
+      "oldest": "Сначала старые",
+      "lastSeen": "Последняя активность",
+      "name": "Название"
+    }
+  },
+  "adminFeedback": {
+    "title": "Обратная связь",
+    "status": {
+      "open": "Открыто",
+      "handled": "Обработано",
+      "all": "Все"
+    },
+    "search": "Поиск сообщений…",
+    "empty": "Нет сообщений.",
+    "anonymous": "Анонимно",
+    "replay": "Запись сеанса",
+    "reply": "Ответить",
+    "replySubject": "Ваш отзыв о Nadeshiko",
+    "markHandled": "Отметить как обработанное",
+    "reopen": "Открыть снова",
+    "loadError": "Не удалось загрузить сообщения.",
+    "updateError": "Не удалось обновить сообщение."
+  },
+  "adminUsage": {
+    "title": "Использование API",
+    "requests": "Запросы",
+    "accounts": "Аккаунты",
+    "nearLimit": "Более 80%",
+    "thisPage": "на этой странице",
+    "empty": "За этот период API не использовался.",
+    "loadError": "Не удалось загрузить статистику API."
+  },
+  "adminDictionaries": {
+    "title": "Словари",
+    "files": "Файлы",
+    "processing": "Индексируется: {n}",
+    "failed": "Ошибки",
+    "indexed": "Проиндексировано",
+    "links": "Ссылок: {n}",
+    "off": "Выкл.",
+    "pendingUploads": "Загружается: {n}",
+    "problems": "Неудачные или зависшие импорты",
+    "noProblems": "Проблем нет.",
+    "topAccounts": "Больше всего места занимают",
+    "status": {
+      "failed": "Ошибка",
+      "processing": "Зависло"
+    },
+    "loadError": "Не удалось загрузить словари."
+  },
+  "adminAudit": {
+    "title": "Журнал действий администраторов",
+    "allActions": "Все действия",
+    "empty": "Записей пока нет.",
+    "loadError": "Не удалось загрузить журнал.",
+    "groups": {
+      "user": "Аккаунты",
+      "feedback": "Обратная связь"
+    },
+    "actions": {
+      "user_role": "Роль изменена",
+      "user_quota": "Лимит изменён",
+      "user_ban": "Заблокирован",
+      "user_unban": "Разблокирован",
+      "user_impersonate": "Вход от имени пользователя",
+      "user_sessions_revoked": "Сеансы завершены",
+      "user_deleted": "Удалён",
+      "patreon_unlinked": "Patreon отвязан",
+      "feedback_handled": "Сообщение обработано",
+      "feedback_reopened": "Сообщение открыто повторно"
+    }
+  },
+  "adminMessages": {
+    "sendTitle": "Отправить сообщение",
+    "automaticTitle": "Автоматические сообщения",
+    "bannerOn": "Баннер включён",
+    "manualSettings": "Настройки ручной отправки",
+    "tabs": {
+      "banner": "Баннер сайта",
+      "notification": "Уведомление",
+      "email": "Рассылка"
+    },
+    "channels": {
+      "site": "Сайт",
+      "email": "Электронная почта"
+    },
+    "kinds": {
+      "site-announcement": "Официальное объявление",
+      "admin-message": "Личное сообщение",
+      "word-available": "Первое появление слова",
+      "word-digest": "Еженедельная сводка слов",
+      "request-update": "Обновления запросов",
+      "report-resolved": "Жалоба решена",
+      "broadcast": "Рассылка",
+      "welcome": "Приветствие",
+      "feedback-ask": "Опрос на 7-й день",
+      "dormant-30": "Письмо с приглашением вернуться (30 дней)",
+      "feedback": "Получен отзыв (для команды)",
+      "magic-link": "Ссылка и код для входа",
+      "verify-new-email": "Подтверждение новой почты"
+    }
+  },
+  "vocabulary": {
+    "presets": {
+      "title": "Примерно на каком уровне вы знаете японский?",
+      "desc": "Выберите начальный уровень в один клик. Его можно уточнить с помощью наборов слов, Anki или вручную.",
+      "applied": "Сохранено! Начальный словарный запас: {n} самых частотных слов.",
+      "n5": {
+        "title": "Начальный · JLPT N5",
+        "desc": "Базовая повседневная лексика и JLPT N5."
+      },
+      "n4": {
+        "title": "Элементарный · JLPT N4",
+        "desc": "Базовая лексика (~1 500 слов) + JLPT N4."
+      },
+      "n3": {
+        "title": "Средний · JLPT N3",
+        "desc": "Понимание повседневных сюжетов (~3 500 слов) + JLPT N3."
+      },
+      "advanced": {
+        "title": "Выше среднего / Продвинутый",
+        "desc": "6 000 самых частотных слов корпуса."
+      }
+    },
+    "ankiDetect": {
+      "connected": "Anki подключён",
+      "offline": "Anki не запущен",
+      "checking": "Проверка Anki…",
+      "pickDeck": "Колода",
+      "allDecks": "Все колоды",
+      "pickModel": "Тип записи",
+      "anyModel": "Любой тип записи",
+      "advanced": "Дополнительные настройки (свой запрос и интервал зрелых карточек)",
+      "cardsFound": "Найдено карточек",
+      "excludeNew": "Исключить новые (неповторённые) карточки",
+      "excludeSuspended": "Исключить приостановленные",
+      "redetect": "Обновить",
+      "noCardsFound": "Нет карточек с выбранной колодой и типом записи. Выберите другую колоду или любой тип записи.",
+      "setupTitle": "Как подключить Anki",
+      "step1": "Откройте Anki на этом компьютере с дополнением AnkiConnect (код 2055492159).",
+      "step2": "В Anki откройте Инструменты → Дополнения → AnkiConnect → Настройки и добавьте этот адрес в webCorsOriginList:",
+      "step3": "Перезапустите Anki и нажмите «Обновить» выше.",
+      "copy": "Копировать",
+      "copied": "Скопировано",
+      "syncedJustNow": "Синхронизировано только что",
+      "syncedMinutesAgo": "Синхронизировано {n} мин назад",
+      "syncedHoursAgo": "Синхронизировано {n} ч назад",
+      "syncedDaysAgo": "Синхронизировано {n} дн. назад"
+    },
+    "options": {
+      "frequencyTitle": "Частотность и быстрый выбор уровня"
+    },
+    "recommendedSets": {
+      "button": "Включить в один клик",
+      "applied": "Базовые наборы слов включены! Результаты i+1 станут точнее.",
+      "title": "Рекомендуемые начальные наборы",
+      "desc": "Включите распространённые выражения, JLPT N5 и заимствования на катакане в один клик для более точных результатов i+1."
+    },
+    "wordSearch": {
+      "placeholder": "Проверьте или отметьте слово (например, 卒業, ちょっと)…",
+      "button": "Проверить",
+      "noResults": "Нет словарных статей по этому запросу."
+    },
+    "counts": {
+      "known": "Знакомые",
+      "learning": "Изучаемые",
+      "new": "Новая карточка",
+      "ignored": "Игнорируемые"
+    },
+    "bootstrap": {
+      "topN": "{n} самых частотных слов",
+      "off": "Выкл.",
+      "apply": "Сохранить",
+      "customRange": "Свой диапазон частотности"
+    },
+    "wordSets": {
+      "title": "Наборы слов",
+      "off": "Выкл.",
+      "viewWords": "Посмотреть слова",
+      "groups": {
+        "jlpt": "Уровни JLPT",
+        "frequency": "Наборы по частотности",
+        "categories": "Категории и дополнения"
+      },
+      "all": "Все",
+      "colSet": "Набор слов",
+      "colCategory": "Категория",
+      "colWords": "Слова",
+      "colStatus": "Статус"
+    },
+    "imports": {
+      "readOnly": "Только чтение · данные остаются в браузере",
+      "decksQuery": "Поиск Anki / фильтр колод",
+      "wordField": "Поле слова",
+      "readingField": "Поле чтения (необязательно)",
+      "matureDays": "Интервал знакомых слов (дни)",
+      "syncAnki": "Импорт из Anki",
+      "jitenDesc": "Загрузите Jiten JSON (/api/user/vocabulary/export) или резервную копию Nadeshiko. ID слов совпадают 1:1.",
+      "uploadJiten": "Загрузить Jiten JSON",
+      "textDesc": "Вставьте японские слова (по одному на строку) или загрузите экспорт Anki в .txt, TSV или CSV. Слова берутся из первого столбца.",
+      "loadFile": "Загрузить файл",
+      "textPlaceholder": "食べる\n卒業\n図書館",
+      "importAs": "Отметить как:",
+      "replacePreviousText": "Заменить предыдущий импорт текста",
+      "importTextButton": "Импортировать список",
+      "jpdbDesc": "Вставьте API-ключ JPDB (из настроек JPDB) и/или загрузите экспорт reviews.json.",
+      "jpdbApiKeyLabel": "API-ключ JPDB (необязателен при загрузке reviews.json)",
+      "jpdbApiKeyPlaceholder": "Вставьте API-ключ JPDB…",
+      "jpdbReviewsLabel": "Или загрузите reviews.json (необязательно при использовании API-ключа)",
+      "jpdbUploadReviews": "Выбрать файл reviews.json",
+      "importJpdbButton": "Импорт из JPDB",
+      "wanikaniDesc": "Вставьте токен доступа только для чтения из WaniKani: Settings → API Tokens.",
+      "wanikaniTokenLabel": "Токен WaniKani API v2",
+      "wanikaniTokenPlaceholder": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+      "wanikaniMinStage": "Минимальный этап SRS для знакомых слов",
+      "wkStageGuru": "Guru I и выше (этап 5)",
+      "wkStageMaster": "Master и выше (этап 7)",
+      "wkStageEnlightened": "Enlightened и выше (этап 8)",
+      "wkStageBurned": "Только Burned (этап 9)",
+      "wanikaniIncludeLearning": "Включить слова Apprentice как изучаемые",
+      "importWaniKaniButton": "Импорт из WaniKani",
+      "keyNotStored": "Только чтение · ключ не хранится в Nadeshiko."
+    },
+    "review": {
+      "title": "На проверку",
+      "notAWord": "Не слово",
+      "desc": "Некоторые карточки неоднозначны или не найдены в JMdict. Выберите нужную статью или пропустите записи, не являющиеся словами.",
+      "reasons": {
+        "ambiguous": "Неоднозначно",
+        "not_in_dict": "Нет в словаре",
+        "sentence": "Предложение",
+        "non_word": "Не слово",
+        "empty": "Пусто"
+      },
+      "dismissNonWords": "Пропустить записи, не являющиеся словами",
+      "dismissedSummary": "Пропущено записей (не слов): {n}."
+    },
+    "reset": {
+      "title": "Сброс словарного запаса",
+      "button": "Удалить всё",
+      "dangerZone": "Опасные действия",
+      "desc": "Удаляет все импортированные источники, ручные отметки, подписки на наборы слов и базовый список по частотности."
+    },
+    "confirmReset": "Удалить весь словарный запас в Nadeshiko? Это действие необратимо.",
+    "importSummaryJiten": "Импортировано слов из Jiten: {matched}.",
+    "importSummaryAnki": "Импорт Anki: найдено {matched} · на выбор {ambiguous} · не найдено {unmatched}.",
+    "importAnkiFailed": "Не удалось завершить синхронизацию Anki. Словарный запас не изменён. Попробуйте ещё раз.",
+    "importAnkiTooLarge": "Слишком много записей для одной синхронизации Anki (макс. 100 000). Уточните поиск по колодам.",
+    "tabs": {
+      "ariaLabel": "Разделы словарного запаса",
+      "wordSets": "Наборы слов",
+      "myWords": "Мои слова",
+      "sources": "Источники"
+    },
+    "sources": {
+      "text": "Текстовый список",
+      "export": "Экспорт Anki",
+      "frequency": "Частотность",
+      "manual": "Вручную"
+    },
+    "tiles": {
+      "recommended": "Рекомендуется",
+      "configure": "Открыть",
+      "ankiDesc": "Чтение локальных колод через AnkiConnect. Синхронизация интервалов знакомых и изучаемых слов.",
+      "frequencyDesc": "Выберите начальный уровень JLPT или диапазон частотности за 10 секунд.",
+      "jitenTitle": "Jiten / Резервная копия JSON",
+      "jitenDesc": "Импорт из Jiten или резервной копии Nadeshiko. ID слов совпадают 1:1 без ошибок разбора.",
+      "textTitle": "Текст / Anki .txt / CSV",
+      "textDesc": "Загрузите экспорт Anki .txt или вставьте список слов (по одному на строку, TSV или CSV).",
+      "jpdbDesc": "Импорт знакомых, изучаемых и исключённых слов через API-ключ JPDB или reviews.json.",
+      "wanikaniDesc": "Импорт начатой лексики и этапов SRS WaniKani через токен API v2 только для чтения."
+    },
+    "importSummaryText": "Импортировано слов из текста: {matched} (не найдено: {unmatched}).",
+    "browse": {
+      "allSources": "Все источники",
+      "empty": "Пока нет слов с таким статусом."
+    },
+    "export": {
+      "filterLabel": "Слова для экспорта",
+      "filterDesc": "Выберите все отслеживаемые слова или один статус.",
+      "all": "Все",
+      "jsonTitle": "Полная резервная копия JSON",
+      "jsonDesc": "ID слов JMdict и их статусы. Можно импортировать обратно в Nadeshiko.",
+      "downloadJson": "Скачать JSON",
+      "txtTitle": "Текстовый список слов (.txt)",
+      "txtDesc": "По одному японскому слову на строку, по частотности.",
+      "downloadTxt": "Скачать .txt"
+    },
+    "onboarding": {
+      "subtitle": "Укажите знакомые японские слова, чтобы Nadeshiko показывал покрытие лексики в каждом аниме и подбирал сцены по вашему уровню.",
+      "benefitCoverage": "% покрытия в /media",
+      "benefitBadges": "Метки i+N на фрагментах",
+      "benefitSearch": "Умный поиск i+1",
+      "ankiTitle": "Я пользуюсь Anki",
+      "ankiDesc": "Чтение локальных колод через AnkiConnect за 30 секунд. Только чтение, без изменения карточек.",
+      "connectAnki": "Подключить Anki",
+      "quickTitle": "Начать в один клик без Anki",
+      "quickDesc": "Выберите примерный уровень японского. Его можно уточнить через Anki, наборы слов или вручную.",
+      "otherTitle": "Уже ведёте словарный запас в другом сервисе?",
+      "otherDesc": "Импортируйте Jiten JSON, текстовый список / Anki .txt или выберите готовые наборы слов."
+    },
+    "header": {
+      "export": "Экспорт",
+      "addWords": "Добавить слова"
+    },
+    "wordsTable": {
+      "allWords": "Все слова",
+      "needsReview": "Требуют проверки",
+      "searchPlaceholder": "Поиск по слову, чтению или значению",
+      "sortDefault": "По умолчанию",
+      "sortWordAsc": "Слово (A → Z)",
+      "sortWordDesc": "Слово (Z → A)",
+      "sortMeaningAsc": "Значение (A → Z)",
+      "sortMeaningDesc": "Значение (Z → A)",
+      "colWord": "Слово",
+      "colMeaning": "Значение",
+      "colState": "Статус",
+      "colSource": "Источник",
+      "selectedCount": "Выбрано: {n}",
+      "markAs": "Отметить как",
+      "clearOverride": "Сбросить ручную отметку",
+      "clearSelection": "Отмена",
+      "sourcesTooltipTitle": "Источники слова",
+      "activeRule": "Активен",
+      "emptySearch": "Нет слов по этому фильтру.",
+      "leeches": "Трудные карточки",
+      "lapsesCount": "Ошибок: {n}",
+      "leechBadge": "Трудная карточка",
+      "partialSuspended": "Приостановлено {suspended} из {total} карточек"
+    },
+    "addModal": {
+      "title": "Добавить слова",
+      "subtitle": "Найдите и отметьте отдельные слова или импортируйте их из Anki, Jiten или текстового списка.",
+      "lookupTab": "Поиск слова",
+      "importTab": "Импорт списка"
+    },
+    "commonWords": {
+      "title": "Не отмечены частотные слова",
+      "desc": "Вы знаете {known} из {total} самых частотных слов. Слова, выученные до Anki, считаются новыми в каждом предложении.",
+      "button": "Отметить {count} самых частотных слов как знакомые",
+      "dismiss": "Закрыть"
+    },
+    "wordState": {
+      "unknown": "Новое",
+      "known": "Знакомое",
+      "covered": "Знакомое (производная форма)",
+      "learning": "Изучаемое",
+      "new": "Новая карточка",
+      "ignored": "Игнорируемое",
+      "clear": "Снять отметку"
+    },
+    "derivations": {
+      "title": "Производные формы",
+      "intro": "Считать эти формы знакомыми, если знакомо исходное слово.",
+      "colForm": "Форма",
+      "colExample": "Пример",
+      "colEnabled": "Считать знакомым",
+      "offByDefault": "Отключено по умолчанию: часто меняют значение",
+      "groups": {
+        "honorific": "Вежливые приставки お〜 / ご〜",
+        "potential": "Потенциальная форма (〜える, 〜れる)",
+        "nominal": "Прилагательное → существительное (〜さ, 〜み)",
+        "adverbs": "Прилагательное → наречие (〜く, 〜に)",
+        "appearance": "Внешние признаки (〜げ, 〜そう, 〜っぽい)",
+        "feelings": "Проявление чувств (〜がる, 〜がり)",
+        "degree": "Степень: «слишком», «чуть больше» (〜すぎる, 〜め)",
+        "tendency": "Склонность (〜がち, 〜気味)",
+        "intensifier": "Усилительная приставка 真っ〜",
+        "toori": "«Как и планировалось» (〜通り)",
+        "doublets": "Варианты окончания глагола (〜す, 〜ずる)",
+        "masuStem": "Основа глагола как существительное",
+        "passive": "Пассивная форма с отдельной словарной статьёй (〜れる)",
+        "teAdverb": "て-форма в роли наречия",
+        "classical": "Литературная форма (〜き)"
+      }
+    },
+    "exportModal": {
+      "title": "Экспорт словарного запаса"
+    },
+    "overview": {
+      "nexusHint": "Приоритет: ручные отметки, последний импорт, наборы слов, базовый список по частотности."
+    },
+    "sourcesTable": {
+      "colSource": "Источник",
+      "colStatus": "Статус",
+      "colWords": "Слова",
+      "statusActive": "Активен",
+      "statusInactive": "Не настроено",
+      "wordSetsDesc": "Готовые списки по JLPT, частотности и категориям.",
+      "manualDesc": "Слова, отмеченные в поиске или в разделе «Мои слова».",
+      "activeSetsCount": "Активно: {n}",
+      "manage": "Управление",
+      "viewWords": "Посмотреть",
+      "clearSource": "Очистить источник",
+      "confirmClear": "Удалить все слова, импортированные из {source}? Другие источники и ручные отметки сохранятся.",
+      "clearedSummary": "Источник очищен: {source}.",
+      "syncNow": "Синхронизировать"
+    },
+    "importSummaryJpdb": "Импортировано слов из JPDB: {matched} (не найдено: {unmatched}).",
+    "importSummaryWaniKani": "Импортировано слов из WaniKani: {matched} (не найдено: {unmatched})."
+  },
+  "vocabularyList": {
+    "title": "Лексика",
+    "levels": "Уровни JLPT",
+    "pages": "Страницы"
+  },
+  "comprehensionFilter": {
+    "title": "Предложения вашего уровня",
+    "all": "Все",
+    "manage": "Управление лексикой",
+    "off": "Выкл.",
+    "locked": "Недоступно",
+    "knownSummary": "Знакомых слов: {count}",
+    "bannerExact": "Предложения с числом незнакомых слов: ровно {n}. Другие незнакомые слова выделены синим; имена, частицы и вспомогательные слова не учитываются.",
+    "bannerAtMost": "Предложения с числом незнакомых слов: до {n}. Другие незнакомые слова выделены синим; имена, частицы и вспомогательные слова не учитываются.",
+    "tryNext": "Попробовать i+{n}",
+    "clearFilter": "Показать все",
+    "paywall": {
+      "matches": "1 предложение уровня i+{n} | Предложений уровня i+{n}: {count}",
+      "title": "Неограниченно",
+      "price": "от {price}/мес.",
+      "support": "Подключить Plus",
+      "supportOnPatreon": "Подключить Plus"
+    },
+    "freeRemaining": "Бесплатных поисков на сегодня: {count}",
+    "freePerDay": "Бесплатных поисков в день: {count}",
+    "busy": "Сервис загружен: показаны все результаты"
+  },
+  "polls": {
+    "label": "Опрос",
+    "title": "Опросы",
+    "open": "Открыт",
+    "closedTitle": "Закрыт",
+    "closed": "Закрыт",
+    "closes": "Закрытие: {when}",
+    "votes": "Голосов: {n}",
+    "vote": "Голосовать",
+    "next": "Далее",
+    "dismiss": "Скрыть опрос",
+    "noneOpen": "Нет открытых опросов",
+    "more": "Показать ещё",
+    "admin": {
+      "title": "Опросы",
+      "new": "Новый опрос",
+      "question": "Вопрос",
+      "options": "Параметры",
+      "option": "Вариант {n}",
+      "addOption": "Добавить вариант",
+      "removeOption": "Удалить вариант",
+      "multiple": "Несколько ответов",
+      "closesAt": "Дата закрытия",
+      "create": "Создать опрос",
+      "closeNow": "Закрыть сейчас",
+      "delete": "Удалить опрос",
+      "deleteConfirm": "Удалить опрос и все голоса?",
+      "empty": "Пока нет опросов"
+    }
+  },
+  "learn": {
+    "kanjiCount": "Кандзи: {count}",
+    "heading": {
+      "grammar": "Грамматика JLPT {level}",
+      "vocabulary": "Лексика JLPT {level}",
+      "kanji": "Кандзи: {group}"
+    },
+    "wordCount": "Слов: {count}",
+    "noResults": "Ничего не найдено"
+  },
+  "mediaEpisodes": {
+    "find": "Номер или название",
+    "sortNumber": "Номер",
+    "next": "Далее"
+  },
+  "myKanji": {
+    "sync": "Синхронизировать повторения",
+    "appearance": "Внешний вид",
+    "export": "Экспорт",
+    "size": "Размер плиток",
+    "restore": "По умолчанию",
+    "consent": "Читает связанные карточки Anki. Сохраняет названия колод, ID записей, динамику повторений и текущие показатели в аккаунте. Прошлые даты оцениваются по прежним интервалам и текущему словарному запасу.",
+    "interval": "Интервал",
+    "retention": "Удержание в памяти",
+    "replay": "Восстановлено по данным",
+    "saved": "Сохранено",
+    "syncError": "Откройте Anki, проверьте AnkiConnect и синхронизацию словарного запаса. Попробуйте ещё раз.",
+    "failed": "Не удалось выполнить действие.",
+    "videoHint": "Для видео нужны две даты и браузер с поддержкой записи WebM.",
+    "readingHint": "Числа показывают знакомые слова. Два и более указывают на знакомство с чтением. Чтения без подтверждения остаются непроверенными.",
+    "title": "Кандзи",
+    "familiar": "Знакомый",
+    "learning": "Изучается",
+    "weak": "Слабо усвоен",
+    "struggling": "Вызывает трудности",
+    "unseen": "Не встречался",
+    "frequency": "Частотность Nadeshiko",
+    "media": "Каталог",
+    "find": "Найти кандзи или слово",
+    "change": "Изменить",
+    "empty": "Нет подходящих кандзи или произведений",
+    "estimate": "Оценка знания",
+    "hint": "Знание оценивается по трём знакомым словам, двум разным чтениям или двум зрелым словам. Для Anki учитываются последние 20 повторений и стабильность FSRS или интервал. Прошлые оценки основаны на текущем словарном запасе.",
+    "play": "Воспроизвести историю",
+    "pause": "Пауза",
+    "practice": "Практика",
+    "noWords": "Пока нет знакомых или изучаемых слов"
+  },
+  "studio": {
+    "days": "Дней: {n}"
+  },
+  "cardHealth": {
+    "againAction": "Обновить снова",
+    "autoCheck": "Автоматические проверки",
+    "attention": "Требует внимания",
+    "status": "Статус",
+    "reviews": "Успешно",
+    "progress": "Прогресс",
+    "improving": "Улучшение",
+    "recovered": "В норме",
+    "monitoring": "Наблюдение",
+    "beforeRescue": "До обновления",
+    "afterRescue": "После обновления",
+    "reviewHint": "До: до 10 предыдущих повторений. После: все последующие. Точки показывают последние 10 повторений за период: зелёные обозначают успешные, жёлтые обозначают повторения с ошибкой.",
+    "moreActions": "Другие действия",
+    "updateOptions": "Настройки обновления",
+    "replaceExample": "Заменить пример",
+    "examples": "Примеры",
+    "useSentence": "Использовать предложение",
+    "selectedSentence": "Выбрано",
+    "watchedOnly": "Только отслеживаемые",
+    "sortDefault": "Рекомендуемые",
+    "sortFewestUnknown": "Меньше незнакомых слов",
+    "sortMostUnknown": "Больше незнакомых слов",
+    "chooseClip": "Выбрать предложение",
+    "compare": "Сравнить карточки",
+    "unfamiliar": "Незнакомые слова",
+    "passed": "Успешных повторений после обновления: {passed}/{total}",
+    "waiting": "Ожидает повторения",
+    "again": "Ошибка при последнем повторении",
+    "checkScope": "Проверьте тип записи в настройках Anki и выбранные колоды в словарном запасе.",
+    "noCards": "Нет карточек в этой выборке",
+    "readingCards": "Чтение карточек…",
+    "permission": "Если Anki запросит разрешение, разрешите подключение Nadeshiko и повторите проверку.",
+    "chooseFields": "Выберите тип записи и поле слова",
+    "rescuesLeft": "Бесплатных обновлений на этой неделе: {left}/{limit}",
+    "rescueLimit": "Недельный лимит исчерпан. Обновится {date}.",
+    "unlockRescues": "Обновления без ограничений с Plus",
+    "quotaError": "Не удалось проверить лимит обновлений. Попробуйте ещё раз.",
+    "refundError": "Не удалось подтвердить возврат. Проверьте остаток обновлений.",
+    "rescues": "Обновление карточек Anki",
+    "weekly": "{count} в неделю",
+    "plusRescues": "Рекомендации i+1 и проверка сложности",
+    "all": "Все",
+    "otherIssues": "Другие проблемы",
+    "tab": "Все карточки",
+    "allIssues": "Все проблемы",
+    "cardProblems": "Проблемы карточки",
+    "why": {
+      "leech": "Anki отметил карточку тегом leech после ошибок при повторении ({n}). Более понятное предложение может помочь её запомнить.",
+      "leechPlain": "Anki отметил карточку тегом leech из-за частых ошибок при повторении. Более понятное предложение может помочь её запомнить.",
+      "risk": "Ошибок при повторении: {n}. Карточка близка к leech. Более понятное предложение может помочь.",
+      "lapses": "Ошибок при повторении: {n}.",
+      "word": "Поле {field} пустое: в карточке нет слова для изучения.",
+      "wordAudio": "В поле {field} нет аудио, поэтому слово не озвучивается.",
+      "sentenceAudio": "В поле {field} нет аудио. Выберите предложение ниже, чтобы добавить его аудио.",
+      "image": "В поле {field} нет изображения. Выберите предложение ниже, чтобы добавить кадр.",
+      "sentence": "В поле {field} нет примера или повторяется только слово. Выберите предложение ниже.",
+      "missing": "В папке медиа Anki отсутствуют файлы карточки: {files}.",
+      "duplicates": "В другой записи есть то же слово и чтение, поэтому вы, возможно, повторяете его дважды.",
+      "offTarget": "В текущем предложении может отсутствовать изучаемое слово, поэтому нет контекста.",
+      "difficult": "Незнакомых слов в предложении: {n} ({words}). Более простой пример легче запомнить."
+    },
+    "noIssues": "Завершённые проверки не выявили проблем.",
+    "search": "Поиск по слову, чтению или предложению",
+    "checks": "Проблемы",
+    "checkHint": "Запустите проверку, чтобы увидеть результаты на соответствующей вкладке.",
+    "sentenceResults": "Проверено: {checked} · Найдено: {found}",
+    "noExamples": "Подходящих японских примеров нет. Проверьте поле предложения в настройках Anki.",
+    "unchecked": "Осталось проверить предложений: {n}",
+    "analysisFailed": "Не удалось завершить анализ предложений. Попробуйте чуть позже.",
+    "checkSentences": "Проверить предложения",
+    "content": "Контент",
+    "wordAudio": "Нет аудио слова",
+    "sentenceAudio": "Нет аудио предложения",
+    "image": "Нет изображения",
+    "sentence": "Нет примера предложения",
+    "offTarget": "Изучаемое слово может отсутствовать",
+    "difficult": "Сложные предложения",
+    "missing": "Отсутствуют медиафайлы",
+    "word": "Нет слова",
+    "duplicates": "Возможные дубликаты",
+    "threshold": "Незнакомые слова",
+    "needMapping": "В настройках Anki выберите тип записи и укажите поле со словом как ключевое.",
+    "needVocabulary": "Добавьте знакомые слова в словарный запас.",
+    "unavailable": "Не проверено",
+    "failed": "Проверка не завершена. Проверьте AnkiConnect и повторите попытку.",
+    "clear": {
+      "analysis": "Анализ",
+      "analysisHint": "Очистить результаты и кэш проверок.",
+      "history": "История обновлений",
+      "historyHint": "Удалить историю обновлений, прогресс и данные для отмены изменений.",
+      "all": "Все данные о состоянии карточек",
+      "allHint": "Удалить результаты, историю и настройки. Автопроверки отключатся.",
+      "scope": "Необратимо для всех профилей и устройств. Карточки Anki и словарный запас сохранятся.",
+      "confirm": "Для подтверждения введите DELETE.",
+      "remove": "Очистить",
+      "deleteAll": "Удалить всё"
+    },
+    "cleared": "Данные о состоянии карточек очищены",
+    "limitedTitle": "Anki не подключён · Ограниченный режим",
+    "limitedBody": "Показаны последние синхронизированные результаты. Изображения недоступны, изменения нельзя применить.",
+    "reconnectHint": "Откройте Anki на компьютере для подключения.",
+    "reconnect": "Подключиться снова",
+    "connectionHelp": "Помощь с подключением",
+    "needsDesktop": "Откройте раздел «Состояние карточек» на компьютере с Anki, чтобы обновить результаты.",
+    "syncError": "Ошибка синхронизации",
+    "privacy": "Сохраняет слова и проверенные предложения в аккаунте.",
+    "skipped": "Предложений без оценки: {n}",
+    "sentences": "Предложения",
+    "partialMappingTitle": "Некоторые поля Anki не назначены",
+    "partialMappingBody": "Для отображения {fields} назначьте эти поля в настройках Anki."
+  },
+  "mining": {
+    "menu": {
+      "preferences": "Настройки"
+    },
+    "tabs": {
+      "leeches": "Состояние карточек"
+    },
+    "leeches": {
+      "watchedBadge": "Отслеживается",
+      "frequentLapses": "Частые ошибки",
+      "minimumLapses": "Минимум ошибок",
+      "minimumLapsesHint": "Показывать записи без тега leech, если любая их карточка достигла этого числа ошибок.",
+      "rescued": "Правки",
+      "search": "Поиск по слову или значению",
+      "deck": "Колода",
+      "allDecks": "Все колоды",
+      "order": "Сортировка",
+      "most": "Больше ошибок",
+      "least": "Меньше ошибок",
+      "recent": "Недавние ошибки",
+      "last": "Последняя ошибка",
+      "suggestion": "Рекомендуемое предложение",
+      "review": "Повторение",
+      "none": "Ничего не найдено",
+      "scope": "Фильтры и сортировка применяются к {n} из {total} загруженных слов.",
+      "more": "Загрузить ещё",
+      "history": "История",
+      "historyHint": "Синхронизируется с аккаунтом. Отмена доступна 7 дней.",
+      "partialUpdate": "Поля сохранены. Проверьте тег и приостановку в Anki: некоторые изменения не удались.",
+      "ankiOnline": "Anki подключён",
+      "ankiOffline": "Anki не подключён",
+      "minLapsesLabel": "Ошибки",
+      "busyNotice": "Поиск занят. Попробуйте чуть позже.",
+      "loadError": "Не удалось загрузить трудные карточки.",
+      "suspendedTotal": "Приостановлено: {n}",
+      "noAnkiTitle": "Подключите Anki для проверки карточек",
+      "noAnkiDesc": "Найдите карточки, которые часто забываете, и проверьте наличие аудио, изображений и предложений. Первая проверка проходит на этом компьютере без изменения карточек.",
+      "syncAnkiCta": "Настроить Anki",
+      "emptyTitle": "Нет трудных карточек для обновления",
+      "emptyDesc": "Нет карточек по этому фильтру.",
+      "suspendedBadge": "Приостановлено",
+      "openSearch": "Поиск",
+      "openInAnki": "Открыть в Anki",
+      "moreClips": "Ещё фрагменты",
+      "noMoreClips": "Других фрагментов для этого слова нет.",
+      "searchExamples": "Поиск примеров",
+      "findSentence": "Нет предложенных примеров",
+      "searchHint": "Попробуйте другое чтение или похожее выражение.",
+      "undoReady": "Обновлено в Anki",
+      "revertInAnki": "Отменить в Anki",
+      "mobileOfflineHint": "Для обновления карточек откройте сайт на компьютере с Anki.",
+      "desktopOfflineHint": "Для обновления карточек откройте Anki с AnkiConnect.",
+      "retryAnki": "Проверить Anki",
+      "openAnkiSetup": "Настройка Anki",
+      "noMappedFieldsHint": "Назначьте поле предложения, аудио или изображения в настройках Anki.",
+      "noteNotFoundHint": "Запись не найдена в Anki. Попробуйте синхронизировать колоду снова.",
+      "beforeLabel": "Сейчас в Anki",
+      "afterLabel": "Новый вариант",
+      "previewAudio": "[Аудиофрагмент]",
+      "previewImage": "[Скриншот]",
+      "removeLeechTag": "Удалить тег leech",
+      "unsuspendCard": "Возобновить карточку",
+      "updatingAnki": "Обновление…",
+      "updateFailed": "Не удалось обновить запись в Anki.",
+      "revertSuccess": "«{word}» восстановлено в Anki",
+      "revertFailed": "Не удалось восстановить запись в Anki.",
+      "markKnown": "Отметить как знакомое",
+      "dismissWord": "Игнорировать",
+      "markedKnown": "Отмечено как знакомое",
+      "markedIgnored": "Слово игнорируется",
+      "autoplay": "Автовоспроизведение",
+      "doneTitle": "Список пройден",
+      "doneDesc": "Вы просмотрели все трудные карточки по этому фильтру.",
+      "doneAgain": "Вернуться к началу",
+      "skip": "Пропустить",
+      "rescue": "Обновить карточку",
+      "next": "Следующее слово",
+      "noSentence": "Нет предложения",
+      "fieldsLabel": "Поля для замены",
+      "listTitle": "Слов: {n}",
+      "position": "{n} из {total}",
+      "prevWord": "Предыдущее слово",
+      "nextWord": "Следующее слово",
+      "audio": "Аудио",
+      "imageNotSaved": "В ваших настройках Anki изображение не сохраняется",
+      "unchanged": "без изменений"
+    }
+  }
+}
