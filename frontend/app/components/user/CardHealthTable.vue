@@ -355,6 +355,7 @@ const preview = computed(() => design.value?.cards[ordinal.value]);
     <p v-if="failed" role="status" class="text-sm text-ink-muted">{{ t('accountSettings.anki.noRecording') }}</p>
     <ul class="health-list nd-settings-group divide-y divide-line-subtle" :class="{ 'is-offline': offline }" data-testid="leeches-list"
       :aria-label="t('mining.leeches.listTitle', { n: filtered.length })">
+      <!-- biome-ignore lint/a11y/useKeyWithClickEvents: a larger pointer target; each row's buttons are the keyboard path -->
       <li v-for="{ row, waiting, lapses, lastLapse, followUp, state } in tableRows" :key="row.id" :aria-busy="waiting || undefined"
         class="health-row" :class="{ 'is-active': selected?.id === row.id }" :data-note="row.id" :data-lapses="lapses ?? ''"
         :data-testid="row.review?.wordId != null ? 'leech-row-' + row.review.wordId : undefined" @click="activate(row)">
