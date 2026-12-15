@@ -33,6 +33,7 @@ const { scrollBehavior } = useMotionPreference();
 const props = defineProps<Props>();
 const emit = defineEmits<{
   preview: [result: SearchResult];
+  select: [index: number, result: SearchResult];
   'remove-from-collection': [segmentPublicId: string];
 }>();
 
@@ -362,9 +363,24 @@ watch(
 const zoomedImageUrl = ref<string | null>(null);
 
 const onImageClick = (result: SearchResult) => {
+  if (picking.value) return;
   const { segment } = result;
   if (shouldBlur(segment.contentRating) && !revealedContent.value.has(segment.publicId)) return;
   zoomedImageUrl.value = segment.urls.imageUrl;
+};
+
+/** In the picker, expanding a sentence means the reader wants that one: select it too. */
+const onConcat = (index: number, result: SearchResult, direction: Parameters<typeof loadNextSegment>[1]) => {
+  if (picking.value && !props.isLoading && !isConcatenating.value) emit('select', index, result);
+  void loadNextSegment(result, direction, props.isLoading);
+};
+
+const onCardClick = (event: MouseEvent, index: number, result: SearchResult) => {
+  if (!picking.value) return;
+  const target = event.target as HTMLElement | null;
+  if (target?.closest('a, button, [role="button"], input, summary, .token-tooltip')) return;
+  if (window.getSelection()?.toString()) return;
+  emit('select', index, result);
 };
 
 watch(playingVideoId, (id) => {
@@ -416,13 +432,15 @@ watch(playingVideoId, (id) => {
     />
 
     <div class="flex flex-col gap-4" :class="{ 'segment-picker': picking }">
+    <!-- biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: card click is a pointer shortcut; the #choice button is the keyboard path -->
     <div v-for="(result, index) in resultList" :key="result.segment.publicId"
       :id="result.segment.publicId"
       data-testid="segment-card"
       :data-focused="focusedIndex === index ? 'true' : 'false'"
       class="items-stretch b-2 min-[650px]:rounded-lg group transition-colors flex flex-col min-[650px]:flex-row relative yomitan-ignore"
       :data-selected="picking ? selectedSegmentId === result.segment.publicId : undefined"
-      :class="picking ? 'segment-choice nd-row-hover' : {
+      @click="onCardClick($event, index, result)"
+      :class="picking ? 'segment-choice nd-row-hover cursor-pointer rounded-lg' : {
         'nd-row-active': currentResult && result.segment.publicId === currentResult.segment.publicId,
         'nd-row-highlight': highlightedPosition != null && result.segment.position === highlightedPosition
           && !(currentResult && result.segment.publicId === currentResult.segment.publicId),
@@ -462,7 +480,6 @@ watch(playingVideoId, (id) => {
             w="w-3.5" h="h-3.5" size="14" />
           <span :class="{ 'sr-only': picking }">{{ revealedContent.has(result.segment.publicId) ? $t('segment.contentRatingHide') : $t('segment.contentRatingShow') }}</span>
         </button>
-        <slot name="choice" :result="result" :index="index" />
       </div>
 
       <div v-if="collectionId" class="absolute top-2 right-2 z-10">
@@ -588,9 +605,10 @@ watch(playingVideoId, (id) => {
           </div>
 
           <div class="segment-extras">
-            <div v-if="!hideActions" class="segment-tools pt-2 pb-2">
-              <SearchSegmentActionsContainer :content="result" :picking="picking" :hide-context-button="hideContextButton" :is-expanding="isConcatenating" :is-expanded="isConcatenated(result)" @open-context-modal="openModal"
-                @open-anki-modal="openAnkiModal(result)" @open-quick-action-modal="showQuickActionModal = true" @open-edit-modal="openEditModal" @open-report-modal="openReportModal" @concat-sentence="(s, dir) => loadNextSegment(s, dir, props.isLoading)" @revert-concat="() => revertActiveConcatenation()" />
+            <div v-if="!hideActions || picking" class="segment-tools pt-2 pb-2" :class="{ 'flex flex-wrap items-center': picking }">
+              <SearchSegmentActionsContainer v-if="!hideActions" :content="result" :picking="picking" :hide-context-button="hideContextButton" :is-expanding="isConcatenating" :is-expanded="isConcatenated(result)" @open-context-modal="openModal"
+                @open-anki-modal="openAnkiModal(result)" @open-quick-action-modal="showQuickActionModal = true" @open-edit-modal="openEditModal" @open-report-modal="openReportModal" @concat-sentence="(s, dir) => onConcat(index, s, dir)" @revert-concat="() => revertActiveConcatenation()" />
+              <slot v-if="picking" name="choice" :result="result" :index="index" />
             </div>
 
             <div class="justify-left">
@@ -779,37 +797,22 @@ watch(playingVideoId, (id) => {
 </style>
 
 <style scoped>
-.segment-picker { container-type: inline-size; }
+/* The picker (card-health "Replace example") renders the same card as /search; it only must not overflow its dialog. */
+.segment-picker { min-width: 0; max-width: 100%; overflow-x: hidden; }
 .segment-choice {
-  display: grid;
-  grid-template-columns: 37% minmax(0, 1fr);
-  border-radius: 0.5rem;
+  outline: 1px solid transparent;
+  outline-offset: -1px;
+  transition: background-color 0.15s ease, outline-color 0.15s ease;
 }
-.segment-choice .segment-visual {
-  width: 100%;
-  min-width: 0;
-  height: auto;
-  aspect-ratio: auto;
-  max-height: 14rem;
-  border-radius: 0.5rem;
+.segment-choice .segment-visual { border-radius: 0.5rem 0.5rem 0 0; }
+@media (min-width: 650px) {
+  .segment-choice .segment-visual { border-radius: 0.5rem 0 0 0.5rem; }
 }
-.segment-choice .segment-visual::before {
-  content: '';
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  align-self: start;
-}
-.segment-choice .segment-body {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.segment-choice .segment-tools { display: flex; flex-wrap: wrap; align-items: center; }
-@container (max-width: 41rem) {
-  .segment-choice { grid-template-columns: 32% minmax(0, 1fr); gap: 0.5rem; padding: 0.5rem; }
-  .segment-choice .segment-body, .segment-choice .segment-details { display: contents; }
-  .segment-choice .segment-visual { align-self: start; }
-  .segment-choice .segment-line { min-width: 0; overflow-wrap: anywhere; }
-  .segment-choice .segment-translations, .segment-choice .segment-extras { grid-column: 1 / -1; margin: 0; padding: 0; }
-  .segment-choice .segment-tools { padding: 0; }
+/* Chosen: a quiet neutral lift and a hairline ring over the card edge (an outline, so the image cannot cover it).
+   Not `nd-row-active`: on /search that tint means "playing". */
+.segment-choice[data-selected="true"],
+.segment-choice[data-selected="true"]:hover {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  outline-color: color-mix(in srgb, var(--ink) 14%, transparent);
 }
 </style>

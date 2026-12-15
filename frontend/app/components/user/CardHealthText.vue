@@ -12,6 +12,7 @@ const props = defineProps<{
   singleWord?: boolean;
   plain?: boolean;
   reading?: string | null;
+  unknownWords?: string[];
 }>();
 const localePath = useLocalePath();
 
@@ -73,6 +74,28 @@ const annotatedResult = computed(() => {
   };
 });
 
+const unknownTokenIndices = computed<number[] | undefined>(() => {
+  if (props.result || !props.unknownWords?.length) return undefined;
+  const exact = new Set(props.unknownWords.map(w => w.trim()).filter(Boolean));
+  if (!exact.size) return undefined;
+  // Local sentences are split with Intl.Segmenter (no lemmatizer), so also match kanji stems of inflected words.
+  const stems = [...exact]
+    .filter(word => /[一-鿿々]/u.test(word) && /[ぁ-ゖ]$/u.test(word))
+    .map(word => word.replace(/[ぁ-ゖ]+$/u, ''))
+    .filter(stem => stem.length >= 1);
+  const indices: number[] = [];
+  for (let i = 0; i < words.value.length; i++) {
+    const token = words.value[i];
+    if (!token) continue;
+    if (exact.has(token.s) || exact.has(token.d)) {
+      indices.push(i);
+    } else if (stems.length && /[一-鿿々]/u.test(token.s) && stems.some(stem => token.s.startsWith(stem))) {
+      indices.push(i);
+    }
+  }
+  return indices.length ? indices : undefined;
+});
+
 const highlight = computed(() => {
   const { target, text } = props;
   const original = props.result?.segment.textJa.highlight;
@@ -92,5 +115,5 @@ const highlight = computed(() => {
     <template v-else>{{ text }}</template>
   </template>
   <SearchSegmentTokenText v-else :key="text" :tokens="words" :result="annotatedResult"
-    :highlight="highlight" :disable-prefetch="!tokens?.length" @token-click="search" />
+    :unknown-token-indices="unknownTokenIndices" :highlight="highlight" :disable-prefetch="!tokens?.length" @token-click="search" />
 </template>

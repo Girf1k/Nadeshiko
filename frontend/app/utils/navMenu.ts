@@ -99,6 +99,13 @@ const tools: NavMenuGroup = {
         },
         { key: 'myKanji', icon: mdiIdeogramCjkVariant, to: '/kanji?view=progress', testId: 'nav-tools-kanji' },
         {
+          key: 'dictionaries',
+          icon: mdiBookOpenVariantOutline,
+          to: '/tools/dictionaries',
+          testId: 'nav-dictionaries',
+          requiresAuth: true,
+        },
+        {
           key: 'collections',
           icon: mdiFolderMultipleOutline,
           to: '/tools/collections',
@@ -110,19 +117,12 @@ const tools: NavMenuGroup = {
     {
       title: 'anki',
       items: [
+        { key: 'anki', icon: mdiSync, to: '/tools/anki', testId: 'nav-anki', requiresAuth: true },
         {
           key: 'cardHealth',
           icon: mdiHeartPulse,
           to: '/tools/card-health',
           testId: 'nav-tools-health',
-          requiresAuth: true,
-        },
-        { key: 'anki', icon: mdiSync, to: '/tools/anki', testId: 'nav-anki', requiresAuth: true },
-        {
-          key: 'dictionaries',
-          icon: mdiBookOpenVariantOutline,
-          to: '/tools/dictionaries',
-          testId: 'nav-dictionaries',
           requiresAuth: true,
         },
       ],

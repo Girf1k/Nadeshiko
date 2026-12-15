@@ -80,6 +80,13 @@ function render(view = 'cards', preference: 'manual' | 'default' = 'manual') {
         UiBaseIcon: true,
         NuxtLink: true,
         CommonBaseModal: { props: ['open'], template: '<div v-if="open"><slot /></div>' },
+        // The /search-style menu, reduced to a native select: these tests are about the values, not the menu.
+        UiSelectMenu: {
+          props: ['modelValue', 'options', 'testId'],
+          emits: ['update:modelValue'],
+          template:
+            '<select :data-testid="testId" :value="String(modelValue)" @change="$emit(\'update:modelValue\', options[$event.target.selectedIndex].value)"><option v-for="o in options" :key="String(o.value)" :value="String(o.value)">{{ o.label }}</option></select>',
+        },
       },
     },
   });

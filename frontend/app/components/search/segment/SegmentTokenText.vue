@@ -64,6 +64,8 @@ type Props = {
    * clickable owes nothing. The Anki controls simply do not appear.
    */
   result?: SearchResult;
+  /** Token indices to mark as unknown when rendering local sentences without a SearchResult. */
+  unknownTokenIndices?: number[];
 };
 
 const props = defineProps<Props>();
@@ -92,7 +94,7 @@ const unknownTokenSet = computed<Set<number>>(() => {
     }
     return out;
   }
-  const list = comp?.unknownTokenIndices;
+  const list = comp?.unknownTokenIndices ?? props.unknownTokenIndices;
   return Array.isArray(list) ? new Set<number>(list) : new Set<number>();
 });
 /** The word whose state the card shows: a JMdict word, outside the kanji view, while Smart Search is on. */

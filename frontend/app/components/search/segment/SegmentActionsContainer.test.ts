@@ -165,21 +165,17 @@ afterEach(() => {
   for (const wrapper of mounted.splice(0)) wrapper.unmount();
 });
 
-test('keeps exports and sharing in search and limits replacement actions to context only', () => {
+test('keeps exports and sharing in search and limits replacement actions to context and expanding', () => {
   const search = render();
   const picker = render(true);
-  for (const id of [
-    'save-dropdown',
-    'download-dropdown',
-    'copy-dropdown',
-    'share-button',
-    'more-dropdown',
-    'expand-next-action',
-  ]) {
+  for (const id of ['save-dropdown', 'download-dropdown', 'copy-dropdown', 'share-button']) {
     expect(search.find(`[data-testid="${id}"]`).exists()).toBe(true);
     expect(picker.find(`[data-testid="${id}"]`).exists()).toBe(false);
   }
-  expect(picker.find('[data-testid="open-context"]').exists()).toBe(true);
+  for (const id of ['open-context', 'more-dropdown', 'expand-previous-action', 'expand-next-action']) {
+    expect(search.find(`[data-testid="${id}"]`).exists()).toBe(true);
+    expect(picker.find(`[data-testid="${id}"]`).exists()).toBe(true);
+  }
 });
 
 describe('a fully configured profile', () => {

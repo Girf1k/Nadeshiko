@@ -78,15 +78,15 @@ describe('NavMenu', () => {
     expect(menu.get('button').attributes('data-testid')).toBe('nav-menu-tools');
     expect(menu.findAll('h3').map((title) => title.text())).toEqual(['navbar.menu.library', 'navbar.menu.anki']);
     expect(menu.findAll('h3').map((title) => title.element.parentElement?.querySelectorAll('a').length)).toEqual([
-      3, 3,
+      4, 2,
     ]);
     expect(menu.findAll('a').map((link) => link.attributes('href'))).toEqual([
       '/es/tools/vocabulary',
       '/es/kanji?view=progress',
-      '/es/tools/collections',
-      '/es/tools/card-health',
-      '/es/tools/anki',
       '/es/tools/dictionaries',
+      '/es/tools/collections',
+      '/es/tools/anki',
+      '/es/tools/card-health',
     ]);
   });
 

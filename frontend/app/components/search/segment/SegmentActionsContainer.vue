@@ -556,7 +556,7 @@ const sharedMediaName = computed(() =>
     <UiBaseIcon :path="mdiShareVariantOutline" />
   </UiButtonPrimaryAction>
 
-  <SearchDropdownContainer v-if="!picking" data-testid="more-dropdown" class="mr-2 my-1" dropdownId="nd-dropdown-with-header"
+  <SearchDropdownContainer data-testid="more-dropdown" class="mr-2 my-1" dropdownId="nd-dropdown-with-header"
     teleport teleportAlign="end"
     dropdownContainerClass="z-50 min-w-60">
     <template #default>
@@ -567,8 +567,8 @@ const sharedMediaName = computed(() =>
     </template>
     <template #content>
       <SearchDropdownContent :header="$t('searchpage.main.buttons.more')">
-        <!-- Selecting a replacement saves a single source clip, including its original audio. -->
-        <template v-if="!picking && !hideExpand">
+        <!-- Also offered when picking (card-health): the Anki rescue saves the expanded text with its built audio. -->
+        <template v-if="!hideExpand">
           <SearchDropdownItem v-if="isExpanded" :is-disabled="isExpanding" :text="$t('segment.revert')"
             :iconPath="mdiClose" @click="revertConcat" />
           <SearchDropdownItem data-testid="expand-previous-action" :is-disabled="isExpanding"
@@ -582,7 +582,7 @@ const sharedMediaName = computed(() =>
             :iconPath="mdiTransferRight" @click="concatSentence('forward')" />
         </template>
         <div :class="{ 'hidden min-[1250px]:block': !user.isLoggedIn && !hideExpand }">
-          <div v-if="!picking && !hideExpand" class="nd-menu-divider" />
+          <div v-if="!hideExpand" class="nd-menu-divider" />
           <SearchDropdownItem data-testid="report-segment-action" :text="$t('reports.reportSegment')" :iconPath="mdiFlagOutline"
             :isDisabled="!user.isLoggedIn"
             :tooltip="!user.isLoggedIn ? $t('reports.loginRequired') : undefined"

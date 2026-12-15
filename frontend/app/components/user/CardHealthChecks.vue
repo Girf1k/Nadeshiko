@@ -530,7 +530,11 @@ function clearAnalysis() {
   pageCache.value = createHealthCache();
   selectedIssue.value = null;
 }
-defineExpose({ unknownFor, preferences, applyPreferences, clearAnalysis });
+/** The checked row for a note, so the replace dialog can say why the card is here. */
+function rowFor(noteId: number): HealthRow | undefined {
+  return collection.value.find(row => row.id === noteId);
+}
+defineExpose({ unknownFor, rowFor, preferences, applyPreferences, clearAnalysis });
 const difficultyView = computed(() => props.view === 'difficult');
 const collectionView = computed(() => ['attention', 'cards', 'difficult'].includes(props.view));
 const difficult = computed(() => collection.value.filter(row => row.issues.some(issue => issue.key === 'difficult')));
@@ -822,6 +826,9 @@ const showPartialMapping = computed(
       </p>
       <p v-if="skipped" class="nd-settings-row-desc">{{ t('cardHealth.skipped', { n: skipped }) }}</p>
     </template>
+    <div v-if="$slots.filters && !controls && !(displayRows.length || (issueView && !sentenceFilter && rows?.length && affected.length) || view === 'rescued')" class="flex flex-wrap items-center justify-end gap-2">
+      <slot name="filters" />
+    </div>
     <p v-if="((issueView && !affected.length && !sentenceFilter) || (view === 'attention' && collection.length && !attention.length) || (difficultyView && offlineReport?.checked != null && !offlineReport.unverified && !difficult.length)) && hasRows && !error && !busy && !indexing" class="nd-settings-group p-6 text-center text-sm text-ink-muted" role="status">
       {{ t('cardHealth.noIssues') }}
     </p>
@@ -830,6 +837,7 @@ const showPartialMapping = computed(
       @open="$emit('open', $event)" @review="(id, sequence) => $emit('review', id, sequence)"
       @undo="$emit('undo', $event)" @page="visibleNotes = $event" @visible="(ids, recent, historyIds) => $emit('visible', ids, recent, historyIds)" @stop="$emit('stop')">
       <template #summary><slot name="summary" /></template>
+      <template #filters><slot name="filters" /></template>
     </CardHealthTable>
     <template v-if="controls">
       <slot name="preferences" />
@@ -853,12 +861,11 @@ const showPartialMapping = computed(
                 <span class="nd-settings-switch" aria-hidden="true" :aria-checked="automatic" />
               </button>
             </div>
-            <label class="nd-settings-item flex items-center justify-between gap-3">
+            <div class="nd-settings-item flex items-center justify-between gap-3">
               <span class="nd-settings-row-title">{{ t('cardHealth.threshold') }}</span>
-              <select v-model.number="threshold" data-testid="difficulty-threshold" class="nd-select !h-9">
-                <option v-for="n in thresholds" :key="n" :value="n">{{ n }}+</option>
-              </select>
-            </label>
+              <UiSelectMenu v-model="threshold" test-id="difficulty-threshold" align="end" :label="t('cardHealth.threshold')"
+                :options="thresholds.map(n => ({ value: n, label: `${n}+` }))" />
+            </div>
           </template>
         </div>
       </section>

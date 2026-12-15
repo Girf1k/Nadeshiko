@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import CardHealthText from './CardHealthText.vue';
 import RescueProgress from './RescueProgress.vue';
-import { mdiChevronLeft, mdiChevronRight, mdiClose, mdiEyeOutline, mdiImageOffOutline, mdiMagnify, mdiPause, mdiVolumeHigh, mdiMessageTextOutline, mdiUndoVariant } from '@mdi/js';
+import { mdiChevronLeft, mdiChevronRight, mdiClose, mdiEyeOutline, mdiImageOffOutline, mdiMagnify, mdiPause, mdiVolumeHigh, mdiMessageTextOutline, mdiUndoVariant, mdiCardsOutline, mdiFilterOutline, mdiSortAscending, mdiSortDescending, mdiClockOutline } from '@mdi/js';
 import { rescueState, readLeechMetadata, type LeechMetadata } from '~/utils/leechMetadata';
 import { ankiStore } from '~/stores/anki';
 import type { Check, HealthRow, createHealthCache } from '~/utils/cardHealth';
@@ -28,6 +28,12 @@ const size = 20;
 const selected = ref<HealthRow | null>(null);
 const deck = ref('');
 const order = ref('most');
+const orderOptions = computed(() => [
+  { value: 'most', label: t('mining.leeches.most'), icon: mdiSortDescending },
+  { value: 'least', label: t('mining.leeches.least'), icon: mdiSortAscending },
+  { value: 'recent', label: t('mining.leeches.recent'), icon: mdiClockOutline },
+]);
+
 watch(() => props.preferenceKey, key => {
   if (!key || !import.meta.client) return;
   try {
@@ -170,7 +176,7 @@ function canReplace(row: HealthRow) {
 function activate(row: HealthRow) {
   stop();
   emit('stop');
-  if (row.review?.wordId != null && row.review.status !== 'rescued') {
+  if (!props.offline && row.review?.wordId != null && row.review.status !== 'rescued') {
     emit('review', row.review.wordId, reviewIds(filtered.value));
   } else selected.value = row;
 }
@@ -322,17 +328,13 @@ const preview = computed(() => design.value?.cards[ordinal.value]);
         <UiBaseIcon :path="mdiMagnify" size="16" class="absolute start-3 top-2.5 text-ink-muted" />
         <input v-model="search" type="search" class="nd-input !h-9 !rounded-full !ps-9 w-full" :placeholder="t('cardHealth.search')" :aria-label="t('cardHealth.search')" />
       </div>
-      <select v-if="decks.length" v-model="deck" class="nd-select !h-9 max-w-full truncate sm:max-w-44" :aria-label="t('mining.leeches.deck')">
-          <option value="">{{ t('mining.leeches.allDecks') }}</option>
-          <option v-for="name in decks" :key="name" :value="name">{{ name }}</option>
-        </select>
-      <template v-if="queue">
-        <select v-model="order" class="nd-select !h-9 max-w-full" :aria-label="t('mining.leeches.order')">
-          <option value="most">{{ t('mining.leeches.most') }}</option>
-          <option value="least">{{ t('mining.leeches.least') }}</option>
-          <option value="recent">{{ t('mining.leeches.recent') }}</option>
-        </select>
-      </template>
+      <!-- Deck and order use the /search Sort control (UiSelectMenu). -->
+      <slot name="filters" />
+      <UiSelectMenu v-if="decks.length" v-model="deck" test-id="deck-filter" align="end" class="sm:max-w-56"
+        :icon="mdiCardsOutline" :label="t('mining.leeches.deck')"
+        :options="[{ value: '', label: t('mining.leeches.allDecks') }, ...decks.map(name => ({ value: name, label: name }))]" />
+      <UiSelectMenu v-if="queue" v-model="order" test-id="order-filter" align="end"
+        :icon="mdiFilterOutline" :label="t('mining.leeches.order')" :options="orderOptions" />
     </div>
     <p v-if="failed" role="status" class="text-sm text-ink-muted">{{ t('accountSettings.anki.noRecording') }}</p>
     <div class="nd-settings-group nd-settings-table-wrap">
@@ -344,7 +346,7 @@ const preview = computed(() => design.value?.cards[ordinal.value]);
           <th>{{ t(view === 'rescued' ? 'mining.leeches.rescued' : 'mining.leeches.minLapsesLabel') }}</th>
           <th>{{ t(view === 'rescued' ? 'cardHealth.reviews' : 'mining.leeches.last') }}</th>
           <th>{{ t(view === 'rescued' ? 'cardHealth.progress' : view === 'difficult' ? 'cardHealth.unfamiliar' : 'cardHealth.status') }}</th>
-          <th />
+          <th v-if="!offline" />
         </tr></thead>
         <tbody>
           <tr v-for="{ row, waiting, lapses, lastLapse, followUp, state } in tableRows" :aria-busy="waiting || undefined" :key="row.id" class="is-clickable" :data-note="row.id"
@@ -430,8 +432,8 @@ const preview = computed(() => design.value?.cards[ordinal.value]);
               <p v-else-if="statusLabel(row)" class="text-xs font-medium text-amber-600 dark:text-amber-400">{{ statusLabel(row) }}</p>
               <span v-else-if="!row.review" class="text-ink-muted">—</span>
             </td>
-            <td class="text-end">
-              <div v-if="!offline && canReplace(row)" class="inline-flex max-w-full items-center gap-1.5">
+            <td v-if="!offline" class="text-end">
+              <div v-if="canReplace(row)" class="inline-flex max-w-full items-center gap-1.5">
                 <button type="button" class="nd-btn min-w-0 !h-8 !px-2 !text-xs" data-testid="rescue-again" :disabled="undoDisabled"
                   :title="t(row.review ? 'cardHealth.againAction' : 'cardHealth.replaceExample')"
                   :aria-label="t(row.review ? 'cardHealth.againAction' : 'cardHealth.replaceExample') + ' ' + row.word"
@@ -461,7 +463,7 @@ const preview = computed(() => design.value?.cards[ordinal.value]);
                   <span class="preview-label truncate">{{ t('mining.leeches.review') }}</span><UiBaseIcon :path="mdiChevronRight" size="15" />
                 </button>
                 <button
-                  v-if="!offline && !row.summaryOnly"
+                  v-if="!row.summaryOnly"
                   type="button"
                   class="nd-btn shrink-0 !size-8 !px-0"
                   data-testid="row-preview"
@@ -477,7 +479,7 @@ const preview = computed(() => design.value?.cards[ordinal.value]);
               </button>
             </td>
           </tr>
-          <tr v-if="!visible.length"><td colspan="7" class="text-center text-ink-muted">{{ t('mining.leeches.none') }}</td></tr>
+          <tr v-if="!visible.length"><td :colspan="offline ? 6 : 7" class="text-center text-ink-muted">{{ t('mining.leeches.none') }}</td></tr>
         </tbody>
       </table>
     </div>
@@ -511,9 +513,8 @@ const preview = computed(() => design.value?.cards[ordinal.value]);
         <RescueProgress v-if="selectedProgress" :data="selectedProgress" />
         <p v-if="loading" role="status">{{ t('accountSettings.anki.loadingTemplate') }}</p>
         <div v-else-if="preview && design && values" class="space-y-3">
-          <select v-if="design.cards.length > 1" v-model.number="ordinal" class="nd-select w-full" :aria-label="t('accountSettings.anki.preview')">
-            <option v-for="(card, index) in design.cards" :key="index" :value="index">{{ card.name }}</option>
-          </select>
+          <UiSelectMenu v-if="design.cards.length > 1" v-model="ordinal" block :label="t('accountSettings.anki.preview')"
+            :options="design.cards.map((card, index) => ({ value: index, label: card.name }))" />
           <AnkiCardPreview v-model:back="back" :card="preview" :css="design.css" :values="values"
             :ordinal="(preview.rendered?.ord ?? ordinal) + 1" :images="images" />
         </div>
@@ -533,7 +534,7 @@ const preview = computed(() => design.value?.cards[ordinal.value]);
           <NuxtLink v-if="selected.word" :to="localePath('/search/' + encodeURIComponent(selected.word))" target="_blank" rel="noopener" class="nd-btn">
             {{ t('mining.leeches.searchExamples') }}
           </NuxtLink>
-          <button class="nd-btn-accent" type="button" @click="$emit('open', selected.id)">{{ t('mining.leeches.openInAnki') }}</button>
+          <button v-if="!offline" class="nd-btn-accent" type="button" @click="$emit('open', selected.id)">{{ t('mining.leeches.openInAnki') }}</button>
         </div>
       </article>
     </CommonBaseModal>
@@ -546,20 +547,19 @@ const preview = computed(() => design.value?.cards[ordinal.value]);
 .health-table > thead > tr > th { text-align: center; }
 .health-table > tbody > tr > td { padding-block: 1rem; }
 .health-table.is-offline :is(th,td):nth-child(3) { display:none; }
-.health-table.is-offline.has-rescues th:last-child { width:8rem; }
 .health-table th:first-child { width: 15%; }
 .health-table th:nth-child(3) { width: 6.5rem; }
 .health-table th:nth-child(4) { width: 5rem; }
 .health-table th:nth-child(5) { width: 8rem; }
 .health-table th:nth-child(6) { width: 16%; }
 .metric-label { display: none; }
-.health-table th:last-child { width: 10.5rem; }
-.health-table.has-rescues th:last-child { width: 13.5rem; }
+.health-table th:nth-child(7) { width: 10.5rem; }
+.health-table.has-rescues th:nth-child(7) { width: 13.5rem; }
 .health-table :is(th, td) { overflow-wrap: anywhere; }
 @container (max-width: 66rem) {
   .preview-label { display: none; }
-  .health-table th:last-child { width: 2.25rem; }
-  .health-table.has-rescues th:last-child { width: 6rem; }
+  .health-table th:nth-child(7) { width: 2.25rem; }
+  .health-table.has-rescues th:nth-child(7) { width: 6rem; }
 }
 @container (max-width: 54rem) {
   .health-table, .health-table tbody { display: block; }

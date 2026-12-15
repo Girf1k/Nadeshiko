@@ -1360,15 +1360,21 @@ export const ankiStore = defineStore('anki', {
       const needsImage = targetFields.some((f) => f.value.includes('{image}'));
       const needsAudio = targetFields.some((f) => f.value.includes('{sentence-audio}'));
       const gain = exportGain(profile.exportVolume);
+      // An expanded sentence (picked with "expand left/right") carries its built audio; saving the
+      // single clip would put audio on the card that no longer matches its text.
+      const expandedAudio =
+        options.sentence.blobAudioUrl && options.sentence.blobAudio ? options.sentence.blobAudio : null;
 
       const loweredAudio =
         needsAudio && gain < 1
-          ? await fetchAttenuatedAudio(options.sentence.segment.urls.audioUrl, gain).catch((error: unknown) => {
-              reportError('anki:lower-audio-failed', error, {
-                'segment.publicId': options.sentence.segment.publicId,
-              });
-              return null;
-            })
+          ? await fetchAttenuatedAudio(expandedAudio ?? options.sentence.segment.urls.audioUrl, gain).catch(
+              (error: unknown) => {
+                reportError('anki:lower-audio-failed', error, {
+                  'segment.publicId': options.sentence.segment.publicId,
+                });
+                return null;
+              },
+            )
           : null;
 
       type StoreMediaResult = { result?: string | null } | null;
@@ -1400,7 +1406,16 @@ export const ankiStore = defineStore('anki', {
         if (loweredAudio) {
           const blob64 = await blobToBase64(loweredAudio);
           req = this.executeAction('storeMediaFile', {
-            filename: attenuatedFilename(`${options.sentence.segment.publicId}.mp3`, gain),
+            filename: attenuatedFilename(
+              `${options.sentence.segment.publicId}${expandedAudio ? '.expanded' : ''}.mp3`,
+              gain,
+            ),
+            data: blob64.substring(blob64.indexOf(',') + 1),
+          });
+        } else if (expandedAudio) {
+          const blob64 = await blobToBase64(expandedAudio);
+          req = this.executeAction('storeMediaFile', {
+            filename: `${options.sentence.segment.publicId}.wav`,
             data: blob64.substring(blob64.indexOf(',') + 1),
           });
         } else {

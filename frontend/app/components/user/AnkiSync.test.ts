@@ -3,6 +3,7 @@ import { mount } from '@vue/test-utils';
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
 import { nextTick, ref } from 'vue';
 import TagInput from '~/components/ui/TagInput.vue';
+import SelectMenu from '~/components/ui/SelectMenu.vue';
 
 /** Autosave must preserve existing field templates and mappings when Anki stops answering. */
 const handleApiError = vi.fn();
@@ -78,12 +79,18 @@ async function render(attachToDocument = false) {
   const wrapper = mount(AnkiSync, {
     attachTo: attachToDocument ? document.body : undefined,
     global: {
-      components: { UiTagInput: TagInput },
+      components: { UiTagInput: TagInput, UiSelectMenu: SelectMenu },
       mocks: { $t: (k: string) => k },
       stubs: {
         CommonBaseModal: { props: ['open'], template: '<div v-if="open"><slot /></div>' },
         SearchDropdownContainer: { template: '<div><slot /><slot name="content" /></div>' },
-        SearchDropdownMainButton: { template: '<button><slot /></button>' },
+        SearchDropdownMainButton: { props: ['testId'], template: '<button :data-testid="testId"><slot /></button>' },
+        SearchDropdownContent: { template: '<div><slot /></div>' },
+        SearchDropdownItem: {
+          props: ['text'],
+          emits: ['click'],
+          template: '<button type="button" class="menu-item" @click="$emit(\'click\')">{{ text }}</button>',
+        },
         UiBaseIcon: true,
         NuxtLink: { props: ['to'], template: '<a><slot /></a>' },
       },
@@ -118,8 +125,8 @@ describe('loading the reader’s profile into the form', () => {
   test('shows the deck, note type and field mapping they saved', async () => {
     const wrapper = await render();
 
-    expect((wrapper.get('[data-testid="anki-deck-select"]').element as HTMLSelectElement).value).toBe('Mining');
-    expect((wrapper.get('[data-testid="anki-model-select"]').element as HTMLSelectElement).value).toBe('Lapis');
+    expect(wrapper.get('[data-testid="anki-deck-select"]').attributes('data-value')).toBe('Mining');
+    expect(wrapper.get('[data-testid="anki-model-select"]').attributes('data-value')).toBe('Lapis');
     expect(fieldInputs(wrapper)).toEqual(['{word}']);
   });
 
@@ -355,7 +362,7 @@ describe('Anki template editor', () => {
     expect(updateActiveProfile).not.toHaveBeenCalled();
     await wrapper.get('[data-testid="anki-field-value"]').setValue('{word-reading}');
     expect(frame.attributes('srcdoc')).toContain('ゆうき');
-    await preview.get('select').setValue('1');
+    await preview.findAll('.menu-item')[1]!.trigger('click');
     expect(frame.attributes('srcdoc')).toContain('second');
     expect(store.executeAction).toHaveBeenCalledTimes(1);
   });
@@ -529,11 +536,9 @@ describe('saved configuration while offline', () => {
     loadAnkiData.mockRejectedValueOnce(new Error('Anki is closed'));
     const wrapper = await render();
 
-    expect((wrapper.get('[data-testid="anki-deck-select"]').element as HTMLSelectElement).value).toBe('Mining');
-    expect((wrapper.get('[data-testid="anki-model-select"]').element as HTMLSelectElement).value).toBe('Lapis');
-    expect((wrapper.get('[data-testid="anki-key-field-select"]').element as HTMLSelectElement).value).toBe(
-      'Expression',
-    );
+    expect(wrapper.get('[data-testid="anki-deck-select"]').attributes('data-value')).toBe('Mining');
+    expect(wrapper.get('[data-testid="anki-model-select"]').attributes('data-value')).toBe('Lapis');
+    expect(wrapper.get('[data-testid="anki-key-field-select"]').attributes('data-value')).toBe('Expression');
     expect(fieldInputs(wrapper)).toEqual(['{word}']);
     expect((wrapper.get('[data-testid="anki-config"]').element as HTMLFieldSetElement).disabled).toBe(true);
     expect(

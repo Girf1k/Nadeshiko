@@ -843,14 +843,10 @@ watch(canEditProfile, (editable) => {
       <div :class="{ 'nd-settings-group': activeSection === 'export' }">
         <div v-show="activeSection === 'fields'" class="anki-destination grid gap-3 pb-1">
           <div class="min-w-0">
-            <label :for="`${fieldId}-selectedDeck`" class="mb-1.5 block text-xs font-medium text-ink-muted">{{ $t('accountSettings.anki.deckLabel') }}</label>
-            <select :id="`${fieldId}-selectedDeck`" v-model="selectedDeck" data-testid="anki-deck-select"
-              class="nd-select !h-9 w-full min-w-0 truncate">
-              <option value="">{{ $t('accountSettings.anki.selectDeck') }}</option>
-              <option v-for="(option, index) in displayedDecks" :key="index" :value="option">
-                {{ option }}
-              </option>
-            </select>
+            <p aria-hidden="true" class="mb-1.5 block text-xs font-medium text-ink-muted">{{ $t('accountSettings.anki.deckLabel') }}</p>
+            <UiSelectMenu v-model="selectedDeck" test-id="anki-deck-select" block
+              :label="$t('accountSettings.anki.deckLabel')" :placeholder="$t('accountSettings.anki.selectDeck')"
+              :options="displayedDecks.map(option => ({ value: option, label: option }))" />
             <p
               v-if="missingDeck"
               data-testid="anki-missing-deck-warning"
@@ -860,14 +856,10 @@ watch(canEditProfile, (editable) => {
             </p>
           </div>
           <div class="min-w-0">
-            <label :for="`${fieldId}-selectedModel`" class="mb-1.5 block text-xs font-medium text-ink-muted">{{ $t('accountSettings.anki.modelLabel') }}</label>
-            <select :id="`${fieldId}-selectedModel`" v-model="selectedModel" data-testid="anki-model-select"
-              class="nd-select !h-9 w-full min-w-0 truncate">
-              <option value="">{{ $t('accountSettings.anki.selectModel') }}</option>
-              <option v-for="(option, index) in displayedModels" :key="index" :value="option">
-                {{ option }}
-              </option>
-            </select>
+            <p aria-hidden="true" class="mb-1.5 block text-xs font-medium text-ink-muted">{{ $t('accountSettings.anki.modelLabel') }}</p>
+            <UiSelectMenu v-model="selectedModel" test-id="anki-model-select" block
+              :label="$t('accountSettings.anki.modelLabel')" :placeholder="$t('accountSettings.anki.selectModel')"
+              :options="displayedModels.map(option => ({ value: option, label: option }))" />
             <p
               v-if="missingModel"
               data-testid="anki-missing-model-warning"
@@ -877,14 +869,10 @@ watch(canEditProfile, (editable) => {
             </p>
           </div>
           <div class="min-w-0">
-            <label :for="`${fieldId}-modelKey`" class="mb-1.5 block text-xs font-medium text-ink-muted">{{ $t('accountSettings.anki.keyFieldLabel') }}</label>
-            <select :id="`${fieldId}-modelKey`" v-model="modelKey" data-testid="anki-key-field-select"
-              class="nd-select !h-9 w-full min-w-0 truncate">
-              <option :value="null">{{ $t('accountSettings.anki.selectKeyField') }}</option>
-              <option v-for="(option, index) in displayedKeys" :key="index" :value="option">
-                {{ option }}
-              </option>
-            </select>
+            <p aria-hidden="true" class="mb-1.5 block text-xs font-medium text-ink-muted">{{ $t('accountSettings.anki.keyFieldLabel') }}</p>
+            <UiSelectMenu v-model="modelKey" test-id="anki-key-field-select" block
+              :label="$t('accountSettings.anki.keyFieldLabel')" :placeholder="$t('accountSettings.anki.selectKeyField')"
+              :options="displayedKeys.map(option => ({ value: option, label: option }))" />
           </div>
         </div>
         <UiCallout
@@ -905,11 +893,10 @@ watch(canEditProfile, (editable) => {
                 :remove-label="(tag: string) => $t('accountSettings.anki.removeTag', { tag })" />
             </div>
             <div class="min-w-0">
-              <label :for="`${fieldId}-exportVolume`" class="mb-1.5 block text-sm font-medium text-ink">{{ $t('accountSettings.anki.exportVolumeLabel') }}</label>
-              <select :id="`${fieldId}-exportVolume`" v-model.number="exportVolume" data-testid="anki-export-volume"
-                :disabled="!canEditProfile" class="nd-select w-full min-w-0 truncate">
-                <option v-for="volume in EXPORT_VOLUMES" :key="volume" :value="volume">{{ volume }}%</option>
-              </select>
+              <p aria-hidden="true" class="mb-1.5 block text-sm font-medium text-ink">{{ $t('accountSettings.anki.exportVolumeLabel') }}</p>
+              <UiSelectMenu v-model="exportVolume" test-id="anki-export-volume" block
+                :disabled="!canEditProfile" :label="$t('accountSettings.anki.exportVolumeLabel')"
+                :options="EXPORT_VOLUMES.map(volume => ({ value: volume, label: `${volume}%` }))" />
             </div>
           </div>
           <label class="mt-4 flex cursor-pointer items-center justify-between gap-4 text-sm text-ink">
@@ -955,10 +942,9 @@ watch(canEditProfile, (editable) => {
         <aside v-if="previewOpen" id="anki-note-example" data-testid="anki-preview" class="note-example min-w-0 self-start">
           <div class="rounded-[0.875rem] border border-line-subtle bg-surface p-3">
             <div class="flex items-center justify-between gap-2">
-              <select v-if="design && design.cards.length > 1" v-model.number="cardIndex" :aria-label="$t('accountSettings.anki.cardTemplate')"
-                class="nd-select min-w-0 flex-1 truncate !h-8 !py-0 !ps-2 !pe-7 !text-xs" @change="showBack = false">
-                <option v-for="(card, index) in design.cards" :key="card.name" :value="index">{{ card.name }}</option>
-              </select>
+              <UiSelectMenu v-if="design && design.cards.length > 1" v-model="cardIndex" size="sm" class="min-w-0 flex-1"
+                :label="$t('accountSettings.anki.cardTemplate')" @update:model-value="showBack = false"
+                :options="design.cards.map((card, index) => ({ value: index, label: card.name }))" />
               <h3 v-else class="min-w-0 truncate text-sm font-semibold text-ink">{{ design?.cards[0]?.name ?? $t('accountSettings.anki.preview') }}</h3>
               <button type="button" class="nd-btn ms-auto !size-7 !p-0" :aria-label="$t('adminLayout.close')" @click="previewOpen = false">
                 <UiBaseIcon :path="mdiClose" size="16" />
