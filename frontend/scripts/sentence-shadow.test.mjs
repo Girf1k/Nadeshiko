@@ -12,7 +12,7 @@ const event = (i) => ({ ...sample, path: `/${locales[i % 3]}/${kinds[i % 3]}/tes
 if (cluster.isWorker) {
   installShadow({ createCounter: () => ({ add() {} }) });
   const topic = channel('nadeshiko.sentence.shadow.v1');
-  for (let i = Number(process.env.START); i < 30; i += 2)
+  for (let i = Number(process.env.START); i < 20; i += 2)
     await new Promise((resolve) =>
       topic.publish({
         ...event(i),
@@ -28,15 +28,15 @@ if (cluster.isWorker) {
   test('rolling thresholds, independent identities and expiry', () => {
     const w = createWindow();
     for (let i = 0; i < 60; i++) {
-      assert.equal(w.record('a', i, locales[i % 3], 0).level, i < 29 ? 0 : i < 59 ? 30 : 60);
+      assert.equal(w.record('a', i, locales[i % 3], 0).level, i < 19 ? 0 : i < 59 ? 20 : 60);
     }
     assert.equal(w.record('b', 1, 'ja', 0).level, 0);
-    assert.equal(w.record('a', 61, 'ja', 900000).level, 0);
+    assert.equal(w.record('a', 61, 'ja', 3_600_000).level, 0);
   });
   test('requires three locales and 90 percent distinct paths, never throttling single-locale study', () => {
     const w = createWindow();
     for (let i = 0; i < 36; i++) assert.equal(w.record('a', i, i % 2, 0).level, 0);
-    for (let i = 0; i < 4; i++) assert.equal(w.record('a', 0, 2, 0).level, 30);
+    for (let i = 0; i < 4; i++) assert.equal(w.record('a', 0, 2, 0).level, 20);
     assert.equal(w.record('a', 0, 2, 0).level, 0);
 
     const mono = createWindow();
@@ -47,21 +47,21 @@ if (cluster.isWorker) {
     }
   });
   test('eviction at capacity only removes the oldest event', () => {
-    const w = createWindow(30);
-    for (let i = 0; i < 30; i++) w.record('a', i, i % 3, 0);
-    assert.deepEqual(w.record('a', 30, 0, 1), { level: 30, evicted: true, retry: 60 });
-    w.expire(900001);
-    assert.equal(w.record('a', 31, 0, 900001).evicted, false);
+    const w = createWindow(20);
+    for (let i = 0; i < 20; i++) w.record('a', i, i % 3, 0);
+    assert.deepEqual(w.record('a', 20, 0, 1), { level: 20, evicted: true, retry: 60 });
+    w.expire(3_600_001);
+    assert.equal(w.record('a', 21, 0, 3_600_001).evicted, false);
   });
-  test('throttles at 30, escalates at 60 and 120, and recovers after expiry', () => {
+  test('throttles at 20, escalates at 60 and 120, and recovers after expiry', () => {
     const w = createWindow();
     for (let i = 0; i < 120; i++) {
       const { retry } = w.record('a', i, locales[i % 3], 0);
-      assert.equal(retry, i < 29 ? 0 : i < 59 ? 60 : i < 119 ? 180 : 300);
+      assert.equal(retry, i < 19 ? 0 : i < 59 ? 60 : i < 119 ? 180 : 300);
     }
     for (let i = 0; i < 25; i++) assert.equal(w.record('a', 0, 'en', 1000).retry, 299);
     assert.equal(w.record('a', 0, 'en', 301000).retry, 0);
-    assert.equal(w.record('a', 0, 'en', 902000).retry, 0);
+    assert.equal(w.record('a', 0, 'en', 3_602_000).retry, 0);
   });
   test('guards sentence, search and kanji routes, excludes others, and sends no raw identity or path', () => {
     for (const path of ['/v1/sentence/a', '/api/sentence/a', '/en/sentence/a/b', '/en/search', '/ja/kanji']) {
@@ -96,9 +96,9 @@ if (cluster.isWorker) {
       ),
     );
     assert.equal(refusals, 1);
-    assert.equal(recorded.length, 30);
-    assert.equal(recorded.at(-1).network, '30');
-    assert.equal(recorded.at(-1).clearance, '30');
+    assert.equal(recorded.length, 20);
+    assert.equal(recorded.at(-1).network, '20');
+    assert.equal(recorded.at(-1).clearance, '20');
 
     // A new IP reusing the same cf_clearance cookie is still throttled immediately.
     const topic = channel('nadeshiko.sentence.shadow.v1');

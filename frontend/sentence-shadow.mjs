@@ -3,7 +3,7 @@ import { createHmac, randomBytes } from 'node:crypto';
 import { channel } from 'node:diagnostics_channel';
 import { isIP } from 'node:net';
 
-const WINDOW = 900_000;
+const WINDOW = 3_600_000;
 const TOPIC = 'nadeshiko.sentence.shadow.v1';
 const route = /^\/(en|es|ja|zh|zh-hant|pt-BR|id)\/(sentence|search|kanji)\/[^/]+\/?$/;
 
@@ -48,9 +48,9 @@ export function createWindow(cap = 50000) {
     g.locales.set(locale, (g.locales.get(locale) ?? 0) + 1);
     const distinct = g.paths.size;
     const eligible = g.locales.size >= 3 && distinct * 10 >= g.count * 9;
-    const level = !eligible || distinct < 30 ? 0 : distinct < 60 ? 30 : distinct < 120 ? 60 : 120;
+    const level = !eligible || distinct < 20 ? 0 : distinct < 60 ? 20 : distinct < 120 ? 60 : 120;
     // A retry during a cooldown cannot shorten it by diluting the distinct ratio.
-    if (level >= 30 && (!g.until || now >= g.until || level > g.penalty)) {
+    if (level >= 20 && (!g.until || now >= g.until || level > g.penalty)) {
       g.penalty = level;
       g.until = now + (level === 120 ? 300_000 : level === 60 ? 180_000 : 60_000);
     }
