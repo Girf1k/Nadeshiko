@@ -50,6 +50,7 @@ env:
     - NUXT_RATE_LIMIT_BYPASS_SECRET
 
   clear:
+    ND_SENTENCE_GUARD: 'enforce'
     NUXT_RELEASE_SHA: <%= ENV.fetch("VERSION", "unknown") %>
     NUXT_PUBLIC_ENVIRONMENT: development
     NODE_ENV: production

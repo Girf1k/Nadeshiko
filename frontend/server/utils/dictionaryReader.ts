@@ -37,7 +37,7 @@ export interface CustomDictionaryStack {
 
 const NO_CUSTOM_STACK: CustomDictionaryStack = { hasStack: false, fingerprint: null };
 
-async function fetchReaderSession(event: H3Event): Promise<SessionResponse | null> {
+export async function fetchReaderSession(event: H3Event): Promise<SessionResponse | null> {
   const cookie = stashCookie(event);
 
   if (!hasSessionCookie(event)) return null;
