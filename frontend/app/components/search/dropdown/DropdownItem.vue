@@ -2,7 +2,13 @@
   <div class="relative group/tooltip">
     <button type="button" class="nd-menu-item" :class="buttonClass" :disabled="isDisabled && !onDisabledClick" @click="handleClick">
       <UiBaseIcon v-if="iconPath" :path="iconPath" w="w-5 md:w-5" h="h-5 md:h-5" size="20" />
-      {{ text }}
+      <span class="flex-1 truncate">{{ text }}</span>
+      <span
+        v-if="badge"
+        class="ml-auto shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold bg-accent/15 text-accent"
+      >
+        {{ badge }}
+      </span>
     </button>
     <div
       v-if="tooltip && isDisabled"
@@ -24,6 +30,7 @@ const props = withDefaults(
     iconPath?: string | null;
     isDisabled?: boolean;
     tooltip?: string | null;
+    badge?: string | null;
     selected?: boolean;
     danger?: boolean;
     /** Lets a configuration-required item look disabled while still taking the
@@ -36,6 +43,7 @@ const props = withDefaults(
     iconPath: null,
     isDisabled: false,
     tooltip: null,
+    badge: null,
     selected: false,
     danger: false,
     onDisabledClick: undefined,

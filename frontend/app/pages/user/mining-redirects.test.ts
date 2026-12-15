@@ -19,6 +19,8 @@ import MiningRedirect from '../mining/[...slug].vue';
 import Vocabulary from './vocabulary.vue';
 import Anki from './sync.vue';
 import Health from './leeches.vue';
+import Dictionaries from './dictionaries.vue';
+import Collections from './collections.vue';
 import MiningIndex from '../mining/index.vue';
 
 beforeEach(() => {
@@ -28,13 +30,13 @@ beforeEach(() => {
 
 describe('legacy mining bookmarks', () => {
   test.each([
-    ['', 'studio/vocabulary'],
-    ['/vocabulary', 'studio/vocabulary'],
-    ['/leeches/', 'studio/card-health'],
-    ['/anki', 'studio/anki'],
+    ['', 'tools/vocabulary'],
+    ['/vocabulary', 'tools/vocabulary'],
+    ['/leeches/', 'tools/card-health'],
+    ['/anki', 'tools/anki'],
     ['/preferences', 'user/mining-preferences'],
-    ['/dictionaries', 'user/dictionaries'],
-    ['/unknown', 'studio/vocabulary'],
+    ['/dictionaries', 'tools/dictionaries'],
+    ['/unknown', 'tools/vocabulary'],
   ])('preserves locale, query and hash for /mining%s', (suffix, target) => {
     const wrapper = mount(suffix ? MiningRedirect : MiningIndex);
     const query = { deck: 'Japanese' };
@@ -56,10 +58,12 @@ test.each([
   [Vocabulary, 'vocabulary'],
   [Anki, 'anki'],
   [Health, 'card-health'],
-] as const)('redirects old settings to Studio with the original query and hash %s', (page, target) => {
+  [Dictionaries, 'dictionaries'],
+  [Collections, 'collections'],
+] as const)('redirects old settings to Tools with the original query and hash %s', (page, target) => {
   const wrapper = mount(page);
   const query = { tab: 'preferences' };
   redirect({ path: '/es/user', query, hash: '#section' });
-  expect(navigateTo).toHaveBeenCalledWith({ path: '/es/studio/' + target, query, hash: '#section' }, { replace: true });
+  expect(navigateTo).toHaveBeenCalledWith({ path: `/es/tools/${target}`, query, hash: '#section' }, { replace: true });
   wrapper.unmount();
 });

@@ -48,6 +48,7 @@ const {
 
 const { scrollBehavior } = useMotionPreference();
 const { openDropdownId, isTokenTooltipOpen } = useDropdownState();
+const { isAnyModalOpen } = useModalState();
 
 const progress = ref(0);
 const animationFrameId = ref<number | null>(null);
@@ -64,6 +65,10 @@ const handleGlobalKeydown = (event: KeyboardEvent) => {
   }
 
   if (!showPlayer.value) return;
+
+  // Modals opened from inside Listening mode (Context, Anki search, Quick action, Report)
+  // sit above the Listening overlay at z-60, so they own Escape and keyboard shortcuts first.
+  if (isImmersive.value && isAnyModalOpen.value) return;
 
   // This window capture handler runs before menu buttons. Roles identify keys that must reach their own
   // controls. Keep Escape available for the player's innermost layer rather than returning early for every

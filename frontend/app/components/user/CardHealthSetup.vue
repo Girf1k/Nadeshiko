@@ -44,10 +44,10 @@ const localePath = useLocalePath();
       <button v-if="step === 'connect'" type="button" class="nd-btn-accent" @click="$emit('retry')">
         <UiBaseIcon :path="mdiRefresh" size="15" />{{ t('mining.leeches.retryAnki') }}
       </button>
-      <NuxtLink :to="localePath('/studio/anki')" :class="step === 'connect' ? 'nd-btn' : 'nd-btn-accent'">
+      <NuxtLink :to="localePath('/tools/anki')" :class="step === 'connect' ? 'nd-btn' : 'nd-btn-accent'">
         {{ t('mining.leeches.syncAnkiCta') }}<UiBaseIcon :path="mdiArrowRight" size="15" />
       </NuxtLink>
-      <NuxtLink v-if="step === 'empty'" :to="localePath('/studio/vocabulary')" class="nd-btn">{{ t('accountSettings.tabs.vocabulary') }}</NuxtLink>
+      <NuxtLink v-if="step === 'empty'" :to="localePath('/tools/vocabulary')" class="nd-btn">{{ t('accountSettings.tabs.vocabulary') }}</NuxtLink>
     </div>
   </section>
 </template>

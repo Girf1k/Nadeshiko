@@ -55,7 +55,8 @@
       "grammar": "Gramática",
       "polls": "Enquetes",
       "vocabulary": "Vocabulário",
-      "mining": "Mining"
+      "mining": "Mining",
+      "dictionaries": "Dicionários"
     },
     "menu": {
       "content": "Conteúdo",
@@ -82,7 +83,8 @@
       "polls": "Ajude a decidir o que vem a seguir",
       "mining": "Perfil de vocabulário e configuração do Anki",
       "blog": "Novidades, guias e notas de versão",
-      "about": "O que é a Nadeshiko e como funciona"
+      "about": "O que é a Nadeshiko e como funciona",
+      "dictionaries": "Dicionários Yomitan e links de busca"
     }
   },
   "announcementBanner": {
@@ -563,6 +565,34 @@
         "collectionsLoadFailed": "Não foi possível carregar suas coleções.",
         "collectionRemoveFailed": "Não foi possível remover a frase da coleção.",
         "downloadFailed": "Não foi possível baixar o arquivo. Tente novamente."
+      },
+      "quickAction": {
+        "customize": "Personalizar ação rápida…",
+        "badge": "1 clique",
+        "moreOptions": "Mais opções de adicionar",
+        "modalTitle": "Ação rápida do botão Adicionar",
+        "modalSubtitle": "Escolha o que acontece ao clicar diretamente em Adicionar.",
+        "close": "Fechar",
+        "cancel": "Cancelar",
+        "save": "Salvar",
+        "options": {
+          "menu": {
+            "label": "Abrir menu (padrão)",
+            "description": "Clicar em Adicionar abre o menu completo."
+          },
+          "ankiLast": {
+            "label": "Anki: último cartão adicionado",
+            "description": "Exporta em 1 clique para o cartão mais recente no Anki."
+          },
+          "ankiSearch": {
+            "label": "Anki: buscar na sua coleção",
+            "description": "Abre em 1 clique o seletor de cartões do Anki."
+          },
+          "collectionLast": {
+            "label": "Adicionar à última coleção",
+            "description": "Salva em 1 clique na última coleção usada."
+          }
+        }
       }
     },
     "modalcontext": {
@@ -584,7 +614,9 @@
       "title": "Suas configurações",
       "accountTitle": "Conta",
       "studyTitle": "Estudo",
-      "advancedTitle": "Avançado"
+      "advancedTitle": "Avançado",
+      "toolsMovedNotice": "Procurando Dicionários, Coleções, Vocabulário ou Anki? Eles foram movidos para Ferramentas no menu superior.",
+      "dismissNotice": "Fechar aviso"
     },
     "themes": {
       "description": "Escolha um tema ou use o do seu dispositivo.",
@@ -2401,7 +2433,6 @@
   "adminDashboard": {
     "title": "Painel Admin",
     "nav": {
-      "openDashboard": "Painel Admin",
       "refresh": "Atualizar contagens"
     },
     "status": {

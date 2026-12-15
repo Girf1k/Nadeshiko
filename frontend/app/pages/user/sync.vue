@@ -1,7 +1,7 @@
 <script setup lang="ts">
 definePageMeta({
   middleware: defineNuxtRouteMiddleware((to) => navigateTo({
-    path: useLocalePath()('/studio/anki'),
+    path: useLocalePath()('/tools/anki'),
     query: to.query,
     hash: to.hash,
   }, { replace: true })),

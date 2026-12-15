@@ -1,7 +1,16 @@
 <script setup lang="ts">
-import CollectionsManager from '~/components/user/CollectionsManager.vue';
+definePageMeta({
+  middleware: defineNuxtRouteMiddleware((to) =>
+    navigateTo(
+      {
+        path: useLocalePath()('/tools/collections'),
+        query: to.query,
+        hash: to.hash,
+      },
+      { replace: true },
+    ),
+  ),
+});
 </script>
 
-<template>
-  <CollectionsManager />
-</template>
+<template><div /></template>

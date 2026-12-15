@@ -102,7 +102,7 @@ async function examples(){
       <p v-else>{{t('tokenTooltip.kanjiNoSentences',{kanji:glyph})}}</p>
     </template>
     <template v-else>
-      <NuxtLink :to="{path:localePath('/studio/vocabulary'),query:{q:glyph}}" class="my-4 flex items-center justify-between font-semibold hover:underline">{{t('accountSettings.tabs.vocabulary')}}<UiBaseIcon :path="mdiArrowRight" size="18"/></NuxtLink>
+      <NuxtLink :to="{path:localePath('/tools/vocabulary'),query:{q:glyph}}" class="my-4 flex items-center justify-between font-semibold hover:underline">{{t('accountSettings.tabs.vocabulary')}}<UiBaseIcon :path="mdiArrowRight" size="18"/></NuxtLink>
       <p v-if="pending">{{t('common.loading')}}</p>
       <p v-else-if="failed">{{t('cardHealth.syncError')}}</p>
       <p v-else-if="!words.length" class="text-sm text-ink-muted">{{t('myKanji.noWords')}}</p>
@@ -110,7 +110,7 @@ async function examples(){
         <span>{{t('vocabulary.counts.known')}} · {{known}}</span>
         <span>{{t('vocabulary.counts.learning')}} · {{words.length-known}}</span>
       </div>
-      <NuxtLink v-for="word in words.slice(0,100)" :key="word.wordId" :to="{path:localePath('/studio/vocabulary'),query:{q:word.headword}}" class="flex min-h-12 items-center gap-3 border-b border-subtle py-2 hover:underline">
+      <NuxtLink v-for="word in words.slice(0,100)" :key="word.wordId" :to="{path:localePath('/tools/vocabulary'),query:{q:word.headword}}" class="flex min-h-12 items-center gap-3 border-b border-subtle py-2 hover:underline">
         <div class="min-w-0">
           <span lang="ja" class="font-semibold">{{word.headword}}</span> <span lang="ja" class="text-sm text-ink-muted">{{word.reading}}</span>
           <div v-for="(metric,i) in word.metrics" :key="i" class="text-xs text-ink-muted">
@@ -122,7 +122,7 @@ async function examples(){
         <small class="ms-auto">{{t('vocabulary.counts.'+word.state)}}</small>
         <i class="size-2 shrink-0 rounded-full" :style="{background:word.trouble?palette.struggling:word.state==='known'?palette.familiar:palette.learning}"/>
       </NuxtLink>
-      <NuxtLink v-if="words.length>100" class="nd-btn mt-3" :to="{path:localePath('/studio/vocabulary'),query:{q:glyph}}">{{t('tokenTooltip.kanjiAllWords',{count:words.length})}}</NuxtLink>
+      <NuxtLink v-if="words.length>100" class="nd-btn mt-3" :to="{path:localePath('/tools/vocabulary'),query:{q:glyph}}">{{t('tokenTooltip.kanjiAllWords',{count:words.length})}}</NuxtLink>
     </template>
   </CommonBaseModal>
 </template>

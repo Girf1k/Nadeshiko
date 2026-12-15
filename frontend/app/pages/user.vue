@@ -4,15 +4,17 @@ import { useI18n } from 'vue-i18n';
 import {
   mdiAccountOutline,
   mdiBellOutline,
+  mdiBookCheckOutline,
   mdiBookOpenVariantOutline,
   mdiCodeTags,
   mdiCogOutline,
-  mdiFormatListBulletedSquare,
+  mdiFolderMultipleOutline,
+  mdiHeartPulse,
   mdiHistory,
   mdiLinkVariant,
   mdiMagnify,
   mdiPaletteOutline,
-  mdiViewDashboardOutline,
+  mdiSync,
 } from '@mdi/js';
 import SettingsShell from '~/components/layout/SettingsShell.vue';
 import { splitLocalePrefix } from '~/utils/routes';
@@ -36,26 +38,33 @@ const tabsAccount = computed(() => [
 ]);
 
 const tabsStudy = computed(() => [
-  { name: 'Nadeshiko Studio', icon: mdiViewDashboardOutline, route: '/studio/vocabulary', trailingChevron: true },
   // Favorites, hidden titles, and hidden categories share the search-filters tab.
   { name: t('accountSettings.tabs.media'), icon: mdiMagnify, route: '/user/media' },
-  { name: t('accountSettings.tabs.dictionaries'), icon: mdiBookOpenVariantOutline, route: '/user/dictionaries' },
-  { name: t('accountSettings.tabs.collections'), icon: mdiFormatListBulletedSquare, route: '/user/collections' },
 ]);
 
 const tabsAdvanced = computed(() => [
   { name: t('accountSettings.tabs.developer'), icon: mdiCodeTags, route: '/user/developer', trailingChevron: false },
-  ...(store.isAdmin
-    ? [
-        {
-          name: t('adminDashboard.nav.openDashboard'),
-          icon: mdiViewDashboardOutline,
-          route: '/admin',
-          trailingChevron: true,
-        },
-      ]
-    : []),
 ]);
+
+const TOOLS_NOTICE_KEY = 'nd-settings-tools-notice-dismissed';
+function readToolsNoticeDismissed() {
+  if (!import.meta.client) return false;
+  try {
+    return localStorage.getItem(TOOLS_NOTICE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+const toolsNoticeDismissed = ref(readToolsNoticeDismissed());
+
+function dismissToolsNotice() {
+  toolsNoticeDismissed.value = true;
+  try {
+    localStorage.setItem(TOOLS_NOTICE_KEY, '1');
+  } catch {
+    // Keep dismissed in memory if storage is unavailable.
+  }
+}
 
 const search = ref('');
 const groups = computed(() => [
@@ -64,6 +73,18 @@ const groups = computed(() => [
   { title: t('accountSettings.menu.studyTitle'), tabs: tabsStudy.value },
   { title: t('accountSettings.menu.advancedTitle'), tabs: tabsAdvanced.value },
 ]);
+
+/** Surfaced only while searching so users looking for moved pages still find them without cluttering the sidebar. */
+const searchableToolsGroup = computed(() => ({
+  title: t('navbar.menu.tools'),
+  tabs: [
+    { name: t('accountSettings.tabs.dictionaries'), icon: mdiBookOpenVariantOutline, route: '/tools/dictionaries', trailingChevron: true },
+    { name: t('accountSettings.tabs.collections'), icon: mdiFolderMultipleOutline, route: '/tools/collections', trailingChevron: true },
+    { name: t('accountSettings.tabs.vocabulary'), icon: mdiBookCheckOutline, route: '/tools/vocabulary', trailingChevron: true },
+    { name: t('mining.tabs.leeches'), icon: mdiHeartPulse, route: '/tools/card-health', trailingChevron: true },
+    { name: 'Anki', icon: mdiSync, route: '/tools/anki', trailingChevron: true },
+  ],
+}));
 
 const topics = computed<Record<string, string[]>>(() => ({
   '/user/settings': [t('accountSettings.general.interfaceTitle'), t('accountSettings.general.displaySectionTitle'), t('accountSettings.account.mediaNameLanguage'), t('accountSettings.account.translationLanguages'),
@@ -76,12 +97,13 @@ const topics = computed<Record<string, string[]>>(() => ({
   '/user/activity': [t('accountSettings.activity.heatmap.title'), t('accountSettings.activity.overview.title')],
   '/user/media': [t('accountSettings.account.defaultSearchCategory'), t('accountSettings.account.questionableContent'),
     t('accountSettings.account.manageMedia'), t('accountSettings.account.hiddenCategories')],
-  '/user/dictionaries': ['Yomitan', t('accountSettings.dictionaries.title'), t('accountSettings.account.dictionaryLinks'), t('accountSettings.account.definitionSize')],
-  '/studio/vocabulary': ['Anki', t('accountSettings.tabs.vocabulary'), 'JPDB', 'WaniKani', t('vocabulary.wordSets.title'),
-    t('mining.menu.preferences'), t('vocabulary.derivations.title'), 'leeches', 'Card Health', 'Leech Rescue', t('cardHealth.tab'), t('cardHealth.checks'), t('cardHealth.duplicates'), t('cardHealth.missing'), t('mining.leeches.minLapsesLabel'), t('mining.leeches.history'), t('mining.leeches.frequentLapses'), t('mining.leeches.rescued'), 'AnkiConnect', t('accountSettings.anki.deckLabel'), t('accountSettings.anki.noteFields'), t('accountSettings.anki.profile')],
-  '/user/collections': [t('accountSettings.collections.createButton'), t('accountSettings.collections.table.visibility')],
   '/user/connections': [t('connections.title'), 'Patreon', 'AniList'],
   '/user/developer': [t('accountSettings.developer.apiUsageTitle'), t('accountSettings.developer.apiKeyManagement')],
+  '/tools/dictionaries': ['Yomitan', t('accountSettings.dictionaries.title'), t('accountSettings.account.dictionaryLinks'), t('accountSettings.account.definitionSize')],
+  '/tools/collections': [t('accountSettings.collections.createButton'), t('accountSettings.collections.table.visibility')],
+  '/tools/vocabulary': ['JPDB', 'WaniKani', t('vocabulary.wordSets.title'), t('mining.menu.preferences'), t('vocabulary.derivations.title')],
+  '/tools/card-health': ['leeches', 'Card Health', 'Leech Rescue', t('cardHealth.tab'), t('cardHealth.checks'), t('cardHealth.duplicates'), t('cardHealth.missing')],
+  '/tools/anki': ['AnkiConnect', t('accountSettings.anki.deckLabel'), t('accountSettings.anki.noteFields'), t('accountSettings.anki.profile')],
 }));
 
 function normalize(value: string) {
@@ -89,7 +111,8 @@ function normalize(value: string) {
 }
 const filteredGroups = computed(() => {
   const query = normalize(search.value);
-  return groups.value.map(group => ({
+  const source = query ? [...groups.value, searchableToolsGroup.value] : groups.value;
+  return source.map(group => ({
     title: group.title,
     tabs: group.tabs.filter(tab => normalize([group.title, tab.name, ...(topics.value[tab.route] ?? [])].join(' ')).includes(query)),
   })).filter(group => group.tabs.length);
@@ -142,6 +165,50 @@ watch(activeTabRoute, () => {
       <p v-if="!visibleTabs.length" role="status" class="px-2 py-4 text-sm text-ink-muted">{{ t('accountSettings.menu.noMatches') }}</p>
     </template>
     <div class="settings-content">
+      <ClientOnly>
+        <UiCallout
+          v-if="!toolsNoticeDismissed"
+          data-testid="settings-tools-notice"
+          variant="info"
+          :title="t('navbar.menu.tools')"
+          dismissible
+          :dismiss-label="t('accountSettings.menu.dismissNotice')"
+          class="mb-6 !px-5 !py-4"
+          @dismiss="dismissToolsNotice"
+        >
+          <p class="text-sm sm:text-base text-white/95">{{ t('accountSettings.menu.toolsMovedNotice') }}</p>
+          <div class="mt-3 flex flex-wrap items-center gap-2">
+            <NuxtLink
+              :to="localePath('/tools/dictionaries')"
+              class="inline-flex items-center gap-1.5 rounded-lg border border-white/25 bg-white/10 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:border-white/40 hover:bg-white/20"
+            >
+              <UiBaseIcon :path="mdiBookOpenVariantOutline" size="16" w="w-4" h="h-4" />
+              {{ t('accountSettings.tabs.dictionaries') }}
+            </NuxtLink>
+            <NuxtLink
+              :to="localePath('/tools/collections')"
+              class="inline-flex items-center gap-1.5 rounded-lg border border-white/25 bg-white/10 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:border-white/40 hover:bg-white/20"
+            >
+              <UiBaseIcon :path="mdiFolderMultipleOutline" size="16" w="w-4" h="h-4" />
+              {{ t('accountSettings.tabs.collections') }}
+            </NuxtLink>
+            <NuxtLink
+              :to="localePath('/tools/anki')"
+              class="inline-flex items-center gap-1.5 rounded-lg border border-white/25 bg-white/10 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:border-white/40 hover:bg-white/20"
+            >
+              <UiBaseIcon :path="mdiSync" size="16" w="w-4" h="h-4" />
+              Anki
+            </NuxtLink>
+            <NuxtLink
+              :to="localePath('/tools/vocabulary')"
+              class="inline-flex items-center gap-1.5 rounded-lg border border-white/25 bg-white/10 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:border-white/40 hover:bg-white/20"
+            >
+              <UiBaseIcon :path="mdiBookCheckOutline" size="16" w="w-4" h="h-4" />
+              {{ t('accountSettings.tabs.vocabulary') }}
+            </NuxtLink>
+          </div>
+        </UiCallout>
+      </ClientOnly>
       <header v-if="activeTab" class="mb-6 flex items-center justify-between gap-3">
         <h1 class="text-2xl font-semibold tracking-tight text-ink">{{ activeTab.name }}</h1>
         <NuxtLink v-if="activeTabRoute === '/user/account'" class="nd-btn" :to="localePath('/user/activity')">

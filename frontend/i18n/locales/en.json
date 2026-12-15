@@ -55,7 +55,8 @@
       "grammar": "Grammar",
       "polls": "Polls",
       "vocabulary": "Vocabulary",
-      "mining": "Mining"
+      "mining": "Mining",
+      "dictionaries": "Dictionaries"
     },
     "menu": {
       "content": "Content",
@@ -82,7 +83,8 @@
       "polls": "Help decide what comes next",
       "mining": "Vocabulary profile and Anki setup",
       "blog": "Updates, guides and release notes",
-      "about": "What Nadeshiko is and how it works"
+      "about": "What Nadeshiko is and how it works",
+      "dictionaries": "Yomitan dictionaries and lookup links"
     }
   },
   "announcementBanner": {
@@ -563,6 +565,34 @@
         "collectionsLoadFailed": "Couldn't load your collections.",
         "collectionRemoveFailed": "Couldn't remove that sentence from the collection.",
         "downloadFailed": "Couldn't download that file. Try again."
+      },
+      "quickAction": {
+        "customize": "Customize quick action…",
+        "badge": "1-click",
+        "moreOptions": "More add options",
+        "modalTitle": "Quick action for Add button",
+        "modalSubtitle": "Choose what happens when you click Add directly.",
+        "close": "Close",
+        "cancel": "Cancel",
+        "save": "Save",
+        "options": {
+          "menu": {
+            "label": "Open menu (default)",
+            "description": "Clicking Add opens the full dropdown."
+          },
+          "ankiLast": {
+            "label": "Add to Anki (Last added card)",
+            "description": "1-click exports to your most recently added Anki card."
+          },
+          "ankiSearch": {
+            "label": "Add to Anki (Search your collection)",
+            "description": "1-click opens the Anki card picker."
+          },
+          "collectionLast": {
+            "label": "Add to last collection",
+            "description": "1-click saves to your last used collection."
+          }
+        }
       }
     },
     "modalcontext": {
@@ -584,7 +614,9 @@
       "title": "Your settings",
       "accountTitle": "Account",
       "studyTitle": "Study",
-      "advancedTitle": "Advanced"
+      "advancedTitle": "Advanced",
+      "toolsMovedNotice": "Looking for Dictionaries, Collections, Vocabulary, or Anki? They moved to Tools in the top menu.",
+      "dismissNotice": "Dismiss notice"
     },
     "themes": {
       "description": "Choose a theme or match your device.",
@@ -2401,7 +2433,6 @@
   "adminDashboard": {
     "title": "Admin Dashboard",
     "nav": {
-      "openDashboard": "Admin Dashboard",
       "refresh": "Refresh counts"
     },
     "status": {

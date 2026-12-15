@@ -87,6 +87,10 @@ const dropdownState = {
   isTokenTooltipOpen: ref(false),
 };
 vi.stubGlobal('useDropdownState', () => dropdownState);
+const modalState = {
+  isAnyModalOpen: ref(false),
+};
+vi.stubGlobal('useModalState', () => modalState);
 vi.stubGlobal('useLocalePath', () => (p: unknown) => (typeof p === 'string' ? p : JSON.stringify(p)));
 
 import AudioPlayer from './AudioPlayer.vue';
@@ -111,6 +115,12 @@ function render() {
         UiBaseIcon: true,
         NuxtLink: { props: ['to'], template: '<a><slot /></a>' },
         SearchSegmentTokenText: true,
+        SearchSegmentActionsContainer: true,
+        SearchModalContext: true,
+        SearchModalAnkiNotes: true,
+        SearchModalAddQuickAction: true,
+        SearchModalSegmentEdit: true,
+        SearchModalReport: true,
         CommonBaseModal: true,
         SearchDropdownContainer: true,
         SearchTranslationVisibilityPreferences: true,
@@ -152,6 +162,7 @@ beforeEach(() => {
   playerStore.volume.value = 1;
   dropdownState.openDropdownId.value = null;
   dropdownState.isTokenTooltipOpen.value = false;
+  modalState.isAnyModalOpen.value = false;
 });
 
 afterEach(() => {
@@ -429,6 +440,26 @@ describe('the bar', () => {
     expect(playerStore.toggleImmersive).not.toHaveBeenCalled();
 
     dropdownState.openDropdownId.value = null;
+    const exitEsc = press('Escape');
+    expect(exitEsc.defaultPrevented).toBe(true);
+    expect(playerStore.toggleImmersive).toHaveBeenCalledTimes(1);
+  });
+
+  test('renders segment actions inside listening mode and yields shortcuts to modals opened over it', () => {
+    playerStore.isImmersive.value = true;
+    const wrapper = render();
+
+    expect(wrapper.find('[data-testid="listening-actions"]').exists()).toBe(true);
+
+    modalState.isAnyModalOpen.value = true;
+    const modalEsc = press('Escape');
+    const modalSpace = press('Space');
+    expect(modalEsc.defaultPrevented).toBe(false);
+    expect(modalSpace.defaultPrevented).toBe(false);
+    expect(playerStore.toggleImmersive).not.toHaveBeenCalled();
+    expect(playerStore.togglePlay).not.toHaveBeenCalled();
+
+    modalState.isAnyModalOpen.value = false;
     const exitEsc = press('Escape');
     expect(exitEsc.defaultPrevented).toBe(true);
     expect(playerStore.toggleImmersive).toHaveBeenCalledTimes(1);

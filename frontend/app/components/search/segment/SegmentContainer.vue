@@ -197,6 +197,7 @@ const reportTarget = ref<{
   segment: SearchResult;
   mediaName?: string;
 } | null>(null);
+const showQuickActionModal = ref(false);
 
 const revealedContent = defineModel<Set<string>>('revealedContent', { default: () => new Set<string>() });
 function toggleContent(id: string) {
@@ -402,6 +403,8 @@ watch(playingVideoId, (id) => {
       :onClick="(result: SearchResult, id: number) => ankiStore().addSentenceToAnki(result, id)"
       @close="searchNoteResult = null" />
 
+    <SearchModalAddQuickAction :open="showQuickActionModal" @close="showQuickActionModal = false" />
+
     <SearchModalSegmentEdit :segment="segmentToEdit" @update:success="onEditSuccess"
       @close="segmentToEdit = null" />
 
@@ -587,7 +590,7 @@ watch(playingVideoId, (id) => {
           <div class="segment-extras">
             <div v-if="!hideActions" class="segment-tools pt-2 pb-2">
               <SearchSegmentActionsContainer :content="result" :picking="picking" :hide-context-button="hideContextButton" :is-expanding="isConcatenating" :is-expanded="isConcatenated(result)" @open-context-modal="openModal"
-                @open-anki-modal="openAnkiModal(result)" @open-edit-modal="openEditModal" @open-report-modal="openReportModal" @concat-sentence="(s, dir) => loadNextSegment(s, dir, props.isLoading)" @revert-concat="() => revertActiveConcatenation()" />
+                @open-anki-modal="openAnkiModal(result)" @open-quick-action-modal="showQuickActionModal = true" @open-edit-modal="openEditModal" @open-report-modal="openReportModal" @concat-sentence="(s, dir) => loadNextSegment(s, dir, props.isLoading)" @revert-concat="() => revertActiveConcatenation()" />
             </div>
 
             <div class="justify-left">

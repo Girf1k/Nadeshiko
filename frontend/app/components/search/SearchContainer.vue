@@ -1276,7 +1276,7 @@ onBeforeRouteUpdate(async (to, from) => {
                                  because the strip is a `<ul>`. -->
                             <li v-if="collectionId" class="shrink-0 flex items-center">
                                 <NuxtLink
-                                    :to="localePath('/user/collections')"
+                                    :to="localePath('/tools/collections')"
                                     class="inline-flex items-center gap-1.5 text-sm font-medium text-ink-faint hover:text-ink transition-colors pe-4 me-1 py-4 border-e border-hairline"
                                 >
                                     <svg aria-hidden="true" class="size-3" viewBox="0 0 16 16" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
@@ -1343,7 +1343,7 @@ onBeforeRouteUpdate(async (to, from) => {
             <div class="flex items-center gap-3 border-b border-b-line-subtle py-4 px-4 md:px-0">
                 <NuxtLink
                     v-if="collectionId"
-                    :to="localePath('/user/collections')"
+                    :to="localePath('/tools/collections')"
                     class="shrink-0 inline-flex items-center gap-1.5 text-sm font-medium text-ink-faint hover:text-ink transition-colors pr-4 py-4 border-r border-hairline"
                 >
                     <svg aria-hidden="true" class="size-3" viewBox="0 0 16 16" fill="currentColor" xmlns="http://www.w3.org/2000/svg">

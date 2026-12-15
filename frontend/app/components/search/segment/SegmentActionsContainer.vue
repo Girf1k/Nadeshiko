@@ -23,6 +23,7 @@ import {
   mdiPencilOutline,
   mdiFlagOutline,
   mdiFormatListBulletedSquare,
+  mdiCogOutline,
 } from '@mdi/js';
 
 import { ankiStore } from '@/stores/anki';
@@ -45,6 +46,8 @@ const signupNudge = useSignupNudge();
 type Props = {
   content: SearchResult;
   hideContextButton?: boolean;
+  /** Omit previous/next subtitle expansion items (used where audio is driven by an external playlist). */
+  hideExpand?: boolean;
   /** Card Health selects an existing clip to update a note. */
   picking?: boolean;
   /**
@@ -152,13 +155,17 @@ function openAddMenu() {
   signupNudge.nudgeOnAddMenu();
 }
 
+const { quickAction, restoreQuickAction } = useAddQuickAction();
+
 onMounted(() => {
   restoreLastCollection();
+  restoreQuickAction();
 });
 
 const emit = defineEmits([
   'open-context-modal',
   'open-anki-modal',
+  'open-quick-action-modal',
   'concat-sentence',
   'revert-concat',
   'open-edit-modal',
@@ -190,7 +197,7 @@ const openAnkiModal = () => {
 };
 
 const openAnkiSettings = () => {
-  void router.push(localePath('/studio/anki'));
+  void router.push(localePath('/tools/anki'));
 };
 
 const addToCollection = async (collection: CollectionOption, isQuickAdd = false) => {
@@ -224,7 +231,73 @@ const quickAddToLastCollection = async () => {
 };
 
 const openCollectionsPage = async () => {
-  await router.push(localePath('/user/collections'));
+  await router.push(localePath('/tools/collections'));
+};
+
+const isSplitAdd = computed(() => user.isLoggedIn && quickAction.value !== 'menu');
+
+const quickActionIcon = computed(() => {
+  if (quickAction.value === 'anki-search') return mdiCardSearchOutline;
+  if (quickAction.value === 'collection-last') return mdiFormatListBulletedSquare;
+  return mdiFileDocumentPlusOutline;
+});
+
+const quickActionDisabled = computed(() => {
+  if (quickAction.value === 'anki-last') return ankiUnavailable.value;
+  if (quickAction.value === 'anki-search') return pickerUnavailable.value;
+  if (quickAction.value === 'collection-last') {
+    return addingCollectionId.value !== null && addingCollectionId.value === lastCollection.value?.id;
+  }
+  return false;
+});
+
+const quickActionTooltip = computed(() => {
+  if (quickAction.value === 'anki-last') {
+    return ankiUnavailable.value ? ankiBlockedMessage.value : t('searchpage.main.buttons.addToAnkiLast');
+  }
+  if (quickAction.value === 'anki-search') {
+    return pickerUnavailable.value ? pickerBlockedMessage.value : t('searchpage.main.buttons.addToAnkiSearch');
+  }
+  if (quickAction.value === 'collection-last') {
+    return lastCollection.value
+      ? `${t('searchpage.main.buttons.addToCollection')}: ${lastCollection.value.name}`
+      : t('searchpage.main.buttons.chooseCollection');
+  }
+  return t('searchpage.main.buttons.add');
+});
+
+const quickActionBadge = computed(() => t('searchpage.main.quickAction.badge'));
+
+const handleQuickAdd = (toggleMenu: () => void, closeMenu: () => void) => {
+  if (quickAction.value === 'anki-last') {
+    closeMenu();
+    if (ankiUnavailable.value) {
+      openAnkiSettings();
+    } else {
+      void anki.addSentenceToAnki(props.content);
+    }
+    return;
+  }
+
+  if (quickAction.value === 'anki-search') {
+    closeMenu();
+    if (pickerUnavailable.value) {
+      openAnkiSettings();
+    } else {
+      openAnkiModal();
+    }
+    return;
+  }
+
+  if (quickAction.value === 'collection-last') {
+    if (lastCollection.value) {
+      closeMenu();
+      void quickAddToLastCollection();
+    } else {
+      openAddMenu();
+      toggleMenu();
+    }
+  }
 };
 
 const jaTokens = computed<SlimToken[] | null>(() => {
@@ -249,8 +322,54 @@ const sharedMediaName = computed(() =>
 </script>
 <template>
   <SearchDropdownContainer v-if="!picking" data-testid="save-dropdown" class="mr-2 my-1 text-xs" dropdownId="nd-dropdown-with-header" teleport>
-    <template #default>
-      <SearchDropdownMainButton segment-hover-border dropdownId="nd-dropdown-with-header"
+    <template #default="{ isOpen, toggle, close, dropdownId }">
+      <div
+        v-if="isSplitAdd"
+        data-testid="save-split-button"
+        class="nd-segment-action inline-flex items-stretch rounded-lg overflow-hidden border border-transparent group-hover:border-hairline dark:bg-button-primary-main"
+      >
+        <button
+          type="button"
+          data-testid="quick-add-button"
+          :title="quickActionTooltip"
+          :aria-label="quickActionTooltip"
+          class="py-2.5 px-3 text-center inline-flex justify-center items-center gap-x-2 font-semibold hover:bg-gray-200 dark:hover:bg-button-primary-hover dark:text-neutral-400 dark:hover:text-neutral-300"
+          :class="{ 'opacity-50': quickActionDisabled }"
+          @click="handleQuickAdd(toggle, close)"
+        >
+          <UiBaseIcon :path="quickActionIcon" />
+          <span class="hidden min-[1250px]:inline">{{ $t('searchpage.main.buttons.add') }}</span>
+        </button>
+        <span class="w-px self-stretch bg-hairline" aria-hidden="true" />
+        <button
+          :id="dropdownId"
+          type="button"
+          data-testid="save-dropdown-toggle"
+          aria-haspopup="menu"
+          :aria-expanded="isOpen"
+          :aria-label="$t('searchpage.main.quickAction.moreOptions')"
+          class="py-2.5 px-2 inline-flex justify-center items-center hover:bg-gray-200 dark:hover:bg-button-primary-hover dark:text-neutral-400 dark:hover:text-neutral-300"
+          @click="openAddMenu(); toggle()"
+        >
+          <svg
+            aria-hidden="true"
+            class="size-4 transition-transform duration-200 ease-out"
+            :class="{ 'rotate-180': isOpen }"
+            xmlns="http://www.w3.org/2000/svg"
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </button>
+      </div>
+      <SearchDropdownMainButton v-else segment-hover-border dropdownId="nd-dropdown-with-header"
         :aria-label="$t('searchpage.main.buttons.add')" @click="openAddMenu">
         <UiBaseIcon :path="mdiFileDocumentPlusOutline" />
         <span class="hidden min-[1250px]:inline">{{ $t('searchpage.main.buttons.add') }}</span>
@@ -262,6 +381,7 @@ const sharedMediaName = computed(() =>
           <template v-if="user.isLoggedIn">
             <SearchDropdownItem :is-disabled="ankiUnavailable" :text="$t('searchpage.main.buttons.addToAnkiLast')"
               :iconPath="mdiFileDocumentPlusOutline"
+              :badge="quickAction === 'anki-last' ? quickActionBadge : null"
               :tooltip="ankiUnavailable ? ankiBlockedMessage : undefined"
               :on-disabled-click="ankiUnavailable ? openAnkiSettings : undefined"
               @click="anki.addSentenceToAnki(content)" />
@@ -271,6 +391,7 @@ const sharedMediaName = computed(() =>
                  even though it can export perfectly well. -->
             <SearchDropdownItem :is-disabled="pickerUnavailable" :text="$t('searchpage.main.buttons.addToAnkiSearch')"
               @click="openAnkiModal()" :iconPath="mdiCardSearchOutline"
+              :badge="quickAction === 'anki-search' ? quickActionBadge : null"
               :tooltip="pickerUnavailable ? pickerBlockedMessage : undefined"
               :on-disabled-click="pickerUnavailable ? openAnkiSettings : undefined" />
           </template>
@@ -298,6 +419,7 @@ const sharedMediaName = computed(() =>
               v-if="lastCollection"
               :is-disabled="addingCollectionId === lastCollection.id"
               :text="`${$t('searchpage.main.buttons.addToCollection')}: ${lastCollection.name}`"
+              :badge="quickAction === 'collection-last' ? quickActionBadge : null"
               :iconPath="mdiFormatListBulletedSquare"
               @click="quickAddToLastCollection"
             />
@@ -336,6 +458,13 @@ const sharedMediaName = computed(() =>
             :text="$t('searchpage.main.buttons.manageCollections')"
             :iconPath="mdiFormatListBulletedSquare"
             @click="openCollectionsPage"
+          />
+          <div class="nd-menu-divider" />
+          <SearchDropdownItem
+            data-testid="customize-quick-action"
+            :text="$t('searchpage.main.quickAction.customize')"
+            :iconPath="mdiCogOutline"
+            @click="emit('open-quick-action-modal')"
           />
         </template>
         <template v-else>
@@ -439,7 +568,7 @@ const sharedMediaName = computed(() =>
     <template #content>
       <SearchDropdownContent :header="$t('searchpage.main.buttons.more')">
         <!-- Selecting a replacement saves a single source clip, including its original audio. -->
-        <template v-if="!picking">
+        <template v-if="!picking && !hideExpand">
           <SearchDropdownItem v-if="isExpanded" :is-disabled="isExpanding" :text="$t('segment.revert')"
             :iconPath="mdiClose" @click="revertConcat" />
           <SearchDropdownItem data-testid="expand-previous-action" :is-disabled="isExpanding"
@@ -452,8 +581,8 @@ const sharedMediaName = computed(() =>
             :text="isExpanding ? $t('segment.expanding') : $t('searchpage.main.buttons.expandRight')"
             :iconPath="mdiTransferRight" @click="concatSentence('forward')" />
         </template>
-        <div :class="{ 'hidden min-[1250px]:block': !user.isLoggedIn }">
-          <div v-if="!picking" class="nd-menu-divider" />
+        <div :class="{ 'hidden min-[1250px]:block': !user.isLoggedIn && !hideExpand }">
+          <div v-if="!picking && !hideExpand" class="nd-menu-divider" />
           <SearchDropdownItem data-testid="report-segment-action" :text="$t('reports.reportSegment')" :iconPath="mdiFlagOutline"
             :isDisabled="!user.isLoggedIn"
             :tooltip="!user.isLoggedIn ? $t('reports.loginRequired') : undefined"

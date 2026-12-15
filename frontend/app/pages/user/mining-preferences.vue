@@ -2,7 +2,7 @@
 definePageMeta({
   middleware: defineNuxtRouteMiddleware((to) => {
     return navigateTo({
-      path: useLocalePath()('/studio/vocabulary'),
+      path: useLocalePath()('/tools/vocabulary'),
       query: { ...to.query, tab: 'preferences' },
       hash: to.hash,
     }, { replace: true });

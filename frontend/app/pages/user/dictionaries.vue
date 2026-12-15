@@ -1,13 +1,16 @@
 <script setup lang="ts">
-import DictionaryPreferencesCard from '~/components/user/DictionaryPreferencesCard.vue';
-import DictionarySettings from '~/components/user/DictionarySettings.vue';
-
-const store = userStore();
+definePageMeta({
+  middleware: defineNuxtRouteMiddleware((to) =>
+    navigateTo(
+      {
+        path: useLocalePath()('/tools/dictionaries'),
+        query: to.query,
+        hash: to.hash,
+      },
+      { replace: true },
+    ),
+  ),
+});
 </script>
 
-<template>
-  <div>
-    <DictionarySettings v-if="store.customDictionariesAvailable" />
-    <DictionaryPreferencesCard />
-  </div>
-</template>
+<template><div /></template>

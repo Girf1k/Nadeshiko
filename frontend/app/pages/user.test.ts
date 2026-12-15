@@ -10,7 +10,7 @@ const overview = ref({ counts: { leeches: 4 } });
 vi.mock('~/composables/useVocabulary', () => ({
   useVocabulary: () => ({ overview, loadOverview: vi.fn() }),
 }));
-const route = reactive({ path: '/en/user/collections', params: {}, query: {}, fullPath: '/en/user/collections' });
+const route = reactive({ path: '/en/user/media', params: {}, query: {}, fullPath: '/en/user/media' });
 
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({ t: (k: string) => (k === 'accountSettings.tabs.sync' ? 'Anki' : k), locale: ref('en') }),
@@ -33,7 +33,7 @@ import UserShell from './user.vue';
 
 const mounted: { unmount: () => void }[] = [];
 
-function render(path = '/en/user/collections') {
+function render(path = '/en/user/media') {
   route.path = path;
   route.fullPath = path;
   const wrapper = mount(UserShell, {
@@ -43,6 +43,13 @@ function render(path = '/en/user/collections') {
         // `class="active"` is how the shell marks the current tab; the stub has
         // to let the bound class through for that to be readable.
         NuxtLink: { props: ['to'], inheritAttrs: true, template: '<a :href="to"><slot /></a>' },
+        ClientOnly: { template: '<div><slot /></div>' },
+        UiCallout: {
+          props: { dismissible: Boolean, dismissLabel: String },
+          emits: ['dismiss'],
+          template:
+            '<div><slot /><button v-if="dismissible" data-testid="dismiss-tools-notice" :aria-label="dismissLabel" @click="$emit(\'dismiss\')" /></div>',
+        },
         NuxtPage: true,
         UiBaseIcon: true,
       },
@@ -69,6 +76,7 @@ const currentTab = (w: ReturnType<typeof render>) => {
 
 beforeEach(() => {
   isAdmin.value = false;
+  localStorage.clear();
 });
 
 afterEach(() => {
@@ -100,15 +108,16 @@ describe('which tabs are offered', () => {
       '/user/notifications',
       '/user/account',
       '/user/connections',
-      '/user/collections',
       '/user/activity',
       '/user/media',
     ]) {
       expect(tabs(wrapper)).toContain(`/en${path}`);
     }
     expect(tabs(wrapper)).not.toContain('/en/user/mining-preferences');
-    expect(tabs(wrapper)).toContain('/en/user/dictionaries');
-    expect(tabs(wrapper)).toContain('/en/studio/vocabulary');
+    expect(tabs(wrapper)).not.toContain('/en/user/dictionaries');
+    expect(tabs(wrapper)).not.toContain('/en/user/collections');
+    expect(tabs(wrapper)).not.toContain('/en/studio/vocabulary');
+    expect(tabs(wrapper)).not.toContain('/en/tools/vocabulary');
     for (const path of ['sync', 'vocabulary', 'leeches']) {
       expect(tabs(wrapper)).not.toContain(`/en/user/${path}`);
     }
@@ -118,19 +127,11 @@ describe('which tabs are offered', () => {
     expect(tabs(render())).toContain('/en/user/developer');
   });
 
-  test('but NOT the admin dashboard link', () => {
-    const wrapper = render();
-
-    expect(tabs(wrapper)).not.toContain('/en/admin');
-  });
-
-  test('an admin gets the admin dashboard link, after the ordinary ones', () => {
+  test('but NOT the admin dashboard link, even for admins', () => {
     isAdmin.value = true;
     const wrapper = render();
 
-    const all = tabs(wrapper);
-    expect(all).toContain('/en/admin');
-    expect(all.indexOf('/en/admin')).toBeGreaterThan(all.indexOf('/en/user/settings'));
+    expect(tabs(wrapper)).not.toContain('/en/admin');
   });
 
   test('the desktop and mobile strips offer the SAME tabs', () => {
@@ -139,7 +140,7 @@ describe('which tabs are offered', () => {
     const wrapper = render();
 
     const counts = new Map<string, number>();
-    for (const href of wrapper.findAll('a').map((a) => a.attributes('href') ?? '')) {
+    for (const href of wrapper.findAll('nav a').map((a) => a.attributes('href') ?? '')) {
       counts.set(href, (counts.get(href) ?? 0) + 1);
     }
     for (const [href, n] of counts) expect(`${href}:${n}`).toBe(`${href}:2`);
@@ -156,16 +157,16 @@ describe('which tabs are offered', () => {
 
 describe('which tab is lit', () => {
   test('the one the child route is on', () => {
-    expect(currentTab(render('/en/user/collections'))).toBe('/en/user/collections');
+    expect(currentTab(render('/en/user/media'))).toBe('/en/user/media');
   });
 
   test('whatever language the reader is in', () => {
-    expect(currentTab(render('/es/user/collections'))).toBe('/en/user/collections');
-    expect(currentTab(render('/ja/user/collections'))).toBe('/en/user/collections');
+    expect(currentTab(render('/es/user/media'))).toBe('/en/user/media');
+    expect(currentTab(render('/ja/user/media'))).toBe('/en/user/media');
   });
 
   test('a trailing slash does not lose it', () => {
-    expect(currentTab(render('/en/user/collections/'))).toBe('/en/user/collections');
+    expect(currentTab(render('/en/user/media/'))).toBe('/en/user/media');
   });
 
   test('`/user` itself lights Settings, because that is where it lands', () => {
@@ -173,17 +174,33 @@ describe('which tab is lit', () => {
   });
 });
 
-test('settings search finds dictionaries outside the mining group and Anki tools', async () => {
+test('settings search surfaces moved Tools pages only while searching', async () => {
   const wrapper = render();
   const search = wrapper.get('[data-testid="settings-search"]');
+
+  expect(tabs(wrapper)).not.toContain('/en/tools/dictionaries');
+  expect(tabs(wrapper)).not.toContain('/en/tools/collections');
+
   await search.setValue('Yomitan');
-  expect(tabs(wrapper)).toEqual(['/en/user/dictionaries']);
-  for (const name of ['Card Health', 'Leech Rescue', 'leeches']) {
-    await search.setValue(name);
-    expect(tabs(wrapper)).toEqual(['/en/studio/vocabulary']);
-  }
+  expect(tabs(wrapper)).toEqual(['/en/tools/dictionaries']);
+
+  await search.setValue('collections');
+  expect(tabs(wrapper)).toEqual(['/en/tools/collections']);
+
   await search.setValue('Anki');
-  expect(tabs(wrapper)).toEqual(['/en/studio/vocabulary']);
+  expect(tabs(wrapper)).toEqual(['/en/tools/anki']);
   await search.trigger('keydown', { key: 'Enter' });
-  expect(navigateTo).toHaveBeenCalledWith('/en/studio/vocabulary');
+  expect(navigateTo).toHaveBeenCalledWith('/en/tools/anki');
+});
+
+test('shows a dismissible Tools relocation notice and remembers dismissal', async () => {
+  const wrapper = render();
+  expect(wrapper.find('[data-testid="settings-tools-notice"]').exists()).toBe(true);
+
+  await wrapper.get('[data-testid="dismiss-tools-notice"]').trigger('click');
+  expect(wrapper.find('[data-testid="settings-tools-notice"]').exists()).toBe(false);
+  expect(localStorage.getItem('nd-settings-tools-notice-dismissed')).toBe('1');
+
+  const second = render();
+  expect(second.find('[data-testid="settings-tools-notice"]').exists()).toBe(false);
 });

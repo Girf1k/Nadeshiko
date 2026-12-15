@@ -85,7 +85,7 @@ export function useFeatureNudges() {
           stopFeatureNudge(storage, CARD_HEALTH_NUDGE_KEY, Date.now());
           markCardHealthVisited(storage);
           usePostHog()?.capture('card_health_nudge_clicked', { export_count: exportCount, ask_number: askNumber });
-          void navigateTo({ path: localePath('/studio/card-health'), query: { from: 'anki_export_nudge' } });
+          void navigateTo({ path: localePath('/tools/card-health'), query: { from: 'anki_export_nudge' } });
         });
       },
       onDismiss: () => {

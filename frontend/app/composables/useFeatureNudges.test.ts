@@ -119,7 +119,7 @@ describe('Card Health after an Anki export', () => {
 
     expect(capture).toHaveBeenCalledWith('card_health_nudge_clicked', { export_count: 3, ask_number: 1 });
     expect(navigateTo).toHaveBeenCalledWith({
-      path: '/en/studio/card-health',
+      path: '/en/tools/card-health',
       query: { from: 'anki_export_nudge' },
     });
 

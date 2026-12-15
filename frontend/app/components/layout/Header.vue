@@ -1,8 +1,14 @@
 <script setup lang="ts">
 import { DISCORD_INVITE_URL } from '#shared/utils/socialLinks';
-import { menuSections, navMenu } from '~/utils/navMenu';
+import { menuSections, navMenu, type NavMenuGroup } from '~/utils/navMenu';
 import {
   mdiAccountCircleOutline,
+  mdiAccountGroupOutline,
+  mdiChevronLeft,
+  mdiChevronRight,
+  mdiCodeTags,
+  mdiCompassOutline,
+  mdiHeartOutline,
   mdiMagnify,
   mdiCogOutline,
   mdiViewDashboardOutline,
@@ -10,6 +16,7 @@ import {
   mdiLogout,
   mdiMessageTextOutline,
   mdiShieldCrownOutline,
+  mdiToolboxOutline,
   mdiWeatherNight,
   mdiWhiteBalanceSunny,
 } from '@mdi/js';
@@ -38,9 +45,22 @@ function toggleTheme() {
 const { openLoginModal: showLoginModal } = useLoginModal();
 const { openFeedback } = useFeedbackWidget();
 const isNavSidebarOpen = ref(false);
+const activeNavGroupKey = ref<string | null>(null);
+const activeNavGroup = computed(() => groups.value.find((group) => group.key === activeNavGroupKey.value) ?? null);
 
 const closeNavSidebar = () => {
   isNavSidebarOpen.value = false;
+  activeNavGroupKey.value = null;
+};
+
+function groupHasPollDot(group: NavMenuGroup) {
+  return hasPendingPoll.value && menuSections(group).some((section) => section.items.some((item) => item.pollDot));
+}
+
+const navGroupIcons: Record<string, string> = {
+  explore: mdiCompassOutline,
+  tools: mdiToolboxOutline,
+  community: mdiAccountGroupOutline,
 };
 
 // The drawer only closes itself on a route change, and this opens a panel
@@ -118,7 +138,7 @@ watch(isAuth, () => void loadOpenPolls(true));
             </div>
 
             <div class="hidden xl:flex xl:flex-1 xl:items-center xl:ps-5">
-                <div class="gap-6 flex xl:flex-row xl:mr-auto whitespace-nowrap">
+                <div class="gap-6 flex xl:flex-row xl:items-center xl:mr-auto whitespace-nowrap">
                     <LayoutNavMenu :groups="groups" />
                     <NuxtLink to="/docs/api/index.html" external data-testid="nav-api"
                         class="text-sm font-semibold text-white transition-colors hover:text-white/80">
@@ -231,114 +251,150 @@ watch(isAuth, () => void loadOpenPolls(true));
         <!-- The menu is taller than a phone screen (more so signed in, with admin), and the page behind is scroll
              locked: the drawer scrolls itself, without passing the scroll on to the page. -->
         <div class="flex flex-col h-[calc(100%-57px)] overflow-y-auto overscroll-contain" data-testid="nav-menu-body">
-            <div class="px-4 py-3 border-b border-hairline">
-                <div class="relative">
-                    <input v-model="sidebarSearch" v-on="sidebarEnterSubmit"
-                        class="nd-input pl-9"
-                        :placeholder="$t('common.searchAnything')" />
-                    <UiBaseIcon :path="mdiMagnify" :size="16"
-                        class="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none" />
+            <template v-if="activeNavGroup">
+                <div class="flex items-center border-b border-hairline px-3 py-2.5">
+                    <button
+                        type="button"
+                        data-testid="nav-category-back"
+                        class="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-semibold text-ink hover:bg-gray-100 dark:hover:bg-neutral-700 cursor-pointer"
+                        @click="activeNavGroupKey = null"
+                    >
+                        <UiBaseIcon :path="mdiChevronLeft" :size="20" />
+                        {{ $t(`navbar.menu.${activeNavGroup.key}`) }}
+                    </button>
                 </div>
-            </div>
 
-            <div class="flex flex-col py-2">
-                <template v-for="group in groups" :key="group.key">
-                    <NuxtLink v-if="group.to" :to="localePath(group.to)" :data-testid="`nav-${group.key}-mobile`" :prefetch="false"
-                        class="nd-sidebar-link flex items-center gap-3 px-5 py-3 text-sm font-medium text-ink">
-                        <UiBaseIcon :path="mdiViewDashboardOutline" size="18" />{{ $t(`navbar.menu.${group.key}`) }}
-                    </NuxtLink>
-                    <p v-else class="px-5 pb-1 pt-3 text-xs font-semibold uppercase tracking-wide text-ink-faint">
-                        {{ $t(`navbar.menu.${group.key}`) }}
-                    </p>
-                    <div v-for="section in menuSections(group)" :key="section.title ?? group.key" :class="{ contents: !section.title }">
-                      <h3 v-if="section.title && section.title !== group.key" class="px-5 pt-2 pb-1 text-xs font-medium text-ink-muted">{{ $t(`navbar.menu.${section.title}`) }}</h3>
-                      <template v-for="item in section.items" :key="item.key">
-                        <button v-if="item.requiresAuth && !isAuth" type="button"
-                            class="nd-sidebar-link flex w-full cursor-pointer items-start gap-3 px-5 py-2.5 text-start text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-neutral-300 dark:hover:bg-neutral-700"
-                            @click="closeNavSidebar(); showLoginModal('mining')">
-                            <UiBaseIcon :path="item.icon" :size="18" class="mt-0.5 shrink-0" />
-                            <span class="min-w-0">
-                                <span class="flex items-center gap-1.5">
-                                    {{ $t(`navbar.buttons.${item.key}`) }}
+                <div class="flex flex-col py-2">
+                    <div v-for="section in menuSections(activeNavGroup)" :key="section.title ?? activeNavGroup.key" :class="{ contents: !section.title }">
+                        <h3 v-if="section.title && section.title !== activeNavGroup.key" class="px-5 pt-3 pb-1 text-xs font-semibold uppercase tracking-wide text-ink-faint">
+                            {{ $t(`navbar.menu.${section.title}`) }}
+                        </h3>
+                        <template v-for="item in section.items" :key="item.key">
+                            <button v-if="item.requiresAuth && !isAuth" type="button"
+                                class="nd-sidebar-link flex w-full cursor-pointer items-start gap-3 px-5 py-2.5 text-start text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-neutral-300 dark:hover:bg-neutral-700"
+                                @click="closeNavSidebar(); showLoginModal('mining')">
+                                <UiBaseIcon :path="item.icon" :size="18" class="mt-0.5 shrink-0" />
+                                <span class="min-w-0">
+                                    <span class="flex items-center gap-1.5">
+                                        {{ $t(`navbar.buttons.${item.key}`) }}
+                                    </span>
+                                    <span class="block text-xs font-normal text-ink-muted">{{ $t(`navbar.descriptions.${item.key}`) }}</span>
                                 </span>
-                                <span class="block text-xs font-normal text-ink-muted">{{ $t(`navbar.descriptions.${item.key}`) }}</span>
-                            </span>
-                        </button>
-                        <NuxtLink v-else
-                            :to="localePath(item.to)"
-                            class="nd-sidebar-link flex items-start gap-3 px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-neutral-300 dark:hover:bg-neutral-700">
-                            <UiBaseIcon :path="item.icon" :size="18" class="mt-0.5 shrink-0" />
-                            <span class="min-w-0">
-                                <span class="flex items-center gap-1.5">
-                                    {{ $t(`navbar.buttons.${item.key}`) }}
-                                    <ClientOnly>
-                                        <span v-if="item.pollDot && hasPendingPoll" class="size-1.5 rounded-full bg-brand" />
-                                    </ClientOnly>
+                            </button>
+                            <NuxtLink v-else
+                                :to="localePath(item.to)"
+                                class="nd-sidebar-link flex items-start gap-3 px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-neutral-300 dark:hover:bg-neutral-700">
+                                <UiBaseIcon :path="item.icon" :size="18" class="mt-0.5 shrink-0" />
+                                <span class="min-w-0">
+                                    <span class="flex items-center gap-1.5">
+                                        {{ $t(`navbar.buttons.${item.key}`) }}
+                                        <ClientOnly>
+                                            <span v-if="item.pollDot && hasPendingPoll" class="size-1.5 rounded-full bg-brand" />
+                                        </ClientOnly>
+                                    </span>
+                                    <span class="block text-xs font-normal text-ink-muted">{{ $t(`navbar.descriptions.${item.key}`) }}</span>
                                 </span>
-                                <span class="block text-xs font-normal text-ink-muted">{{ $t(`navbar.descriptions.${item.key}`) }}</span>
-                            </span>
-                        </NuxtLink>
-                      </template>
+                            </NuxtLink>
+                        </template>
                     </div>
-                </template>
-                <div class="nd-menu-divider my-2" />
-                <NuxtLink to="/docs/api/index.html" external data-testid="nav-api-mobile"
-                    class="nd-sidebar-link flex items-center gap-3 px-5 py-3 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-neutral-300 dark:hover:bg-neutral-700">
-                    {{ $t("navbar.buttons.api") }}
-                </NuxtLink>
-                <NuxtLink :to="localePath('/plus')" data-testid="nav-plus-mobile"
-                    class="nd-sidebar-link flex items-center gap-3 px-5 py-3 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-neutral-300 dark:hover:bg-neutral-700">
-                    {{ $t("navbar.buttons.supporters") }}
-                </NuxtLink>
-                <!-- The floating button is hidden below `sm`, so on a phone this
-                     is the way into the feedback panel. -->
-                <button type="button" data-testid="feedback-nav-link" aria-haspopup="dialog"
-                    @click="openFeedbackPanel"
-                    class="nd-sidebar-link flex items-center gap-3 px-5 py-3 w-full text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-neutral-300 dark:hover:bg-neutral-700">
-                    <UiBaseIcon :path="mdiMessageTextOutline" :size="18" />
-                    {{ $t("feedback.open") }}
-                </button>
-            </div>
+                </div>
+            </template>
 
-            <div class="border-t border-hairline py-2">
-                <ClientOnly>
-                    <template v-if="isAuth">
-                        <NuxtLink :to="localePath('/user/settings')"
-                            class="nd-sidebar-link flex items-center gap-3 px-5 py-3 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-neutral-300 dark:hover:bg-neutral-700">
-                            <UiBaseIcon :path="mdiCogOutline" :size="18" />
-                            {{ $t('navbar.buttons.settings') }}
+            <template v-else>
+                <div class="px-4 py-3 border-b border-hairline">
+                    <div class="relative">
+                        <input v-model="sidebarSearch" v-on="sidebarEnterSubmit"
+                            class="nd-input pl-9"
+                            :placeholder="$t('common.searchAnything')" />
+                        <UiBaseIcon :path="mdiMagnify" :size="16"
+                            class="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none" />
+                    </div>
+                </div>
+
+                <div class="flex flex-col py-2">
+                    <template v-for="group in groups" :key="group.key">
+                        <NuxtLink v-if="group.to" :to="localePath(group.to)" :data-testid="`nav-${group.key}-mobile`" :prefetch="false"
+                            class="nd-sidebar-link flex items-center gap-3 px-5 py-3 text-sm font-medium text-ink">
+                            <UiBaseIcon :path="mdiViewDashboardOutline" size="18" />{{ $t(`navbar.menu.${group.key}`) }}
                         </NuxtLink>
-                        <NuxtLink v-if="isAdmin" :to="localePath('/admin')" data-testid="nav-admin-mobile"
-                            class="nd-sidebar-link flex items-center gap-3 px-5 py-3 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-neutral-300 dark:hover:bg-neutral-700">
-                            <UiBaseIcon :path="mdiShieldCrownOutline" :size="18" />
-                            {{ $t('navbar.buttons.admin') }}
-                        </NuxtLink>
-                    </template>
-                    <button type="button" v-if="!isAuth" @click="openLoginModal"
-                        class="nd-sidebar-link flex items-center gap-3 px-5 py-3 w-full text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-neutral-300 dark:hover:bg-neutral-700">
-                        <UiBaseIcon :path="mdiLogin" :size="18" />
-                        {{ $t('navbar.buttons.login') }}
-                    </button>
-                    <button type="button" @click="toggleTheme"
-                        class="nd-sidebar-link flex items-center gap-3 px-5 py-3 w-full text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-neutral-300 dark:hover:bg-neutral-700">
-                        <UiBaseIcon :path="isLightTheme ? mdiWeatherNight : mdiWhiteBalanceSunny" :size="18" />
-                        {{ $t(isLightTheme ? 'navbar.buttons.darkMode' : 'navbar.buttons.lightMode') }}
-                    </button>
-                    <button type="button" v-if="isAuth" @click="logout"
-                        class="nd-sidebar-link flex items-center gap-3 px-5 py-3 w-full text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-neutral-300 dark:hover:bg-neutral-700">
-                        <UiBaseIcon :path="mdiLogout" :size="18" />
-                        {{ $t('navbar.buttons.logout') }}
-                    </button>
-                    <template #fallback>
-                        <button type="button"
-                            class="nd-sidebar-link flex items-center gap-3 px-5 py-3 w-full text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-neutral-300 dark:hover:bg-neutral-700"
+                        <button
+                            v-else
+                            type="button"
+                            :data-testid="`nav-category-${group.key}`"
+                            class="nd-sidebar-link flex w-full cursor-pointer items-center justify-between gap-3 px-5 py-3 text-start text-sm font-semibold text-gray-800 hover:bg-gray-100 dark:text-neutral-200 dark:hover:bg-neutral-700"
+                            @click="activeNavGroupKey = group.key"
                         >
-                            <UiBaseIcon :path="mdiLogin" :size="18" />
+                            <span class="flex items-center gap-3">
+                                <UiBaseIcon v-if="navGroupIcons[group.key]" :path="navGroupIcons[group.key]!" :size="18" class="shrink-0 text-ink-muted" />
+                                {{ $t(`navbar.menu.${group.key}`) }}
+                                <ClientOnly>
+                                    <span v-if="groupHasPollDot(group)" class="size-1.5 rounded-full bg-brand" />
+                                </ClientOnly>
+                            </span>
+                            <UiBaseIcon :path="mdiChevronRight" :size="18" class="shrink-0 text-ink-faint" />
+                        </button>
+                    </template>
+                    <div class="nd-menu-divider my-2" />
+                    <NuxtLink to="/docs/api/index.html" external data-testid="nav-api-mobile"
+                        class="nd-sidebar-link flex items-center gap-3 px-5 py-3 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-neutral-300 dark:hover:bg-neutral-700">
+                        <UiBaseIcon :path="mdiCodeTags" :size="18" class="shrink-0 text-ink-muted" />
+                        {{ $t("navbar.buttons.api") }}
+                    </NuxtLink>
+                    <NuxtLink :to="localePath('/plus')" data-testid="nav-plus-mobile"
+                        class="nd-sidebar-link flex items-center gap-3 px-5 py-3 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-neutral-300 dark:hover:bg-neutral-700">
+                        <UiBaseIcon :path="mdiHeartOutline" :size="18" class="shrink-0 text-ink-muted" />
+                        {{ $t("navbar.buttons.supporters") }}
+                    </NuxtLink>
+                </div>
+
+                <div class="border-t border-hairline py-2">
+                    <ClientOnly>
+                        <template v-if="isAuth">
+                            <NuxtLink :to="localePath('/user/settings')"
+                                class="nd-sidebar-link flex items-center gap-3 px-5 py-3 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-neutral-300 dark:hover:bg-neutral-700">
+                                <UiBaseIcon :path="mdiCogOutline" :size="18" class="shrink-0 text-ink-muted" />
+                                {{ $t('navbar.buttons.settings') }}
+                            </NuxtLink>
+                            <NuxtLink v-if="isAdmin" :to="localePath('/admin')" data-testid="nav-admin-mobile"
+                                class="nd-sidebar-link flex items-center gap-3 px-5 py-3 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-neutral-300 dark:hover:bg-neutral-700">
+                                <UiBaseIcon :path="mdiShieldCrownOutline" :size="18" class="shrink-0 text-ink-muted" />
+                                {{ $t('navbar.buttons.admin') }}
+                            </NuxtLink>
+                        </template>
+                        <!-- The floating button is hidden below `sm`, so on a phone this
+                             is the way into the feedback panel. -->
+                        <button type="button" data-testid="feedback-nav-link" aria-haspopup="dialog"
+                            @click="openFeedbackPanel"
+                            class="nd-sidebar-link flex items-center gap-3 px-5 py-3 w-full text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-neutral-300 dark:hover:bg-neutral-700">
+                            <UiBaseIcon :path="mdiMessageTextOutline" :size="18" class="shrink-0 text-ink-muted" />
+                            {{ $t("feedback.open") }}
+                        </button>
+                        <button type="button" v-if="!isAuth" @click="openLoginModal"
+                            class="nd-sidebar-link flex items-center gap-3 px-5 py-3 w-full text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-neutral-300 dark:hover:bg-neutral-700">
+                            <UiBaseIcon :path="mdiLogin" :size="18" class="shrink-0 text-ink-muted" />
                             {{ $t('navbar.buttons.login') }}
                         </button>
-                    </template>
-                </ClientOnly>
-            </div>
+                        <button type="button" @click="toggleTheme"
+                            class="nd-sidebar-link flex items-center gap-3 px-5 py-3 w-full text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-neutral-300 dark:hover:bg-neutral-700">
+                            <UiBaseIcon :path="isLightTheme ? mdiWeatherNight : mdiWhiteBalanceSunny" :size="18" class="shrink-0 text-ink-muted" />
+                            {{ $t(isLightTheme ? 'navbar.buttons.darkMode' : 'navbar.buttons.lightMode') }}
+                        </button>
+                        <button type="button" v-if="isAuth" @click="logout"
+                            class="nd-sidebar-link flex items-center gap-3 px-5 py-3 w-full text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-neutral-300 dark:hover:bg-neutral-700">
+                            <UiBaseIcon :path="mdiLogout" :size="18" class="shrink-0 text-ink-muted" />
+                            {{ $t('navbar.buttons.logout') }}
+                        </button>
+                        <template #fallback>
+                            <button type="button"
+                                class="nd-sidebar-link flex items-center gap-3 px-5 py-3 w-full text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-neutral-300 dark:hover:bg-neutral-700"
+                            >
+                                <UiBaseIcon :path="mdiLogin" :size="18" />
+                                {{ $t('navbar.buttons.login') }}
+                            </button>
+                        </template>
+                    </ClientOnly>
+                </div>
+            </template>
 
             <div class="mt-auto border-t border-hairline py-3 px-5">
                 <div class="flex items-center justify-between">

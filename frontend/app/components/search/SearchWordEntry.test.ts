@@ -401,7 +401,7 @@ describe('definition box settings popover', () => {
     await wrapper.get('[data-testid="word-entry-settings-btn"]').trigger('click');
     expect(wrapper.find('[data-testid="word-entry-settings-menu"]').exists()).toBe(true);
     expect(wrapper.get('[data-testid="word-entry-manage-dicts"]').findComponent(RouterLinkStub).props('to')).toBe(
-      '/user/dictionaries',
+      '/tools/dictionaries',
     );
 
     await wrapper.get('[data-testid="word-entry-pref-collapsed"]').setValue(true);

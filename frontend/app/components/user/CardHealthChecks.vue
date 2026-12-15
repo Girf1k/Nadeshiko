@@ -779,7 +779,7 @@ const showPartialMapping = computed(
       >
         <p>{{ t('cardHealth.needMapping') }}</p>
         <template #actions>
-          <NuxtLink class="nd-btn shrink-0" :to="localePath('/studio/anki')">{{ t('mining.leeches.openAnkiSetup') }}</NuxtLink>
+          <NuxtLink class="nd-btn shrink-0" :to="localePath('/tools/anki')">{{ t('mining.leeches.openAnkiSetup') }}</NuxtLink>
         </template>
       </UiCallout>
       <CardHealthSetup v-else-if="(view === 'cards' || view === 'attention') && !collection.length && !offline && !mobile && !busy && !indexing && !error && rows && !displayRows.length" step="empty" />
@@ -803,7 +803,7 @@ const showPartialMapping = computed(
           </template>
         </i18n-t>
         <template #actions>
-          <NuxtLink class="nd-btn shrink-0" :to="localePath('/studio/anki')">{{ t('mining.leeches.openAnkiSetup') }}</NuxtLink>
+          <NuxtLink class="nd-btn shrink-0" :to="localePath('/tools/anki')">{{ t('mining.leeches.openAnkiSetup') }}</NuxtLink>
         </template>
       </UiCallout>
       <UiCallout

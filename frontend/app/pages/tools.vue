@@ -14,8 +14,8 @@ definePageMeta({
     'locale-preference',
     (to) => {
       const path = to.path.replace(/\/+$/, '');
-      if (splitLocalePrefix(path).localizedPath === '/studio') {
-        return navigateTo({ path: path + '/vocabulary', query: to.query, hash: to.hash }, { replace: true });
+      if (splitLocalePrefix(path).localizedPath === '/tools') {
+        return navigateTo({ path: `${path}/vocabulary`, query: to.query, hash: to.hash }, { replace: true });
       }
     },
   ],
@@ -32,11 +32,14 @@ useSeoMeta({
   title: () => {
     const path = splitLocalePrefix(route.path).localizedPath.replace(/\/+$/, '');
     const titles: Record<string, string> = {
-      '/studio/vocabulary': t('accountSettings.tabs.vocabulary'),
-      '/studio/card-health': t('mining.tabs.leeches'),
-      '/studio/anki': 'Anki',
+      '/tools/vocabulary': t('accountSettings.tabs.vocabulary'),
+      '/tools/card-health': t('mining.tabs.leeches'),
+      '/tools/anki': 'Anki',
+      '/tools/dictionaries': t('accountSettings.tabs.dictionaries'),
+      '/tools/collections': t('accountSettings.tabs.collections'),
     };
-    return titles[path] ? titles[path] + ' · Nadeshiko Studio' : 'Nadeshiko Studio';
+    const toolsTitle = t('navbar.menu.tools');
+    return titles[path] ? `${titles[path]} · ${toolsTitle}` : toolsTitle;
   },
 });
 

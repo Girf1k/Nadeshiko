@@ -2220,7 +2220,7 @@ onBeforeUnmount(() => {
         <button type="button" class="nd-btn" :disabled="syncing || metadataLoading || locked" @click="checkAnkiConnection(true)">
           <UiBaseIcon :path="mdiRefresh" size="16" />{{ t('cardHealth.reconnect') }}
         </button>
-        <NuxtLink :to="localePath('/studio/anki')" class="inline-flex items-center gap-1 text-ink-muted hover:text-ink hover:underline">
+        <NuxtLink :to="localePath('/tools/anki')" class="inline-flex items-center gap-1 text-ink-muted hover:text-ink hover:underline">
           {{ t('cardHealth.connectionHelp') }}<UiBaseIcon :path="mdiChevronRight" size="16" />
         </NuxtLink>
       </div>
@@ -2525,7 +2525,7 @@ onBeforeUnmount(() => {
                     <button v-if="rescueBlocker === 'offline'" type="button" class="nd-btn !h-7 !px-2.5 text-xs" @click="checkAnkiConnection(true)">
                       {{ t('mining.leeches.retryAnki') }}
                     </button>
-                    <NuxtLink :to="localePath('/studio/anki')" class="nd-btn !h-7 !px-2.5 text-xs">
+                    <NuxtLink :to="localePath('/tools/anki')" class="nd-btn !h-7 !px-2.5 text-xs">
                       {{ t('mining.leeches.openAnkiSetup') }}
                     </NuxtLink>
                   </div>

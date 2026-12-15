@@ -326,7 +326,7 @@ onBeforeUnmount(()=>{cancel();pause();request?.abort();mediaGeneration++;clearTi
         <UiCallout v-if="!states.size" variant="tip" class="mb-4">
           <p class="max-w-prose">{{ t('myKanji.hint') }}</p>
           <template #actions>
-            <NuxtLink class="nd-btn-accent shrink-0" :to="localePath('/studio/vocabulary')">{{t('mediaBrowse.coverageHookCta')}}</NuxtLink>
+            <NuxtLink class="nd-btn-accent shrink-0" :to="localePath('/tools/vocabulary')">{{t('mediaBrowse.coverageHookCta')}}</NuxtLink>
           </template>
         </UiCallout>
         <p v-if="!visible.length&&(!selection||selection.glyphs.length)" class="py-5 text-sm text-ink-muted">{{t('myKanji.empty')}}</p>
@@ -355,7 +355,7 @@ onBeforeUnmount(()=>{cancel();pause();request?.abort();mediaGeneration++;clearTi
       </template>
       <template v-if="dialog==='sync'">
         <p class="text-sm text-ink-muted">{{t('myKanji.consent')}}</p>
-        <NuxtLink v-if="!response?.notes?.length || !anki.activeProfile" class="nd-btn mt-4" :to="localePath('/studio/vocabulary')">{{t('mediaBrowse.coverageHookCta')}}</NuxtLink>
+        <NuxtLink v-if="!response?.notes?.length || !anki.activeProfile" class="nd-btn mt-4" :to="localePath('/tools/vocabulary')">{{t('mediaBrowse.coverageHookCta')}}</NuxtLink>
         <p v-if="response?.synced" class="mt-4 text-sm">{{t('connections.tracker.lastSynced',{date:new Date(response.synced).toLocaleString(locale)})}} · {{response.fsrs?'FSRS':t('myKanji.interval')}}</p>
       </template>
       <div v-if="dialog==='export'" class="grid grid-cols-2 gap-2">

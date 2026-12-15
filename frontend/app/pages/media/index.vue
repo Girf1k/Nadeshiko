@@ -414,7 +414,7 @@ function openCoverageSetup() {
     useLoginModal().openLoginModal('smart_search');
     return;
   }
-  void router.push(localePath('/studio/vocabulary'));
+  void router.push(localePath('/tools/vocabulary'));
 }
 
 async function openMediaComprehension(mediaInfo: Media, targetLevel: 0 | 1 | 2) {
@@ -777,7 +777,7 @@ watch(
           <span>{{ t('mediaBrowse.coverageHookTitle') }}</span>
         </div>
         <NuxtLink
-          :to="localePath(user.isLoggedIn ? '/studio/vocabulary' : '/mining/vocabulary')"
+          :to="localePath(user.isLoggedIn ? '/tools/vocabulary' : '/mining/vocabulary')"
           class="nd-btn-accent inline-flex h-8 shrink-0 items-center px-3 text-xs font-semibold"
         >
           {{ t('mediaBrowse.coverageHookCta') }}

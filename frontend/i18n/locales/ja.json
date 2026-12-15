@@ -55,7 +55,8 @@
       "grammar": "文法",
       "polls": "アンケート",
       "vocabulary": "語彙",
-      "mining": "Mining"
+      "mining": "Mining",
+      "dictionaries": "辞書"
     },
     "menu": {
       "content": "コンテンツ",
@@ -82,7 +83,8 @@
       "polls": "次に作るものを一緒に決める",
       "mining": "語彙プロフィールとAnki設定",
       "blog": "お知らせ・ガイド・リリースノート",
-      "about": "Nadeshikoについてと仕組み"
+      "about": "Nadeshikoについてと仕組み",
+      "dictionaries": "Yomitan辞書と外部辞書リンク"
     }
   },
   "announcementBanner": {
@@ -563,6 +565,34 @@
         "collectionsLoadFailed": "コレクションを読み込めませんでした。",
         "collectionRemoveFailed": "この例文をコレクションから削除できませんでした。",
         "downloadFailed": "ファイルをダウンロードできませんでした。もう一度お試しください。"
+      },
+      "quickAction": {
+        "customize": "クイックアクションを設定…",
+        "badge": "1クリック",
+        "moreOptions": "その他の追加オプション",
+        "modalTitle": "追加ボタンのクイックアクション",
+        "modalSubtitle": "追加ボタンを直接クリックしたときの動作を選択します。",
+        "close": "閉じる",
+        "cancel": "キャンセル",
+        "save": "保存",
+        "options": {
+          "menu": {
+            "label": "メニューを開く（デフォルト）",
+            "description": "追加をクリックするとメニュー全体が開きます。"
+          },
+          "ankiLast": {
+            "label": "最後に追加したAnkiカードに書き出す",
+            "description": "1クリックで最後に作成したAnkiカードに書き出します。"
+          },
+          "ankiSearch": {
+            "label": "Ankiに書き出す（コレクションを検索）",
+            "description": "1クリックでAnkiカード検索モーダルを開きます。"
+          },
+          "collectionLast": {
+            "label": "最後のコレクションに追加",
+            "description": "1クリックで最後に使ったコレクションに保存します。"
+          }
+        }
       }
     },
     "modalcontext": {
@@ -584,7 +614,9 @@
       "title": "設定",
       "accountTitle": "アカウント",
       "studyTitle": "学習",
-      "advancedTitle": "詳細設定"
+      "advancedTitle": "詳細設定",
+      "toolsMovedNotice": "辞書・コレクション・語彙・Ankiは上部メニューの「ツール」に移動しました。",
+      "dismissNotice": "お知らせを閉じる"
     },
     "themes": {
       "description": "テーマを選ぶか、端末の設定に合わせます。",
@@ -2401,7 +2433,6 @@
   "adminDashboard": {
     "title": "管理ダッシュボード",
     "nav": {
-      "openDashboard": "管理ダッシュボード",
       "refresh": "件数を更新"
     },
     "status": {

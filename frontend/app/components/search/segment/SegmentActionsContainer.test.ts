@@ -9,9 +9,12 @@ import { ref } from 'vue';
 const activeProfile = ref<Record<string, unknown> | null>(null);
 const connectReachable = ref<boolean | null>(null);
 const isLoggedIn = ref(true);
+const quickAction = ref<'menu' | 'anki-last' | 'anki-search' | 'collection-last'>('menu');
+const addSentenceToAnki = vi.fn();
+const routerPush = vi.fn();
 
 vi.stubGlobal('useI18n', () => ({ t: (k: string) => k, locale: ref('en') }));
-vi.stubGlobal('useRouter', () => ({ push: vi.fn() }));
+vi.stubGlobal('useRouter', () => ({ push: routerPush }));
 vi.stubGlobal('useLocalePath', () => (p: string) => `/en${p}`);
 vi.stubGlobal('usePostHog', () => ({ capture: vi.fn() }));
 vi.stubGlobal('useToastSuccess', vi.fn());
@@ -20,6 +23,7 @@ vi.stubGlobal('useNadeshikoSdk', () => ({ addSegmentToCollection: vi.fn() }));
 vi.stubGlobal('useLoginModal', () => ({ openLoginModal: vi.fn(), isLoginModalOpen: ref(false) }));
 vi.stubGlobal('useSignupNudge', () => ({
   nudgeAfterDownload: vi.fn(),
+  nudgeOnAddMenu: vi.fn(),
   nudgeAfterAnkiMenu: vi.fn(),
   recordSearch: vi.fn(),
 }));
@@ -38,6 +42,13 @@ vi.stubGlobal('useCollectionOptions', () => ({
   rememberLast: vi.fn(),
   restoreLastCollection: vi.fn(),
 }));
+vi.stubGlobal('useAddQuickAction', () => ({
+  quickAction,
+  restoreQuickAction: vi.fn(),
+  setQuickAction: vi.fn((next: typeof quickAction.value) => {
+    quickAction.value = next;
+  }),
+}));
 // MOCKED as modules: both stores are imported directly here, so a `stubGlobal`
 // never applies and the real (empty) Pinia stores are used -- which reads as an
 // unconfigured profile and makes every "offered" assertion fail while every
@@ -53,6 +64,7 @@ vi.mock('@/stores/anki', async (importOriginal) => {
       get connectReachable() {
         return connectReachable.value;
       },
+      addSentenceToAnki,
       addResultToAnki: vi.fn(),
     }),
   };
@@ -99,19 +111,22 @@ const mounted: { unmount: () => void }[] = [];
 
 /** Renders menu items flat, carrying the state the gating decides. */
 const ItemStub = {
-  props: ['text', 'isDisabled', 'tooltip'],
+  props: ['text', 'isDisabled', 'tooltip', 'badge'],
   emits: ['click'],
   template: `<button class="item" :data-text="text" :data-disabled="String(!!isDisabled)"
-    :data-tooltip="tooltip ?? ''" @click="$emit('click')">{{ text }}</button>`,
+    :data-tooltip="tooltip ?? ''" :data-badge="badge ?? ''" @click="$emit('click')">{{ text }}</button>`,
 };
 
-function render(picking = false) {
+function render(picking = false, extraProps: Record<string, unknown> = {}) {
   const wrapper = mount(SegmentActionsContainer, {
-    props: { content: content(), picking } as never,
+    props: { content: content(), picking, ...extraProps } as never,
     global: {
       mocks: { $t: (k: string) => k },
       stubs: {
-        SearchDropdownContainer: { template: '<div><slot /><slot name="content" /></div>' },
+        SearchDropdownContainer: {
+          template:
+            '<div><slot :is-open="false" :toggle="() => {}" :close="() => {}" dropdown-id="dd-1" /><slot name="content" /></div>',
+        },
         SearchDropdownContent: { template: '<div><slot /></div>' },
         SearchDropdownMainButton: { template: '<button><slot /></button>' },
         SearchDropdownItem: ItemStub,
@@ -143,6 +158,7 @@ beforeEach(() => {
   activeProfile.value = profile();
   connectReachable.value = null;
   isLoggedIn.value = true;
+  quickAction.value = 'menu';
 });
 
 afterEach(() => {
@@ -289,5 +305,65 @@ describe('the key field, which only the note picker needs', () => {
     const wrapper = render();
 
     expect(tooltip(wrapper, PICKER)).toBe('anki.keyFieldRequired');
+  });
+});
+
+describe('Add button quick action', () => {
+  test('renders a regular dropdown trigger by default and exposes customize item', async () => {
+    const wrapper = render();
+
+    expect(wrapper.find('[data-testid="save-split-button"]').exists()).toBe(false);
+    const customize = wrapper.find('[data-testid="customize-quick-action"]');
+    expect(customize.exists()).toBe(true);
+
+    await customize.trigger('click');
+    expect(wrapper.emitted('open-quick-action-modal')).toHaveLength(1);
+  });
+
+  test('renders split button for anki-last, exports on 1 click, and badges the menu item', async () => {
+    quickAction.value = 'anki-last';
+    const wrapper = render();
+
+    expect(wrapper.find('[data-testid="save-split-button"]').exists()).toBe(true);
+    expect(item(wrapper, LAST).attributes('data-badge')).toBe('searchpage.main.quickAction.badge');
+    expect(item(wrapper, PICKER).attributes('data-badge')).toBe('');
+
+    await wrapper.find('[data-testid="quick-add-button"]').trigger('click');
+    expect(addSentenceToAnki).toHaveBeenCalledTimes(1);
+  });
+
+  test('quick-add redirects to Anki settings when Anki is unavailable', async () => {
+    quickAction.value = 'anki-last';
+    connectReachable.value = false;
+    const wrapper = render();
+
+    await wrapper.find('[data-testid="quick-add-button"]').trigger('click');
+    expect(addSentenceToAnki).not.toHaveBeenCalled();
+    expect(routerPush).toHaveBeenCalledWith('/en/tools/anki');
+  });
+
+  test('renders split button for anki-search and opens the Anki modal on 1 click', async () => {
+    quickAction.value = 'anki-search';
+    const wrapper = render();
+
+    await wrapper.find('[data-testid="quick-add-button"]').trigger('click');
+    expect(wrapper.emitted('open-anki-modal')).toHaveLength(1);
+  });
+
+  test('stays a regular dropdown when signed out even if a quick action is stored', () => {
+    isLoggedIn.value = false;
+    quickAction.value = 'anki-last';
+    const wrapper = render();
+
+    expect(wrapper.find('[data-testid="save-split-button"]').exists()).toBe(false);
+  });
+
+  test('omits expand items when hideExpand is true while keeping report', () => {
+    const wrapper = render(false, { hideExpand: true });
+
+    expect(wrapper.find('[data-testid="expand-previous-action"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="expand-both-action"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="expand-next-action"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="report-segment-action"]').exists()).toBe(true);
   });
 });

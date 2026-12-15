@@ -979,7 +979,7 @@ const mineBlockedMessage = computed(() => {
 
 const openAnkiSettings = () => {
   closeTooltip();
-  void router.push(localePath('/studio/anki'));
+  void router.push(localePath('/tools/anki'));
 };
 
 const dictionaryLinks = computed(() => {

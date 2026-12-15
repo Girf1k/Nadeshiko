@@ -11,7 +11,10 @@ import {
 } from '@mdi/js';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
+import type { UserReportTarget } from '@brigadasos/nadeshiko-sdk';
+import { ankiStore } from '~/stores/anki';
 import { PLAYBACK_RATES, REPEAT_TIMES, SHADOW_GAPS, usePlayerStore, type ShadowGap } from '~/stores/player';
+import type { SearchResult } from '~/types/search';
 import { escapeCorpusText, segmentTextHtml } from '~/utils/safeHighlight';
 import { usePlayerLabels } from '~/composables/usePlayerLabels';
 import PlayerSeekIcon from './SeekIcon.vue';
@@ -62,6 +65,47 @@ const {
 const { modeFor } = useTranslationVisibility();
 const { withKey, playLabel } = usePlayerLabels();
 const { languages: translationLanguages } = useTranslationLanguages();
+const { isAnyModalOpen } = useModalState();
+
+const contextResult = ref<SearchResult | null>(null);
+const ankiNoteResult = ref<SearchResult | null>(null);
+const showQuickActionModal = ref(false);
+const segmentToEdit = ref<SearchResult | null>(null);
+const reportTarget = ref<{
+  target: UserReportTarget;
+  segment: SearchResult;
+  mediaName?: string;
+} | null>(null);
+
+const openContextModal = (result: SearchResult) => {
+  contextResult.value = result;
+};
+
+const openAnkiModal = (result: SearchResult) => {
+  ankiNoteResult.value = result;
+};
+
+const openEditModal = (result: SearchResult) => {
+  segmentToEdit.value = result;
+};
+
+const onEditSuccess = (updated: SearchResult) => {
+  if (currentResult.value?.segment.publicId === updated.segment.publicId) {
+    currentResult.value.segment = { ...updated.segment };
+  }
+};
+
+const openReportModal = (result: SearchResult) => {
+  reportTarget.value = {
+    target: {
+      type: 'SEGMENT',
+      mediaPublicId: result.media.publicId,
+      segmentPublicId: result.segment.publicId,
+    },
+    segment: result,
+    mediaName: mediaName(result.media),
+  };
+};
 
 const imageUrl = computed(() => currentResult.value?.segment.urls.imageUrl ?? '');
 
@@ -117,6 +161,7 @@ watch(
 
 /** T lifts every spoiler on the sentence, or puts them back. The player's own keys never use T. */
 const onKeydown = (event: KeyboardEvent) => {
+  if (isAnyModalOpen.value) return;
   const target = event.target as HTMLElement;
   if (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
   if (event.ctrlKey || event.metaKey || event.altKey || event.code !== 'KeyT') return;
@@ -334,8 +379,42 @@ const isPracticeTuned = computed(() => shadowGap.value !== 0 || repeatTimes.valu
         <div v-if="playDots.length" class="flex items-center gap-1.5 pt-1" role="img" :aria-label="playDotsLabel" data-testid="listening-play-dots">
           <span v-for="(done, i) in playDots" :key="i" class="size-1.5 rounded-full" :class="done ? 'bg-ink-muted' : 'bg-[var(--line)]'" />
         </div>
+
+        <div
+          data-testid="listening-actions"
+          class="group flex flex-wrap items-center justify-center pt-1 opacity-75 transition-opacity duration-150 hover:opacity-100 focus-within:opacity-100"
+        >
+          <SearchSegmentActionsContainer
+            :content="currentResult"
+            hide-expand
+            @open-context-modal="openContextModal"
+            @open-anki-modal="openAnkiModal(currentResult)"
+            @open-quick-action-modal="showQuickActionModal = true"
+            @open-edit-modal="openEditModal"
+            @open-report-modal="openReportModal"
+          />
+        </div>
       </div>
     </main>
+
+    <SearchModalContext :sentence="contextResult" @close="contextResult = null" />
+
+    <SearchModalAnkiNotes
+      :sentence="ankiNoteResult"
+      :onClick="(result: SearchResult, id: number) => ankiStore().addSentenceToAnki(result, id)"
+      @close="ankiNoteResult = null"
+    />
+
+    <SearchModalAddQuickAction :open="showQuickActionModal" @close="showQuickActionModal = false" />
+
+    <SearchModalSegmentEdit :segment="segmentToEdit" @update:success="onEditSuccess" @close="segmentToEdit = null" />
+
+    <SearchModalReport
+      :target="reportTarget?.target ?? null"
+      :segment="reportTarget?.segment ?? null"
+      :mediaName="reportTarget?.mediaName"
+      @close="reportTarget = null"
+    />
 
     <!-- The floating player's card, a size up: the same controls in the same order, so nothing
          has to be learnt twice. -->

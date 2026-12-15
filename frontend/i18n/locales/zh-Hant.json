@@ -55,7 +55,8 @@
       "grammar": "文法",
       "polls": "投票",
       "vocabulary": "詞彙",
-      "mining": "Mining"
+      "mining": "Mining",
+      "dictionaries": "詞典"
     },
     "menu": {
       "content": "內容",
@@ -82,7 +83,8 @@
       "polls": "一起決定接下來做什麼",
       "mining": "詞彙檔案與 Anki 設定",
       "blog": "更新動態、使用指南與版本說明",
-      "about": "認識 Nadeshiko 及其運作方式"
+      "about": "認識 Nadeshiko 及其運作方式",
+      "dictionaries": "Yomitan 詞典與查詞連結"
     }
   },
   "announcementBanner": {
@@ -563,6 +565,34 @@
         "collectionsLoadFailed": "無法載入你的例句集。",
         "collectionRemoveFailed": "無法從例句集中移除此例句。",
         "downloadFailed": "無法下載檔案，請重試。"
+      },
+      "quickAction": {
+        "customize": "自訂快速操作…",
+        "badge": "一鍵",
+        "moreOptions": "更多新增選項",
+        "modalTitle": "新增按鈕的快速操作",
+        "modalSubtitle": "選擇直接點擊「新增」按鈕時執行的操作。",
+        "close": "關閉",
+        "cancel": "取消",
+        "save": "儲存",
+        "options": {
+          "menu": {
+            "label": "開啟選單（預設）",
+            "description": "點擊「新增」將開啟完整的下拉選單。"
+          },
+          "ankiLast": {
+            "label": "新增到 Anki 最近新增的卡片",
+            "description": "一鍵匯出到你最近建立的 Anki 卡片。"
+          },
+          "ankiSearch": {
+            "label": "新增到 Anki（搜尋你的牌組）",
+            "description": "一鍵開啟 Anki 卡片選擇器。"
+          },
+          "collectionLast": {
+            "label": "新增到上次使用的收藏",
+            "description": "一鍵儲存到你上次使用的收藏。"
+          }
+        }
       }
     },
     "modalcontext": {
@@ -584,7 +614,9 @@
       "title": "你的設定",
       "accountTitle": "帳戶",
       "studyTitle": "學習",
-      "advancedTitle": "高階"
+      "advancedTitle": "高階",
+      "toolsMovedNotice": "在找詞典、收藏、詞彙或 Anki？它們已移至頂部選單的「工具」中。",
+      "dismissNotice": "關閉提示"
     },
     "themes": {
       "description": "選擇固定主題或跟隨裝置設定。",
@@ -2401,7 +2433,6 @@
   "adminDashboard": {
     "title": "管理控制台",
     "nav": {
-      "openDashboard": "管理控制台",
       "refresh": "重新整理統計"
     },
     "status": {

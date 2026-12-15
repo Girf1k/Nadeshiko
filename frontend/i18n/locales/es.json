@@ -55,7 +55,8 @@
       "grammar": "Gramática",
       "polls": "Encuestas",
       "vocabulary": "Vocabulario",
-      "mining": "Mining"
+      "mining": "Mining",
+      "dictionaries": "Diccionarios"
     },
     "menu": {
       "content": "Contenido",
@@ -82,7 +83,8 @@
       "polls": "Ayuda a decidir qué viene después",
       "mining": "Perfil de vocabulario y conexión con Anki",
       "blog": "Novedades, guías y notas de versión",
-      "about": "Qué es Nadeshiko y cómo funciona"
+      "about": "Qué es Nadeshiko y cómo funciona",
+      "dictionaries": "Diccionarios Yomitan y enlaces de búsqueda"
     }
   },
   "announcementBanner": {
@@ -563,6 +565,34 @@
         "collectionsLoadFailed": "No se pudieron cargar tus colecciones.",
         "collectionRemoveFailed": "No se pudo quitar esa frase de la colección.",
         "downloadFailed": "No se pudo descargar ese archivo. Inténtalo de nuevo."
+      },
+      "quickAction": {
+        "customize": "Personalizar acción rápida…",
+        "badge": "1 clic",
+        "moreOptions": "Más opciones de añadir",
+        "modalTitle": "Acción rápida del botón Añadir",
+        "modalSubtitle": "Elige qué ocurre cuando haces clic directamente en Añadir.",
+        "close": "Cerrar",
+        "cancel": "Cancelar",
+        "save": "Guardar",
+        "options": {
+          "menu": {
+            "label": "Abrir menú (por defecto)",
+            "description": "Al hacer clic en Añadir se abre el menú completo."
+          },
+          "ankiLast": {
+            "label": "Exportar a la última tarjeta añadida en Anki",
+            "description": "Exporta en 1 clic a tu última tarjeta creada en Anki."
+          },
+          "ankiSearch": {
+            "label": "Exportar a Anki (Buscar en tu colección)",
+            "description": "Abre en 1 clic el buscador de tarjetas de Anki."
+          },
+          "collectionLast": {
+            "label": "Añadir a la última colección",
+            "description": "Guarda en 1 clic en tu última colección usada."
+          }
+        }
       }
     },
     "modalcontext": {
@@ -584,7 +614,9 @@
       "title": "Tus ajustes",
       "accountTitle": "Cuenta",
       "studyTitle": "Estudio",
-      "advancedTitle": "Avanzado"
+      "advancedTitle": "Avanzado",
+      "toolsMovedNotice": "¿Buscas Diccionarios, Colecciones, Vocabulario o Anki? Ahora están en Herramientas en la barra superior.",
+      "dismissNotice": "Cerrar aviso"
     },
     "themes": {
       "description": "Elige un tema fijo o sigue el de tu dispositivo.",
@@ -2401,7 +2433,6 @@
   "adminDashboard": {
     "title": "Panel de administración",
     "nav": {
-      "openDashboard": "Panel de administración",
       "refresh": "Actualizar contadores"
     },
     "status": {

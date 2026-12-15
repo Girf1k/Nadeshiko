@@ -50,7 +50,7 @@ describe('legacy /mining entry', () => {
     isLoggedIn.value = true;
     render('/es/mining/leeches');
     expect(openLoginModal).not.toHaveBeenCalled();
-    expect(navigateTo).toHaveBeenCalledWith(expect.objectContaining({ path: '/en/studio/card-health' }), {
+    expect(navigateTo).toHaveBeenCalledWith(expect.objectContaining({ path: '/en/tools/card-health' }), {
       replace: true,
     });
   });

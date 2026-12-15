@@ -50,9 +50,9 @@ describe('NavMenu', () => {
     expect(
       wrapper.findAll('button[data-testid^="nav-menu-"]').map((button) => button.attributes('data-testid')),
     ).toEqual(['nav-menu-explore', 'nav-menu-tools', 'nav-menu-community']);
-    await wrapper.get('[data-testid="nav-studio-vocabulary"]').trigger('click');
+    await wrapper.get('[data-testid="nav-tools-vocabulary"]').trigger('click');
     expect(openLoginModal).toHaveBeenCalledWith('mining');
-    expect(wrapper.get('[data-testid="nav-studio-kanji"]').attributes('href')).toBe('/es/kanji?view=progress');
+    expect(wrapper.get('[data-testid="nav-tools-kanji"]').attributes('href')).toBe('/es/kanji?view=progress');
     expect(wrapper.find('a[href="/docs/api/index.html"]').exists()).toBe(false);
     expect(wrapper.find('a[href*="discord.gg"]').exists()).toBe(false);
     const links = wrapper.findAll('.group a').map((link) => link.attributes('href'));
@@ -78,14 +78,15 @@ describe('NavMenu', () => {
     expect(menu.get('button').attributes('data-testid')).toBe('nav-menu-tools');
     expect(menu.findAll('h3').map((title) => title.text())).toEqual(['navbar.menu.library', 'navbar.menu.anki']);
     expect(menu.findAll('h3').map((title) => title.element.parentElement?.querySelectorAll('a').length)).toEqual([
-      3, 2,
+      3, 3,
     ]);
     expect(menu.findAll('a').map((link) => link.attributes('href'))).toEqual([
-      '/es/studio/vocabulary',
+      '/es/tools/vocabulary',
       '/es/kanji?view=progress',
-      '/es/user/collections',
-      '/es/studio/card-health',
-      '/es/studio/anki',
+      '/es/tools/collections',
+      '/es/tools/card-health',
+      '/es/tools/anki',
+      '/es/tools/dictionaries',
     ]);
   });
 
