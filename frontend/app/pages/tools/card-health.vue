@@ -47,6 +47,7 @@ import { POSITION } from 'vue-toastification';
 import { isSmartSearchFilterAllowed } from '@brigadasos/nadeshiko-shared/smartSearchAccess';
 import { clearLocalHealth } from '~/utils/cardHealthReset';
 import { type ClearTarget, type ResetMarker, healthSync, restoreRescues, rescueEvents, type HealthReport } from '~/utils/cardHealthSync';
+import { FALLBACK_LEECH_THRESHOLD, frequentLapses, readLeechThreshold } from '~/utils/leechThreshold';
 import { requestRescueQuota, type RescueQuota } from '~/utils/cardRescueQuota';
 import { ankiSentenceTarget, mappings, summarizeNote, type HealthRow, type ReviewInfo } from '~/utils/cardHealth';
 import CardHealthSetup from '~/components/user/CardHealthSetup.vue';
@@ -55,7 +56,7 @@ import SegmentContainer from '~/components/search/segment/SegmentContainer.vue';
 import CardHealthText from '~/components/user/CardHealthText.vue';
 import CardHealthComparison from '~/components/user/CardHealthComparison.vue';
 import CardHealthChecks from '~/components/user/CardHealthChecks.vue';
-import { readLeechIndex, saveLeechIndex, scanLeeches, type LeechIndex, type HealthSession, type QueueScan } from '~/utils/liveLeeches';
+import { readLeechIndex, readUrgency, saveLeechIndex, scanLeeches, urgencyTier, type LeechIndex, type HealthSession, type QueueScan } from '~/utils/liveLeeches';
 import RescueProgress from '~/components/user/RescueProgress.vue';
 import { rescueState, afterRescue, type FollowUp, readLastLapses, readLeechMetadata, type LeechMetadata } from '~/utils/leechMetadata';
 import { useVocabulary } from '~/composables/useVocabulary';
@@ -140,8 +141,11 @@ const lastChecked = ref(0);
 const loading = ref(true);
 const loadError = ref(false);
 const loadingMore = ref(false);
-const DEFAULT_LAPSES = 4;
+// Frequent lapses start at half of Anki's leech threshold, read from the deck options.
+const DEFAULT_LAPSES = frequentLapses(FALLBACK_LEECH_THRESHOLD);
 const minimumLapses = ref(DEFAULT_LAPSES);
+const leechThreshold = ref(FALLBACK_LEECH_THRESHOLD);
+const urgency = shallowRef<Awaited<ReturnType<typeof readUrgency>> | null>(null);
 
 const total = ref(0);
 const hasAnkiSource = ref(false);
@@ -221,7 +225,7 @@ const historyRecords = computed(() => Object.entries(historyDates.value).map(([i
   noteId: Number(id), updatedAt, headword: undoByNoteId.value[Number(id)]?.headword ?? syncedWords.value[Number(id)] ?? '',
 })).sort((a,b) => b.updatedAt - a.updatedAt));
 const drawerOpen = ref(false);
-type RescueTab = 'leeches' | 'risk' | 'rescued' | 'cards' | 'difficult' | 'issues' | 'settings';
+type RescueTab = 'due' | 'leeches' | 'risk' | 'rescued' | 'cards' | 'difficult' | 'issues' | 'settings';
 const studioRoute = useRoute();
 const rescueTab = ref<RescueTab>('cards');
 const visibleWordIds = shallowRef<number[]>([]);
@@ -316,12 +320,13 @@ const queues = computed(() => {
   }
   return { leeches, risk };
 });
-const showCards = computed(() => rescueTab.value === 'cards' || rescueTab.value === 'difficult' || rescueTab.value === 'issues' || rescueTab.value === 'settings');
+const showCards = computed(() => rescueTab.value === 'cards' || rescueTab.value === 'due' || rescueTab.value === 'difficult' || rescueTab.value === 'issues' || rescueTab.value === 'settings');
 const queue = computed(() => rescueTab.value === 'leeches' || rescueTab.value === 'risk' ? queues.value[rescueTab.value] : []);
 const suspendedCount = computed(() => queue.value.filter(item => item.suspendedCount > 0).length);
 const allNotes = ref(false);
 const attentionCount = inject('cardHealthCount', ref<number | null>(null));
-const difficultCount = ref<number | null>(null);
+// Known once Anki says which listed cards are due; imported results have no schedule.
+const dueCount = ref<number | null>(null);
 const rescueDetails = shallowRef<Record<number, LeechMetadata>>({});
 // Read rescue outcomes, independently of the visible table page.
 watch([historyRecords, ankiConnected, connecting, lastChecked], async ([records, connected, busy], _, cleanup) => {
@@ -368,12 +373,18 @@ watch(summary, tiles => {
 const issueCount = ref<number | null>(null);
 const rescueTabs = computed(() => [
   { id: 'cards', label: t('cardHealth.attention'), count: attentionCount.value },
+  { id: 'rescued', label: t('mining.leeches.rescued'), count: historyRecords.value.length },
+  // Deck hygiene is optional: no count, so it never competes with the rescue list.
+  { id: 'issues', label: t('cardHealth.cleanup'), count: null },
+] as const);
+// Leeches and frequent lapses are filters of the one rescue list, not tabs.
+const attentionFilters = computed(() => [
+  { id: 'cards', label: t('cardHealth.all'), count: null },
+  { id: 'due', label: t('cardHealth.dueSoon'), count: dueCount.value },
   { id: 'leeches', label: t('vocabulary.wordsTable.leeches'), count: queues.value.leeches.length },
   { id: 'risk', label: t('mining.leeches.frequentLapses'), count: queues.value.risk.length },
-  { id: 'difficult', label: t('cardHealth.difficult'), count: difficultCount.value },
-  { id: 'issues', label: t('cardHealth.otherIssues'), count: issueCount.value },
-  { id: 'rescued', label: t('mining.leeches.rescued'), count: historyRecords.value.length },
 ] as const);
+const inAttention = computed(() => rescueTab.value === 'cards' || rescueTab.value === 'due' || rescueTab.value === 'leeches' || rescueTab.value === 'risk');
 const partialCount = computed(() => live.value ? !lastChecked.value : nextOffset.value < total.value);
 const reviews = computed(() => {
   const records: ReviewInfo[] = [];
@@ -388,6 +399,7 @@ const reviews = computed(() => {
         get reading() { return item.reading; },
         get gloss() { return item.gloss; },
         lapses: item.lapses, decks: details?.decks, lastLapse: details?.lastLapse,
+        urgency: item.ankiNoteId ? urgencyTier(item.ankiNoteId, urgency.value, item.suspendedCount > 0) : undefined,
       });
     }
   }
@@ -969,7 +981,7 @@ watch(trackingKey, key => {
   ankiConnected.value = false;
   generation++;
   loading.value = true;
-  minimumLapses.value = savedThreshold();
+  restoreThreshold();
   initializing.value = true;
   void initializeAccount().then(() => {
     if (disposed || key !== trackingKey.value) return;
@@ -1251,38 +1263,25 @@ async function loadUndoRecords() {
   undoByNoteId.value = { ...byNote, ...undoByNoteId.value };
 }
 
-const lapseKey = computed(() => 'nd:health:lapses:' + JSON.stringify([account.userId, anki.activeProfile?.id]));
-function validThreshold(n: number) {
-  return Number.isInteger(n) && n >= 1 && n <= 50;
-}
-function savedThreshold() {
+const lapseKey = computed(() => 'nd:health:leech:' + JSON.stringify([account.userId, anki.activeProfile?.id]));
+// Remember Anki's leech threshold, so the imported queue matches it while Anki is closed.
+function restoreThreshold() {
+  let value = FALLBACK_LEECH_THRESHOLD;
   try {
-    const value = Number(localStorage.getItem(lapseKey.value));
-    if (validThreshold(value)) return value;
+    const saved = Number(localStorage.getItem(lapseKey.value));
+    if (Number.isInteger(saved) && saved >= 1 && saved <= 99) value = saved;
   } catch { /* Preferences can be disabled. */ }
-  return DEFAULT_LAPSES;
+  leechThreshold.value = value;
+  minimumLapses.value = frequentLapses(value);
 }
-function changeThreshold(event: Event) {
-  const input = event.target as HTMLInputElement;
-  const value = input.valueAsNumber;
-  if (!validThreshold(value)) {
-    input.value = String(minimumLapses.value);
-    return;
-  }
-  if (value === minimumLapses.value) return;
-  minimumLapses.value = value;
+function applyLeechThreshold(value: number) {
+  const changed = value !== leechThreshold.value || frequentLapses(value) !== minimumLapses.value;
+  leechThreshold.value = value;
+  minimumLapses.value = frequentLapses(value);
   try {
     localStorage.setItem(lapseKey.value, String(value));
-  } catch { /* Keep the session setting. */ }
-  if (analysisPaused.value) return;
-  // An imported page for the previous threshold must not replace the new queue.
-  if (!live.value) {
-    generation++;
-    fallbackPending = false;
-    loadingMore.value = false;
-    loading.value = true;
-  }
-  void checkAnkiConnection();
+  } catch { /* Keep the session value. */ }
+  return changed;
 }
 
 const scope = computed(() => ({
@@ -1373,7 +1372,6 @@ async function applyReset(marker:ResetMarker) {
   }
   if (marker.all > last) {
     autoplay.value = true;
-    minimumLapses.value = DEFAULT_LAPSES;
     allNotes.value = false;
     checksPanel.value?.applyPreferences(resetPreferences);
   }
@@ -1498,13 +1496,10 @@ async function readAccount() {
     } else if (index || report || settings?.automatic) analysisPaused.value = false;
     if (client.marker.all && !settings) {
       autoplay.value = true;
-      minimumLapses.value = DEFAULT_LAPSES;
       checksPanel.value?.applyPreferences(resetPreferences);
     }
     if (settings) {
-      minimumLapses.value = settings.minimumLapses;
       try {
-        localStorage.setItem(lapseKey.value, String(settings.minimumLapses));
         localStorage.setItem(autoplayKey(), settings.autoplay ? 'on':'off');
       } catch { /* The account remains authoritative. */ }
       autoplay.value = settings.autoplay;
@@ -1610,7 +1605,7 @@ async function checkAnkiConnection(force = false, initialPermission?: Promise<un
   if (checkingAnki.value || locked.value || disposed || clearing.value || (analysisPaused.value && !force)) return;
   if (force) analysisPaused.value = false;
   const id = ++refreshId;
-  const key = cacheKey.value;
+  let key = cacheKey.value;
   const stale = () => disposed || refreshId !== id || key !== cacheKey.value;
   checkingAnki.value = true;
   let shownRows = 0;
@@ -1622,6 +1617,10 @@ async function checkAnkiConnection(force = false, initialPermission?: Promise<un
       // Once Anki grants access, a slow scan is not a reason to fetch the imported queue.
       clearTimeout(fallbackTimer);
       if (live.value) ankiConnected.value = true;
+      const threshold = await readLeechThreshold((action, params, options) =>
+        readWithTimeout(signal => anki.executeAction(action, params, { ...options, signal }))).catch(() => null);
+      if (stale()) return;
+      if (applyLeechThreshold(threshold ?? FALLBACK_LEECH_THRESHOLD)) key = cacheKey.value;
       const session: HealthSession = (!force && recentSession()) || {
         key: sessionKey.value, started: 0, rows: new Map(), snapshots: {}, otherNotes: new Map(),
       };
@@ -1669,6 +1668,10 @@ async function checkAnkiConnection(force = false, initialPermission?: Promise<un
         showIndex(index, result.snapshots);
         finishQueue?.(result.snapshots);
         ankiConnected.value = true;
+        // Urgency only reorders a loaded queue, so it never delays the scan.
+        void readUrgency(scope.value, (action, params, options) =>
+          readWithTimeout(signal => anki.executeAction(action, params, { ...options, signal })))
+          .then(value => { if (!stale()) urgency.value = value; }, () => {});
         return;
       }
       // Legacy imports can still use individual note inspection.
@@ -2217,10 +2220,12 @@ onMounted(async () => {
     window.addEventListener('focus', refreshQuota);
   }
   loadPreferences();
-  minimumLapses.value = savedThreshold();
+  restoreThreshold();
   try {
-    const tab = studioRoute.query?.tab ?? sessionStorage.getItem(lapseKey.value + ':tab');
-    const saved = rescueTabs.value.find(item => item.id === tab);
+    const stored = studioRoute.query?.tab ?? sessionStorage.getItem(lapseKey.value + ':tab');
+    // Difficult sentences were a separate tab before.
+    const tab = stored === 'difficult' ? 'issues' : stored;
+    const saved = [...rescueTabs.value, ...attentionFilters.value].find(item => item.id === tab);
     if (saved) rescueTab.value = saved.id;
   } catch { /* Storage is optional. */ }
   fallbackTimer = setTimeout(() => {
@@ -2327,25 +2332,32 @@ onBeforeUnmount(() => {
       </div>
     </section>
     <p v-else-if="needsDesktop" class="mb-3 text-sm text-ink-muted" role="status">{{ t('cardHealth.needsDesktop') }}</p>
-    <nav class="health-tabs nd-settings-segments mb-4 flex-wrap" :aria-label="t('mining.tabs.leeches')">
-      <button v-for="tab in rescueTabs" :key="tab.id" type="button" :data-testid="'tab-' + tab.id"
-        :aria-pressed="rescueTab === tab.id" @click="rescueTab = tab.id">
-        {{ tab.label }}
-        <span v-if="tab.count != null && ((tab.id !== 'leeches' && tab.id !== 'risk') || (!loading && !loadError && !partialCount))"
-          class="ms-1 rounded bg-surface-lift px-1.5 tabular-nums">{{ formatNumber(tab.count) }}</span>
-      </button>
-      <button type="button" data-testid="tab-settings" :aria-pressed="rescueTab === 'settings'" @click="rescueTab = 'settings'">
-        <UiBaseIcon :path="mdiCogOutline" size="15" />{{ t('navbar.buttons.settings') }}
-      </button>
-    </nav>
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <nav class="health-tabs nd-settings-segments flex-wrap" :aria-label="t('mining.tabs.leeches')">
+        <button v-for="tab in rescueTabs" :key="tab.id" type="button" :data-testid="'tab-' + tab.id"
+          :aria-pressed="tab.id === 'cards' ? inAttention : rescueTab === tab.id" @click="rescueTab = tab.id">
+          {{ tab.label }}
+          <span v-if="tab.count != null"
+            class="ms-1 rounded bg-surface-lift px-1.5 tabular-nums">{{ formatNumber(tab.count) }}</span>
+        </button>
+        <button type="button" data-testid="tab-settings" :aria-pressed="rescueTab === 'settings'" @click="rescueTab = 'settings'">
+          <UiBaseIcon :path="mdiCogOutline" size="15" />{{ t('navbar.buttons.settings') }}
+        </button>
+      </nav>
+      <!-- Leeches and frequent lapses filter the one rescue list. -->
+      <UiSelectMenu v-if="inAttention" :model-value="rescueTab === 'due' && dueCount == null ? 'cards' : rescueTab" test-id="attention-filter" align="end"
+        :icon="mdiFilterOutline" :label="t('cardHealth.attention')"
+        :options="attentionFilters.filter(filter => filter.id !== 'due' || dueCount != null).map(filter => ({ value: filter.id, label: filter.count != null && !loading && !loadError && !partialCount ? `${filter.label} · ${formatNumber(filter.count)}` : filter.label }))"
+        @update:model-value="rescueTab = $event" />
+    </div>
 
     <CardHealthChecks :initial-note="studioRoute.query?.tab===rescueTab && typeof studioRoute.query?.note==='string' ? studioRoute.query.note : undefined" :key="trackingKey" ref="checksPanel" :sync-unavailable="syncFailed && !syncReady" :account-report="accountReport" @report="syncReport" :progress-filter="progressFilter" @rescue="replaceExample" v-show="showCards || rescueTab === 'rescued' || (!loading && !loadError && queue.length)"
       :data-testid="rescueTab === 'rescued' ? 'rescued-history' : 'health-checks'"
       :indexing="connecting" :awaiting-source="awaitingSource" :queue-scan="queueScan" :restored-table="restoredTable" :offline="!ankiConnected && !connecting" @progress="auditProgress = $event"
-      :view="rescueTab === 'cards' && !allNotes ? 'attention' : rescueTab" :decks="scope.decks" :account="account.userId" :changed-note="changedNote"
+      :view="(rescueTab === 'cards' || (rescueTab === 'due' && dueCount == null)) && !allNotes ? 'attention' : rescueTab" :decks="scope.decks" :account="account.userId" :changed-note="changedNote"
       :vocabulary-revision="vocabOverview?.revision" :can-check-difficulty="unlimited" :known="vocabOverview?.counts?.known ?? 0" :mobile="isMobile"
       :reviews="reviews" :snapshots="noteSnapshotByNoteId" :snapshot-time="lastChecked" :undo-disabled="!ankiConnected || checkingAnki || locked || openingNote"
-      @show-issues="rescueTab = $event" @attention="attentionCount = $event" @difficult="difficultCount = $event" @total="allCardsCount = $event" @issues="issueCount = $event"
+      @show-issues="rescueTab = $event" @attention="attentionCount = $event" @due="dueCount = $event" @total="allCardsCount = $event" @issues="issueCount = $event"
       @open="openInAnki" @review="openEditor" @undo="undoReview"
       @visible="visiblePage" @stop="stopPreview">
       <template #filters>
@@ -2375,15 +2387,13 @@ onBeforeUnmount(() => {
         <section class="nd-settings-section">
           <h3 class="nd-settings-section-label">{{ t('mining.leeches.frequentLapses') }}</h3>
           <div class="nd-settings-group">
-            <label class="nd-settings-item flex items-center justify-between gap-4">
+            <div class="nd-settings-item flex items-center justify-between gap-4">
               <span>
                 <span class="nd-settings-row-title block">{{ t('mining.leeches.minimumLapses') }}</span>
-                <span class="nd-settings-row-desc block">{{ t('mining.leeches.minimumLapsesHint') }}</span>
+                <span class="nd-settings-row-desc block">{{ t('mining.leeches.minimumLapsesHint', { n: leechThreshold }) }}</span>
               </span>
-              <input type="number" min="1" max="50" step="1" :disabled="auditProgress !== null" :value="minimumLapses" data-testid="minimum-lapses"
-                class="nd-input !h-9 !w-20 shrink-0 text-center tabular-nums" @change="changeThreshold"
-                @keydown.enter.prevent="($event.target as HTMLInputElement).blur()" />
-            </label>
+              <span class="shrink-0 tabular-nums text-ink" data-testid="minimum-lapses">{{ minimumLapses }}</span>
+            </div>
           </div>
         </section>
       </template>
@@ -2860,13 +2870,6 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-@container (max-width: 68rem) {
-  .health-tabs > button { white-space: normal; min-width: 0; overflow-wrap: anywhere; }
-  .health-tabs {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
 @container (max-width: 38rem) {
   .health-tabs {
     display: grid;

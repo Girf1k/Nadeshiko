@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest';
 import { readLeechMetadata } from './leechMetadata';
-import { scanLeeches } from './liveLeeches';
+import { readUrgency, scanLeeches, urgencyTier } from './liveLeeches';
 
 const scope = { decks: 'deck:Mining', word: 'Term', reading: 'Kana', threshold: 4 };
 
@@ -103,4 +103,20 @@ test('asks only for table metadata and falls back for older AnkiConnect versions
   expect(invoke.mock.calls[0]?.[1]).toEqual({ cards: [3], fields: ['cardId', 'note', 'deckName', 'queue', 'lapses'] });
   expect(invoke.mock.calls[1]?.[1]).toEqual({ cards: [3] });
   expect(result[1]?.lapses).toBe(5);
+});
+
+test('reads urgency with two scoped searches and ranks due, failed and suspended notes', async () => {
+  const queries: string[] = [];
+  const invoke = vi.fn(async (_action: string, params: { query?: string }) => {
+    queries.push(params.query ?? '');
+    return { result: params.query?.includes('rated:30:1') ? [2, 3] : [1, 2] };
+  });
+  const urgency = await readUrgency(scope, invoke as never);
+  expect(queries).toEqual([
+    '(deck:Mining) (tag:leech OR prop:lapses>=4) -is:suspended (prop:due<=7 OR is:learn)',
+    '(deck:Mining) (tag:leech OR prop:lapses>=4) rated:30:1',
+  ]);
+  expect([1, 2, 3, 4].map((id) => urgencyTier(id, urgency, false))).toEqual([1, 0, 2, 3]);
+  expect(urgencyTier(4, urgency, true)).toBe(4);
+  expect(urgencyTier(1, null, false)).toBeUndefined();
 });

@@ -102,8 +102,8 @@ test('checks the configured scope locally and opens a flagged note by id', async
   expect(page.text()).not.toContain('Lapis');
   expect(page.find('[data-testid=scan]').exists()).toBe(false);
   expect(page.text()).not.toContain('cardHealth.sentenceAudio');
-  expect(page.findAll('tbody tr')).toHaveLength(1);
-  const sentence = page.get('[data-note="101"] td:nth-child(2)');
+  expect(page.findAll('[data-testid=leeches-list] > li[data-note]')).toHaveLength(1);
+  const sentence = page.get('[data-note="101"] [data-testid=row-sentence]');
   expect(sentence.get('.underline').text()).toBe('鼓動');
   expect(sentence.text()).toContain('心臓の鼓動が聞こえる。');
   await page.get('[data-note="101"]').trigger('click');
@@ -212,7 +212,7 @@ test('distinguishes an unrun difficulty check from zero matches and retains the 
   await flushPromises();
   expect(page.emitted('difficult')?.at(-1)).toEqual([0]);
   expect(page.get('[data-testid=sentence-results]').text()).toContain('cardHealth.sentenceResults');
-  expect(page.find('table').exists()).toBe(false);
+  expect(page.find('[data-testid=leeches-list]').exists()).toBe(false);
   await page.setProps({ view: 'issues' });
   expect(page.find('[data-note="101"]').exists()).toBe(true);
   page.unmount();
@@ -309,10 +309,12 @@ test('runs directly from the difficulty tab only on request and filters locally'
   await page.setProps({ view: 'settings' });
   await page.get('[data-testid=difficulty-threshold]').setValue('4');
   await page.setProps({ view: 'difficult' });
-  expect(page.find('table').exists()).toBe(false);
+  expect(page.find('[data-testid=leeches-list]').exists()).toBe(false);
   expect(request).toHaveBeenCalledTimes(1);
+  // Cleanup offers difficult sentences as one more filter.
   await page.setProps({ view: 'issues' });
-  expect(page.find('[data-testid=issue-difficult]').exists()).toBe(false);
+  await page.get('[data-testid=issue-difficult]').trigger('click');
+  expect(page.find('[data-testid=sentence-results]').exists()).toBe(true);
   page.unmount();
 });
 
@@ -338,16 +340,16 @@ test('groups issues per note, filters duplicates and loads media for the selecte
   });
   await page.setProps({ view: 'cards' });
   await flushPromises();
-  expect(page.findAll('tbody tr')).toHaveLength(2);
+  expect(page.findAll('[data-testid=leeches-list] > li[data-note]')).toHaveLength(2);
   expect(page.emitted('issues')).toEqual([[2]]);
   expect(page.find('[data-testid=issue-breakdown]').exists()).toBe(false);
   await page.setProps({ view: 'issues' });
   expect(page.get('[data-testid=issue-image]').text()).toContain('1');
   expect(page.get('[data-testid=issue-duplicates]').text()).toContain('2');
   await page.get('[data-testid=issue-image]').trigger('click');
-  expect(page.findAll('tbody tr')).toHaveLength(1);
+  expect(page.findAll('[data-testid=leeches-list] > li[data-note]')).toHaveLength(1);
   expect(page.find('[data-note="101"]').exists()).toBe(true);
-  expect(page.get('[data-note="101"] td:nth-child(6)').text()).toContain('cardHealth.image');
+  expect(page.get('[data-note="101"] [data-testid=row-meta]').text()).toContain('cardHealth.image');
   const status = page.get('[data-note="101"] [data-testid=status-details]');
   expect(status.text()).not.toContain('cardHealth.wordAudio');
   expect(status.text()).toMatch(/\+\d+/);
@@ -355,14 +357,14 @@ test('groups issues per note, filters duplicates and loads media for the selecte
   expect(page.get('[data-testid=all-statuses]').text()).toContain('cardHealth.wordAudio');
   await page.get('[data-testid=health-preview] header button').trigger('click');
   await page.get('[data-testid=issue-all]').trigger('click');
-  expect(page.findAll('tbody tr')).toHaveLength(2);
+  expect(page.findAll('[data-testid=leeches-list] > li[data-note]')).toHaveLength(2);
   await page.get('[data-testid=issue-duplicates]').trigger('click');
-  expect(page.get('[data-note="101"] td:nth-child(6)').text()).toContain('cardHealth.duplicates');
+  expect(page.get('[data-note="101"] [data-testid=row-meta]').text()).toContain('cardHealth.duplicates');
   expect(page.get('[data-testid=issue-duplicates]').attributes('aria-pressed')).toBe('true');
   await flushPromises();
   expect(retrieveMediaDataUrl).toHaveBeenCalledTimes(1);
   await page.get('input[type=search]').setValue('特別');
-  expect(page.findAll('tbody tr')).toHaveLength(1);
+  expect(page.findAll('[data-testid=leeches-list] > li[data-note]')).toHaveLength(1);
   await page.get('[data-note="102"]').trigger('click');
   await flushPromises();
   expect(page.get('iframe').attributes('srcdoc')).toContain('data:image/jpeg;base64,AAAA');
@@ -404,16 +406,16 @@ test('reads lapses only for visible notes and distinguishes zero from unavailabl
   await page.setProps({ view: 'cards' });
   await flushPromises();
   expect(cardBatches).toEqual([ids.slice(0, 20)]);
-  expect(page.get('[data-note="1"] td:nth-child(4)').text()).toMatch(/· 0$/);
-  expect(page.get('[data-note="2"] td:nth-child(4)').text()).toMatch(/· —$/);
+  expect(page.get('[data-note="1"]').attributes('data-lapses')).toBe('0');
+  expect(page.get('[data-note="2"]').attributes('data-lapses')).toBe('');
   await page.get('button[aria-label="mining.leeches.next"]').trigger('click');
   await flushPromises();
   expect(cardBatches[1]).toEqual([21]);
-  expect(page.get('[data-note="21"] td:nth-child(4)').text()).toMatch(/· 20$/);
+  expect(page.get('[data-note="21"]').attributes('data-lapses')).toBe('20');
   await page.get('button[aria-label="mining.leeches.prevWord"]').trigger('click');
   await flushPromises();
   expect(cardBatches).toHaveLength(2);
-  expect(page.get('[data-note="1"] td:nth-child(4)').text()).toMatch(/· 0$/);
+  expect(page.get('[data-note="1"]').attributes('data-lapses')).toBe('0');
   page.unmount();
 });
 
@@ -444,7 +446,7 @@ test('opens Issues directly and shows a confirmed empty result only after the lo
   expect(page.emitted('issues')).toEqual([[0]]);
   expect(page.emitted('total')).toEqual([[1]]);
   expect(page.text()).toContain('cardHealth.noIssues');
-  expect(page.find('table').exists()).toBe(false);
+  expect(page.find('[data-testid=leeches-list]').exists()).toBe(false);
   await page.setProps({ view: 'cards' });
   expect(page.find('[data-note="101"]').exists()).toBe(true);
   expect(executeAction.mock.calls.filter(([action]) => action === 'findNotes')).toHaveLength(1);
@@ -616,4 +618,52 @@ test('reads a synced report on mobile and reuses matching analyses on a new comp
   await flushPromises();
   expect(request).toHaveBeenCalledTimes(1);
   second.unmount();
+});
+
+test('orders cards to rescue by urgency, then by lapses', async () => {
+  const page = render('attention');
+  await page.setProps({
+    reviews: [
+      { id: 201, status: 'leeches', word: '一', lapses: 30, urgency: 3 },
+      { id: 202, status: 'risk', word: '二', lapses: 7, urgency: 0 },
+      { id: 203, status: 'leeches', word: '三', lapses: 12, urgency: 1 },
+      { id: 204, status: 'risk', word: '四', lapses: 9, urgency: 1 },
+      { id: 205, status: 'leeches', word: '五', lapses: 40 },
+    ],
+  });
+  await flushPromises();
+  const order = () => page.findAll('[data-testid=leeches-list] > li[data-note]').map((row) => row.attributes('data-note'));
+  expect(order()).toEqual(['202', '203', '204', '201', '205']);
+  // Each row says why it is listed.
+  const badges = (id: number) => ['row-status', 'row-due', 'row-failed'].filter((key) => page.find(`[data-note="${id}"] [data-testid=${key}]`).exists());
+  expect(badges(202)).toEqual(['row-status', 'row-due', 'row-failed']);
+  expect(badges(203)).toEqual(['row-status', 'row-due']);
+  expect(badges(201)).toEqual(['row-status']);
+  await page.get('[data-testid=order-filter]').setValue('most');
+  expect(order()).toEqual(['205', '201', '203', '204', '202']);
+  page.unmount();
+});
+
+test('lists only due cards in the due filter and drops a rescue until it fails again', async () => {
+  const page = render('due');
+  const now = Date.now();
+  await page.setProps({
+    reviews: [
+      { id: 301, status: 'leeches', word: '一', lapses: 30, urgency: 3 },
+      { id: 302, status: 'risk', word: '二', lapses: 7, urgency: 0 },
+      { id: 303, status: 'leeches', word: '三', lapses: 12, urgency: 1 },
+      { id: 304, status: 'leeches', word: '四', lapses: 12, urgency: 1, updatedAt: now },
+      { id: 305, status: 'risk', word: '五', lapses: 9, urgency: 1, updatedAt: now,
+        followUp: { since: now, total: 2, passed: 1, latestFailed: true, before: [], recent: [true, false] } },
+    ],
+  });
+  await flushPromises();
+  const ids = () => page.findAll('[data-testid=leeches-list] > li[data-note]').map((row) => row.attributes('data-note'));
+  expect(ids().sort()).toEqual(['302', '303', '305']);
+  expect(page.emitted('due')?.at(-1)).toEqual([3]);
+  await page.setProps({ view: 'attention' });
+  await flushPromises();
+  expect(ids().sort()).toEqual(['301', '302', '303', '305']);
+  expect(page.emitted('attention')?.at(-1)).toEqual([4]);
+  page.unmount();
 });

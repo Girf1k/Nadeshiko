@@ -211,6 +211,8 @@ export interface ReviewInfo {
   decks?: string[];
   lapses?: number;
   lastLapse?: number | null;
+  /** Lower is more urgent. Unknown while Anki is closed. */
+  urgency?: number;
   queued?: boolean;
   canUndo?: boolean;
   updatedAt?: number;

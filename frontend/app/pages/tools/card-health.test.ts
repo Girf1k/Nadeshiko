@@ -12,6 +12,7 @@ vi.mock('~/utils/cardRescueQuota', () => ({ requestRescueQuota: quotaMock }));
 const freeQuota = { allowed: true, unlimited: false, remaining: 1, limit: 5, resetAtUtc: '2026-12-14T00:00:00.000Z' };
 
 const findNotes = vi.fn();
+const isUrgency = (params: object) => /rated:30:1|prop:due<=7/.test((params as { query?: string }).query ?? '');
 const batchResponse = vi.fn();
 const fetchMock = vi.fn();
 const previewMock = vi.fn();
@@ -80,7 +81,7 @@ const reader = { userId: 'reader', isLoggedIn: false };
 vi.stubGlobal('userStore', () => reader);
 vi.stubGlobal('$fetch', fetchMock);
 vi.stubGlobal('useI18n', () => ({
-  t: (k: string, args?: { n: number }) => (args?.n == null ? k : k + ' ' + args.n),
+  t: (k: string, args?: { n?: number; when?: string }) => ((args?.n ?? args?.when) == null ? k : `${k} ${args?.n ?? args?.when}`),
   locale: ref('es'),
 }));
 vi.stubGlobal('useLocalePath', () => (p: string) => `/es${p}`);
@@ -126,6 +127,8 @@ vi.mock('~/stores/anki', async (importOriginal) => {
     ...actual,
     ankiStore: () => ({
       executeAction: vi.fn(async (action: string, params: object) => {
+        // Urgency searches only reorder the loaded queue.
+        if (action === 'findNotes' && isUrgency(params)) return { result: [] };
         const batch = batchResponse(action, params);
         if (batch) return batch;
         if (action === 'findNotes') return { result: await findNotes() };
@@ -219,6 +222,21 @@ function makeLeechResponse(overrides: Record<string, unknown> = {}) {
 }
 
 /** Open one of the /search-style dropdowns (by its trigger's test id) and pick the item with this text. */
+// Leeches and frequent lapses are a filter menu on the Needs attention list.
+function attentionMenu(page: { findAllComponents: (c: typeof UiSelectMenu) => { props: (k: string) => unknown; vm: { $emit: (e: string, v: string) => void } }[] }) {
+  const menu = page.findAllComponents(UiSelectMenu).find((c) => c.props('testId') === 'attention-filter');
+  if (!menu) throw new Error('no attention filter');
+  return menu;
+}
+async function setFilter(page: Parameters<typeof attentionMenu>[0], id: 'cards' | 'leeches' | 'risk') {
+  attentionMenu(page).vm.$emit('update:modelValue', id);
+  await flushPromises();
+}
+function filterLabel(page: Parameters<typeof attentionMenu>[0], id: string) {
+  const options = attentionMenu(page).props('options') as { value: string; label: string }[];
+  return options.find((option) => option.value === id)?.label ?? '';
+}
+
 async function pickFromMenu(
   page: { get: (selector: string) => { trigger: (event: string) => Promise<unknown> } },
   testId: string,
@@ -278,7 +296,7 @@ function mountPage(
     },
   });
   // Tests of the queue's actions explicitly visit the Leeches tab.
-  if (view === 'leeches') void page.get('[data-testid=tab-leeches]').trigger('click');
+  if (view === 'leeches') attentionMenu(page).vm.$emit('update:modelValue', 'leeches');
   return page;
 }
 
@@ -452,7 +470,7 @@ describe('/tools/card-health', () => {
     finish();
     await flushPromises();
     expect(count.value).toBeNull();
-    expect(page.get('[data-testid="tab-risk"]').text()).toContain('20');
+    expect(filterLabel(page, 'risk')).toContain('20');
     expect(page.find('[data-testid="leech-row--21"]').exists()).toBe(true);
   });
 
@@ -512,10 +530,10 @@ describe('/tools/card-health', () => {
     expect(page.get('[data-testid=health-progress]').text()).toBe('20 / 26');
     expect(count.value).toBeNull();
     expect(page.findAll('[role=status]')).toHaveLength(1);
-    expect(page.findAll('tbody tr')).toHaveLength(20);
+    expect(page.findAll('[data-testid=leeches-list] > li[data-note]')).toHaveLength(20);
     expect(reads).toContain(26);
     expect(reviewed).toHaveLength(20);
-    expect(page.get('tbody tr td:nth-child(5)').text()).not.toContain('—');
+    expect(page.get('[data-testid=leeches-list] > li[data-note] [data-testid=row-last]').text()).not.toContain('—');
     expect(page.find('[data-testid=scan]').exists()).toBe(false);
     completeQueue();
     await flushPromises();
@@ -527,11 +545,11 @@ describe('/tools/card-health', () => {
     expect(page.get('[data-testid=all-notes]').element.parentElement?.textContent).toContain('26');
     expect(reads.sort((a, b) => a - b)).toEqual([...queueIds, 26]);
     expect(count.value).toBe(25);
-    await page.get('[data-testid=tab-leeches]').trigger('click');
+    await setFilter(page, 'leeches');
     await pickFromMenu(page, 'order-filter', 'mining.leeches.recent');
     await flushPromises();
     expect(reviewed).toHaveLength(25);
-    expect(page.get('tbody tr').attributes('data-note')).toBe('25');
+    expect(page.get('[data-testid=leeches-list] > li[data-note]').attributes('data-note')).toBe('25');
   });
 
   test('with no leeches, shows the first page and the full total before media and remaining notes arrive', async () => {
@@ -560,14 +578,14 @@ describe('/tools/card-health', () => {
     await page.get('[data-testid=all-notes]').setValue(true);
     await flushPromises();
     expect(count.value).toBeNull();
-    expect(page.findAll('tbody tr')).toHaveLength(20);
+    expect(page.findAll('[data-testid=leeches-list] > li[data-note]')).toHaveLength(20);
     expect(page.get('[data-note="1"]').text()).toContain('語1');
     release();
     await flushPromises();
     expect(page.get('[data-testid=all-notes]').element.parentElement?.textContent).toContain('45');
-    expect(page.get('[data-testid=tab-leeches]').text()).toContain('0');
+    expect(filterLabel(page, 'leeches')).toContain('0');
     expect(page.find('[data-testid=health-progress]').exists()).toBe(false);
-    await page.get('[data-testid=tab-leeches]').trigger('click');
+    await setFilter(page, 'leeches');
     expect(count.value).toBe(0);
   });
 
@@ -644,8 +662,8 @@ describe('/tools/card-health', () => {
     await flushPromises();
     await vi.waitFor(() => expect(page.find('[data-testid=health-progress]').exists()).toBe(false), { timeout: 5000 });
     expect(count.value).toBe(2232);
-    expect(page.get('[data-testid=tab-leeches]').text()).toContain('319');
-    expect(page.get('[data-testid=tab-risk]').text()).toContain('1913');
+    expect(filterLabel(page, 'leeches')).toContain('319');
+    expect(filterLabel(page, 'risk')).toContain('1913');
     expect(notes.reduce((a, b) => a + b, 0)).toBe(5555);
     expect(cards.reduce((a, b) => a + b, 0)).toBe(2232);
     expect(notes.length + cards.length).toBeLessThanOrEqual(34);
@@ -722,17 +740,17 @@ describe('/tools/card-health', () => {
         total: 3,
         items: [
           { ...item, lapses: 1 },
-          { ...item, wordId: 501, ankiNoteId: 501, isLeech: false, lapses: 4 },
-          { ...item, wordId: 502, ankiNoteId: 502, isLeech: false, lapses: 3 },
+          { ...item, wordId: 501, ankiNoteId: 501, isLeech: false, lapses: 8 },
+          { ...item, wordId: 502, ankiNoteId: 502, isLeech: false, lapses: 5 },
         ],
       }),
     );
     const page = mountPage();
     await flushPromises();
-    expect(page.findAll('tbody tr')).toHaveLength(1);
+    expect(page.findAll('[data-testid=leeches-list] > li[data-note]')).toHaveLength(1);
     expect(page.find('[data-testid="leech-row-500"]').exists()).toBe(true);
-    await page.get('[data-testid="tab-risk"]').trigger('click');
-    expect(page.findAll('tbody tr')).toHaveLength(1);
+    await setFilter(page, 'risk');
+    expect(page.findAll('[data-testid=leeches-list] > li[data-note]')).toHaveLength(1);
     expect(page.find('[data-testid="leech-row-501"]').exists()).toBe(true);
   });
 
@@ -741,24 +759,22 @@ describe('/tools/card-health', () => {
     fetchMock.mockResolvedValue(
       makeLeechResponse({
         total: 2,
-        items: [base, { ...base, wordId: 501, ankiNoteId: 501, headword: '猫', isLeech: false, lapses: 4 }],
+        items: [base, { ...base, wordId: 501, ankiNoteId: 501, headword: '猫', isLeech: false, lapses: 8 }],
       }),
     );
     const page = mountPage();
     await flushPromises();
     expect(page.findAll('nav button').map((button) => button.attributes('data-testid'))).toEqual([
       'tab-cards',
-      'tab-leeches',
-      'tab-risk',
-      'tab-difficult',
-      'tab-issues',
       'tab-rescued',
+      'tab-issues',
       'tab-settings',
     ]);
-    const headings = page.get('thead').text();
-    expect(headings).toContain('mining.leeches.beforeLabel');
-    expect(headings).toContain('mining.leeches.audio');
-    expect(headings).toContain('cardHealth.status');
+    expect((attentionMenu(page).props('options') as { value: string }[]).map((option) => option.value)).toEqual([
+      'cards',
+      'leeches',
+      'risk',
+    ]);
     batchResponse.mockImplementation((action: string) => {
       if (action === 'findNotes') return { result: [999888, 502] };
       if (action === 'notesInfo')
@@ -777,68 +793,68 @@ describe('/tools/card-health', () => {
     });
     await page.get('[data-testid=tab-cards]').trigger('click');
     await flushPromises();
-    expect(page.findAll('table')).toHaveLength(1);
-    expect(page.get('thead').findAll('th')).toHaveLength(7);
-    expect(page.findAll('tbody tr')).toHaveLength(3);
+    expect(page.findAll('[data-testid=leeches-list]')).toHaveLength(1);
+    // A card with only a missing image is cleanup, not something to rescue.
+    expect(page.findAll('[data-testid=leeches-list] > li[data-note]')).toHaveLength(2);
+    expect(page.find('[data-note="502"]').exists()).toBe(false);
     const leech = page.get('[data-note="999888"]');
-    expect(headings).toContain('mining.leeches.minLapsesLabel');
-    expect(headings).toContain('mining.leeches.last');
-    expect(leech.get('td:nth-child(4)').text()).toContain('7');
-    expect(leech.get('td:nth-child(6)').text()).toContain('vocabulary.wordsTable.leechBadge');
+    expect(leech.attributes('data-lapses')).toBe('7');
+    expect(leech.get('[data-testid=row-meta]').text()).toContain('vocabulary.wordsTable.leechBadge');
     expect(leech.text()).toContain('勇気を出した。');
     expect(leech.get('[data-testid=status-details]').attributes('aria-label')).toContain('cardHealth.image');
-    expect(page.get('[data-note="501"] td:nth-child(4)').text()).toContain('4');
-    expect(page.get('[data-note="501"] td:nth-child(6)').text()).toContain('mining.leeches.frequentLapses');
-    expect(page.get('[data-testid=tab-cards]').text()).toContain('3');
-    expect(page.find('thead select').exists()).toBe(false);
+    expect(page.get('[data-note="501"]').attributes('data-lapses')).toBe('8');
+    expect(page.get('[data-note="501"] [data-testid=row-status]').text()).toContain('mining.leeches.frequentLapses');
+    expect(page.get('[data-testid=tab-cards]').text()).toContain('2');
     const issues = page.get('[data-testid=tab-issues]');
-    expect(issues.text()).toContain('2');
+    expect(issues.text()).toBe('cardHealth.cleanup');
     await issues.trigger('click');
-    expect(page.get('[data-testid=tab-cards]').text()).toContain('3');
+    expect(page.get('[data-testid=tab-cards]').text()).toContain('2');
     expect(page.find('[data-note="501"]').exists()).toBe(false);
     expect(page.get('[data-testid=issue-image]').text()).toContain('2');
-    await page.get('[data-testid=tab-cards]').trigger('click');
-    expect(page.findAll('tbody tr')).toHaveLength(3);
     expect(page.get('[data-note="502"]').text()).not.toContain('vocabulary.wordsTable.leechBadge');
-    await page.get('[data-note="999888"] td:nth-child(2) button').trigger('click');
+    await page.get('[data-testid=tab-cards]').trigger('click');
+    expect(page.findAll('[data-testid=leeches-list] > li[data-note]')).toHaveLength(2);
+    await page.get('[data-note="999888"] [data-testid=row-preview]').trigger('click');
     await flushPromises();
     expect(page.find('[data-testid=health-preview]').exists()).toBe(true);
     await page.get('[data-testid=health-preview] header button').trigger('click');
-    await page.get('[data-note="999888"] td:last-child button').trigger('click');
+    await page.get('[data-note="999888"] .row-primary').trigger('click');
     await flushPromises();
     expect(page.get('[data-testid=leech-inspector]').text()).toContain('勇気');
     await page.get('button[aria-label="adminLayout.close"]').trigger('click');
-    await page.get('[data-testid=tab-risk]').trigger('click');
-    expect(page.get('thead').findAll('th')).toHaveLength(7);
-    expect(page.findAll('tbody tr')).toHaveLength(1);
-    expect(page.get('tbody tr').attributes('data-note')).toBe('501');
+    await setFilter(page, 'risk');
+    expect(page.findAll('[data-testid=leeches-list]')).toHaveLength(1);
+    expect(page.findAll('[data-testid=leeches-list] > li[data-note]')).toHaveLength(1);
+    expect(page.get('[data-testid=leeches-list] > li[data-note]').attributes('data-note')).toBe('501');
   });
 
-  test('persists a bounded lapse threshold and refreshes the Anki query', async () => {
+  test('starts frequent lapses at half of the lowest leech threshold in Anki', async () => {
     const queries: string[] = [];
+    let leechFails: number[] | null = [16, 10];
     batchResponse.mockImplementation((action, params) => {
       if (action === 'findNotes') {
         queries.push(params.query);
         return { result: [] };
       }
+      if (action === 'deckNames') return leechFails && { result: leechFails.map((_, i) => `Deck ${i}`) };
+      if (action === 'multi') return { result: leechFails?.map((n) => ({ result: { lapse: { leechFails: n } }, error: null })) };
     });
     const page = mountPage();
     try {
       await flushPromises();
+      expect(queries.at(-1)).toContain('tag:leech OR prop:lapses>=5');
       await page.get('[data-testid=tab-settings]').trigger('click');
-      const input = page.get('[data-testid=minimum-lapses]');
-      expect(queries.at(-1)).toContain('prop:lapses>=4');
-      await input.setValue('51');
-      expect(queries).toHaveLength(1);
-      await input.setValue('8');
-      await flushPromises();
-      expect(queries.at(-1)).toContain('tag:leech OR prop:lapses>=8');
+      expect(page.get('[data-testid=minimum-lapses]').text()).toBe('5');
+      expect(page.text()).toContain('mining.leeches.minimumLapsesHint');
       page.unmount();
+      // Without deck options, Anki's threshold is taken as 12.
+      leechFails = null;
       const next = mountPage();
       await flushPromises();
       await next.get('[data-testid=tab-settings]').trigger('click');
-      expect((next.get('[data-testid=minimum-lapses]').element as HTMLInputElement).value).toBe('8');
-      expect(queries.at(-1)).toContain('prop:lapses>=8');
+      expect(queries.at(-1)).toContain('prop:lapses>=6');
+      expect(next.get('[data-testid=minimum-lapses]').text()).toBe('6');
+      next.unmount();
     } finally {
       localStorage.clear();
     }
@@ -916,7 +932,7 @@ describe('/tools/card-health', () => {
     await flushPromises();
     const row = wrapper.get('[data-testid="leech-row--999888"]');
     expect(row.text()).toContain('勇気');
-    expect(row.get('td:first-child').text()).not.toContain('Mining');
+    expect(row.get('[data-testid=row-word]').text()).not.toContain('Mining');
     expect(row.get('strong').attributes('title')).toContain('Mining');
     expect(row.text()).toContain('12');
     expect(fetchMock.mock.calls.some(([url]) => url === '/v1/user/vocabulary/leeches')).toBe(false);
@@ -1005,13 +1021,13 @@ describe('/tools/card-health', () => {
     expect(page.find('[data-testid=health-progress]').exists()).toBe(true);
     const top = page.get('[data-note="55"]');
     expect(top.text()).toContain('例文55');
-    expect(top.get('td:nth-child(5)').text()).toContain('hoy');
+    expect(top.get('[data-testid=row-last]').text()).toContain('hoy');
     expect(top.find('img').exists()).toBe(true);
-    expect(top.get('td:nth-child(3) button:last-child').attributes('disabled')).toBeUndefined();
+    expect(top.get('[data-testid=sound-sentenceAudio]').attributes('disabled')).toBeUndefined();
     finish();
     await flushPromises();
     expect(batches.flat().sort((a, b) => a - b)).toEqual(ids);
-    expect(top.get('td:nth-child(5)').text()).toContain('hoy');
+    expect(top.get('[data-testid=row-last]').text()).toContain('hoy');
   });
 
   test('restores the table, thumbnails and lapse dates in settings before Anki responds', async () => {
@@ -1090,11 +1106,11 @@ describe('/tools/card-health', () => {
     const page = mountPage();
     await flushPromises();
     const row = page.get('[data-testid="leech-row--999888"]');
-    expect(row.get('td:first-child').text()).not.toContain('heartbeat');
+    expect(row.get('[data-testid=row-word]').text()).not.toContain('heartbeat');
     expect(row.get('strong').attributes('title')).toContain('heartbeat');
     expect(row.text()).not.toContain('鼓動[こどう]');
     expect(row.attributes('aria-busy')).toBe('true');
-    expect(row.get('td:nth-child(2)').find('.health-placeholder').exists()).toBe(true);
+    expect(row.find('.health-placeholder').exists()).toBe(true);
     expect(fetchMock.mock.calls.some(([url]) => url.endsWith('/clips'))).toBe(false);
     await row.trigger('click');
     await flushPromises();
@@ -1243,7 +1259,7 @@ describe('/tools/card-health', () => {
     ankiConnectMock.mockReturnValueOnce(new Promise(() => {}));
     const next = mountPage(ref(null), 'cards');
     await flushPromises();
-    expect(next.get('[data-testid="tab-leeches"]').attributes('aria-pressed')).toBe('true');
+    expect(attentionMenu(next).props('modelValue')).toBe('leeches');
     expect(next.get('[data-testid="order-filter"]').text()).toContain('mining.leeches.least');
     expect(next.get('[data-testid="deck-filter"]').text()).toContain('Mining');
     expect(next.find('[data-testid="health-updated"]').exists()).toBe(true);
@@ -1271,8 +1287,7 @@ describe('/tools/card-health', () => {
     expect(filter.attributes('aria-pressed')).toBe('true');
     await filter.trigger('click');
     expect(filter.attributes('aria-pressed')).toBe('false');
-    expect(page.get('thead').text()).toContain('cardHealth.progress');
-    expect(page.get('td:first-child').text()).not.toContain('cardHealth.again');
+    expect(page.get('[data-testid=row-word] strong').text()).not.toContain('cardHealth.again');
     expect(page.find('[data-testid="undo-rescue"]').exists()).toBe(false);
     await page.get('[data-testid=tab-cards]').trigger('click');
     await flushPromises();
@@ -1470,7 +1485,7 @@ describe('/tools/card-health', () => {
     await flushPromises();
 
     const row = wrapper.get('[data-testid="leech-row-500"]');
-    expect(row.get('td:first-child').text()).not.toContain('Mining');
+    expect(row.get('[data-testid=row-word]').text()).not.toContain('Mining');
     expect(row.get('strong').attributes('title')).toContain('Mining');
     expect(row.text()).toContain('hoy');
     expect(wrapper.find('[data-testid="leech-inspector"]').exists()).toBe(false);
@@ -2124,7 +2139,8 @@ describe('/tools/card-health', () => {
     expect(wrapper.find('[data-testid="leech-row-500"]').exists()).toBe(false);
     await wrapper.get('input[type="search"]').setValue('ゆうき');
     const row = wrapper.get('[data-testid="leech-row-500"]');
-    expect(row.get('td:nth-child(2)').text()).toBe('—');
+    expect(row.find('[data-testid=row-sentence]').exists()).toBe(false);
+    expect(row.find('.health-thumb').exists()).toBe(false);
     expect(row.text()).not.toContain('勇気を出して');
     expect(row.text()).not.toContain('mining.leeches.suggestion');
     expect(row.find('img').exists()).toBe(false);
@@ -2155,7 +2171,7 @@ describe('/tools/card-health', () => {
     });
     const wrapper = mountPage();
     await flushPromises();
-    expect(wrapper.get('tbody tr').attributes('data-testid')).toBe('leech-row-501');
+    expect(wrapper.get('[data-testid=leeches-list] > li[data-note]').attributes('data-testid')).toBe('leech-row-501');
     const row = wrapper.get('[data-testid="leech-row-501"]');
     expect(row.find('a').exists()).toBe(false);
     await row.trigger('click');
@@ -2187,7 +2203,7 @@ describe('/tools/card-health', () => {
       .mockResolvedValueOnce({ clips: item.clips, busy: false });
     const wrapper = mountPage();
     await flushPromises();
-    expect(wrapper.find('tbody a').exists()).toBe(false);
+    expect(wrapper.find('[data-testid=leeches-list] a').exists()).toBe(false);
     await wrapper.get('[data-testid="leech-row-500"]').trigger('click');
     await flushPromises();
     expect(wrapper.get('[data-testid="leech-new-card"] h3').text()).toBe('mining.leeches.busyNotice');
@@ -2217,7 +2233,7 @@ describe('/tools/card-health', () => {
     await flushPromises();
     expect(wrapper.get('header').findAll('button')).toHaveLength(1);
     expect(wrapper.get('[data-testid=tab-rescued]').text()).toContain('mining.leeches.rescued');
-    await wrapper.get('[data-testid="leech-row-500"] td:last-child button').trigger('click');
+    await wrapper.get('[data-testid="leech-row-500"] .row-primary').trigger('click');
     await flushPromises();
     expect(wrapper.find('[data-testid="leech-inspector"]').exists()).toBe(true);
   });
@@ -2279,19 +2295,8 @@ test('restores account history, settings and the last queue without a local Anki
     expect(page.text()).toContain('鼓動');
     expect(page.find('[data-note="22"]').exists()).toBe(false);
     await page.get('[data-testid=tab-settings]').trigger('click');
-    expect((page.get('[data-testid=minimum-lapses]').element as HTMLInputElement).value).toBe('7');
-    await page.get('[data-testid=minimum-lapses]').setValue('8');
-    await flushPromises();
-    expect(fetchMock).toHaveBeenCalledWith(
-      expect.stringContaining('/sync'),
-      expect.objectContaining({
-        body: {
-          profile: 'p1',
-          account: 'reader',
-          operation: { kind: 'write', section: 'settings', version: 1, value: { ...settings, minimumLapses: 8 } },
-        },
-      }),
-    );
+    // The synced value is a cache. Anki's own leech threshold decides it.
+    expect(page.get('[data-testid=minimum-lapses]').text()).toBe('6');
   } finally {
     page.unmount();
     reader.isLoggedIn = false;

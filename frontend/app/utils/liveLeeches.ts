@@ -62,6 +62,37 @@ function normalizeReading(value: string | null) {
   return value.replace(/ ?([^\s<>[\]]+)\[([^\]]+)\]/g, '$2').trim() || null;
 }
 
+/** Notes in scope that are leeches or have frequent lapses. */
+export function leechQuery(scope: Pick<LeechScope, 'decks' | 'threshold'>) {
+  const prefix = scope.decks.trim() ? `(${scope.decks.trim()}) ` : '';
+  return `${prefix}(tag:leech OR prop:lapses>=${scope.threshold})`;
+}
+
+/**
+ * Lower is more urgent: cards due within a week that were also failed in the last
+ * 30 days, then due cards, then recently failed ones. Suspended notes come last.
+ */
+export async function readUrgency(scope: Pick<LeechScope, 'decks' | 'threshold'>, invoke: Invoke) {
+  const query = leechQuery(scope);
+  const notes = async (filter: string) => {
+    const response = await invoke('findNotes', { query: `${query} ${filter}` }, { silent: true });
+    const ids = response?.result;
+    return new Set(Array.isArray(ids) ? (ids as number[]) : []);
+  };
+  const [due, failed] = await Promise.all([notes('-is:suspended (prop:due<=7 OR is:learn)'), notes('rated:30:1')]);
+  return { due, failed };
+}
+
+export function urgencyTier(id: number, urgency: { due: Set<number>; failed: Set<number> } | null, suspended: boolean) {
+  if (!urgency) return undefined;
+  const due = urgency.due.has(id);
+  const failed = urgency.failed.has(id);
+  if (due && failed) return 0;
+  if (due) return 1;
+  if (failed) return 2;
+  return suspended ? 4 : 3;
+}
+
 // The note, not its spelling, is the unit of editing and undo.
 export async function scanLeeches(
   scope: LeechScope,
@@ -77,7 +108,7 @@ export async function scanLeeches(
   session?: HealthSession,
 ) {
   const prefix = scope.decks.trim() ? `(${scope.decks.trim()}) ` : '';
-  const query = `${prefix}(tag:leech OR prop:lapses>=${scope.threshold})`;
+  const query = leechQuery(scope);
   const response = await invoke('findNotes', { query }, { silent: true });
   if (!response || response.result === null) throw new Error('Anki search unavailable');
   const ids = response.result;

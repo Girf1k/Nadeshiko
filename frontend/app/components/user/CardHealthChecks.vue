@@ -22,7 +22,7 @@ const props = defineProps<{
   changedNote?: AnkiNoteSnapshot | null; queueScan?: QueueScan | null; offline?: boolean; indexing?: boolean; undoDisabled?: boolean; refresh?: number; snapshotTime?: number;
 }>();
 const emit = defineEmits<{
-  report: [report: HealthReport]; rescue: [row: HealthRow]; open: [id: number]; showIssues: [view: 'issues' | 'difficult']; attention: [count: number | null]; difficult: [count: number | null]; total: [count: number | null]; issues: [count: number | null]; review: [wordId: number, sequence: number[]];
+  report: [report: HealthReport]; rescue: [row: HealthRow]; open: [id: number]; showIssues: [view: 'issues' | 'difficult']; attention: [count: number | null]; due: [count: number | null]; difficult: [count: number | null]; total: [count: number | null]; issues: [count: number | null]; review: [wordId: number, sequence: number[]];
   undo: [id: number]; visible: [ids: number[], recent: boolean, historyIds: number[]]; stop: []; progress: [value: string | null];
 }>();
 const { t } = useI18n();
@@ -232,7 +232,7 @@ async function run(manual = false) {
   // Manual mode may display previous results, but only an explicit check may submit new examples.
   const reuse = reusable.value;
   const selected = new Set<Check>(enabled.value.filter(key => includeExamples || reuse || assessments !== null || !languageChecks.includes(key)));
-  if (available('difficult') && (reuse || autoEnabled.value || (manual && props.view === 'difficult') || difficultyRequested.value)) selected.add('difficult');
+  if (available('difficult') && (reuse || autoEnabled.value || (manual && difficultyView.value) || difficultyRequested.value)) selected.add('difficult');
   if ((includeExamples || reuse) && selected.has('difficult')) difficultyRequested.value = true;
   checkingSentences.value = includeExamples;
   if (includeExamples) sentenceError.value = null;
@@ -535,13 +535,20 @@ function rowFor(noteId: number): HealthRow | undefined {
   return collection.value.find(row => row.id === noteId);
 }
 defineExpose({ unknownFor, rowFor, preferences, applyPreferences, clearAnalysis });
-const difficultyView = computed(() => props.view === 'difficult');
-const collectionView = computed(() => ['attention', 'cards', 'difficult'].includes(props.view));
+const issueView = computed(() => props.view === 'issues');
+const selectedIssue = ref<Check | null>(null);
+// Difficult sentences live in Cleanup as one more filter. A card only needs
+// attention when it is failed in review, whatever its other issues.
+const difficultyView = computed(() => props.view === 'difficult' || (issueView.value && selectedIssue.value === 'difficult'));
+const collectionView = computed(() => ['attention', 'due', 'cards', 'difficult'].includes(props.view));
 const difficult = computed(() => collection.value.filter(row => row.issues.some(issue => issue.key === 'difficult')));
-const affected = computed(() => collection.value.filter(row => row.issues.some(issue => issue.key !== 'difficult')));
-const attention = computed(() => collection.value.filter(row => row.issues.length ||
-  (row.review && (row.review.queued || row.review.status !== 'rescued' || rescueState(row.review.followUp) === 'attention'))));
+const affected = computed(() => collection.value.filter(row => row.issues.length));
+// A rescued card leaves the list until it fails again: its lapse count never goes down.
+const attention = computed(() => collection.value.filter(row =>
+  row.review && (!row.review.updatedAt || rescueState(row.review.followUp) === 'attention')));
+const due = computed(() => attention.value.filter(row => row.review?.urgency === 0 || row.review?.urgency === 1));
 watch(() => hasRows.value ? attention.value.length : null, count => emit('attention', count), { immediate: true });
+watch(() => hasRows.value && attention.value.some(row => row.review?.urgency != null) ? due.value.length : null, count => emit('due', count), { immediate: true });
 watch(() => offlineReport.value?.checked != null || (difficultyRequested.value && checked.value !== null && rows.value && (!unverified.value || difficult.value.length))
   ? difficult.value.length : null, count => emit('difficult', count), { immediate: true });
 // Count the same union as All, independently of pagination or the active tab.
@@ -560,8 +567,6 @@ const total = computed(() => {
 watch(total, count => emit('total', count));
 watch(() => hasRows.value ? affected.value.length : null, count => emit('issues', count));
 
-const issueView = computed(() => props.view === 'issues');
-const selectedIssue = ref<Check | null>(null);
 const sentenceFilter = computed(() => difficultyView.value || (issueView.value && selectedIssue.value === 'offTarget'));
 const breakdown = computed(() => {
   const totals = new Map<Check, number>();
@@ -569,7 +574,7 @@ const breakdown = computed(() => {
     for (const { key } of row.issues) totals.set(key, (totals.get(key) ?? 0) + 1);
   }
   // Opted-in sentence filters remain discoverable before a scan and at zero.
-  const filters = languageChecks.filter(key => key !== 'difficult' && enabled.value.includes(key));
+  const filters = languageChecks.filter(key => key === 'difficult' ? !!fields.value?.sentence.length && !!fields.value.word : enabled.value.includes(key));
   const local = [...totals].filter(([key]) => !languageChecks.includes(key)).sort((a, b) => b[1] - a[1]);
   return [...filters.map(key => [key, totals.get(key) ?? 0] as const), ...local];
 });
@@ -579,6 +584,7 @@ watch(() => selectedIssue.value && breakdown.value.some(([key]) => key === selec
 });
 const displayRows = computed(() => {
   if (props.view === 'attention') return attention.value;
+  if (props.view === 'due') return due.value;
   if (difficultyView.value) return difficult.value;
   if (props.view === 'cards') return collection.value;
   if (!issueView.value) return collection.value.filter(row => row.review?.status === props.view);
@@ -718,12 +724,12 @@ const showPartialMapping = computed(
   <section class="space-y-5" data-testid="health-checks">
     <fieldset v-if="issueView && breakdown.length" :aria-label="t('cardHealth.checks')"
       class="issue-breakdown flex flex-wrap gap-2" data-testid="issue-breakdown">
-      <button type="button" class="nd-btn !h-8 !rounded-full !px-3 !text-xs" :aria-pressed="!selectedIssue"
+      <button type="button" class="nd-btn !h-8 !px-3 !text-xs" :aria-pressed="!selectedIssue"
         data-testid="issue-all" @click="selectedIssue = null">
         {{ t('cardHealth.allIssues') }}
       </button>
       <button v-for="[key, count] in breakdown" :key="key" type="button" :data-testid="'issue-' + key"
-        class="nd-btn !h-auto min-h-8 max-w-full !whitespace-normal !rounded-full !px-3 !py-1 !text-xs"
+        class="nd-btn !h-auto min-h-8 max-w-full !whitespace-normal !px-3 !py-1 !text-xs"
         :aria-pressed="selectedIssue === key" @click="selectedIssue = selectedIssue === key ? null : key">
         {{ label(key) }}
         <span v-if="!languageChecks.includes(key) || count || (checked !== null && !unverified)" class="tabular-nums text-ink-muted">{{ count }}</span>
@@ -786,7 +792,7 @@ const showPartialMapping = computed(
           <NuxtLink class="nd-btn shrink-0" :to="localePath('/tools/anki')">{{ t('mining.leeches.openAnkiSetup') }}</NuxtLink>
         </template>
       </UiCallout>
-      <CardHealthSetup v-else-if="(view === 'cards' || view === 'attention') && !collection.length && !offline && !mobile && !busy && !indexing && !error && rows && !displayRows.length" step="empty" />
+      <CardHealthSetup v-else-if="(view === 'cards' || view === 'attention' || view === 'due') && !collection.length && !offline && !mobile && !busy && !indexing && !error && rows && !displayRows.length" step="empty" />
       <UiCallout
         v-if="showPartialMapping"
         variant="warning"
@@ -824,12 +830,12 @@ const showPartialMapping = computed(
       <p v-if="pending.length" role="status" class="nd-settings-row-desc">
         {{ t('cardHealth.unavailable') }} · {{ pending.filter(key => enabled.includes(key)).map(label).join(', ') }}
       </p>
-      <p v-if="skipped" class="nd-settings-row-desc">{{ t('cardHealth.skipped', { n: skipped }) }}</p>
+      <p v-if="skipped && issueView" class="nd-settings-row-desc">{{ t('cardHealth.skipped', { n: skipped }) }}</p>
     </template>
     <div v-if="$slots.filters && !controls && !(displayRows.length || (issueView && !sentenceFilter && rows?.length && affected.length) || view === 'rescued')" class="flex flex-wrap items-center justify-end gap-2">
       <slot name="filters" />
     </div>
-    <p v-if="((issueView && !affected.length && !sentenceFilter) || (view === 'attention' && collection.length && !attention.length) || (difficultyView && offlineReport?.checked != null && !offlineReport.unverified && !difficult.length)) && hasRows && !error && !busy && !indexing" class="nd-settings-group p-6 text-center text-sm text-ink-muted" role="status">
+    <p v-if="((issueView && !affected.length && !sentenceFilter) || ((view === 'attention' || view === 'due') && collection.length && !displayRows.length) || (difficultyView && offlineReport?.checked != null && !offlineReport.unverified && !difficult.length)) && hasRows && !error && !busy && !indexing" class="nd-settings-group p-6 text-center text-sm text-ink-muted" role="status">
       {{ t('cardHealth.noIssues') }}
     </p>
     <CardHealthTable :initial-note="initialNote" v-else-if="!controls && (displayRows.length || (issueView && !sentenceFilter && rows?.length && affected.length) || view === 'rescued')" :key="view"
