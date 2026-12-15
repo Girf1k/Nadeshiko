@@ -1,5 +1,6 @@
 import { createRequire } from 'node:module';
-import { SpanStatusCode } from '@opentelemetry/api';
+import { installShadow } from './sentence-shadow.mjs';
+import { metrics, SpanStatusCode } from '@opentelemetry/api';
 import { NodeSDK } from '@opentelemetry/sdk-node';
 import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-http';
 import { OTLPMetricExporter, AggregationTemporalityPreference } from '@opentelemetry/exporter-metrics-otlp-http';
@@ -73,7 +74,6 @@ if (endpoint) {
   });
 
   sdk.start();
-
   // Require built-in HTTP modules after SDK startup: CJS hooks patch shared prototypes, while ESM hooks
   // do not intercept node built-ins.
   require('http');
@@ -85,4 +85,8 @@ if (endpoint) {
   };
   process.on('SIGTERM', shutdown);
   process.on('SIGINT', shutdown);
+}
+
+if (['shadow', 'enforce'].includes(process.env.ND_SENTENCE_GUARD) && process.env.NADESHIKO_SITEMAP_GENERATOR !== '1') {
+  installShadow(metrics.getMeter('nadeshiko-frontend'), process.env.ND_SENTENCE_GUARD === 'enforce');
 }

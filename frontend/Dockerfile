@@ -84,7 +84,7 @@ WORKDIR /app
 COPY --from=build /build/frontend/.output ./.output
 RUN rm -rf .output/server/node_modules/@opentelemetry/api
 COPY --from=otel-deps /deps/node_modules ./node_modules
-COPY frontend/instrumentation.mjs frontend/route-normalization.mjs ./
+COPY frontend/instrumentation.mjs frontend/route-normalization.mjs frontend/sentence-shadow.mjs ./
 COPY frontend/scripts/warm-sitemaps.mjs ./warm-sitemaps.mjs
 COPY frontend/scripts/publish-sitemaps.mjs ./publish-sitemaps.mjs
 COPY frontend/scripts/verify-runtime.mjs ./verify-runtime.mjs

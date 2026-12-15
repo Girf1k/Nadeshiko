@@ -103,6 +103,7 @@ env:
     # Measured over a normal 3.5h window: busiest browser HTML 27/min, others <=11,
     # crawler without a user-agent 133/min; busiest browser /v1 traffic 34/min.
     # HTML 60/min leaves real-reader headroom below crawler volume; auth is tighter.
+    ND_SENTENCE_GUARD: 'enforce'
     NUXT_RATE_LIMIT_HTML_MAX: 60
     NUXT_RATE_LIMIT_V1_API_MAX: 120
     NUXT_RATE_LIMIT_V1_AUTH_MAX: 30

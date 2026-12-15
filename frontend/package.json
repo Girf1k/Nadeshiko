@@ -22,7 +22,7 @@
     "lint:auto-imports": "node --import tsx scripts/checkAutoImports.ts",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
-    "test": "vitest run && node --test ../scripts/check-smart-search-locales.test.mjs",
+    "test": "vitest run && node --test ../scripts/check-smart-search-locales.test.mjs scripts/sentence-shadow.test.mjs",
     "test:coverage": "vitest run --coverage",
     "test:watch": "vitest watch",
     "test:e2e": "playwright test --config=e2e/playwright.config.ts",
