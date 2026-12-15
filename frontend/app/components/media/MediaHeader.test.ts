@@ -10,6 +10,7 @@ import id from '../../../i18n/locales/id.json';
 import ptBR from '../../../i18n/locales/pt-BR.json';
 import zhCN from '../../../i18n/locales/zh-CN.json';
 import zhHant from '../../../i18n/locales/zh-Hant.json';
+import ru from '../../../i18n/locales/ru.json';
 
 import { anilistAnimeUrl, audibleUrl, imdbTitleUrl, isAudiobook, tmdbUrl, youtubeChannelUrl } from '~/utils/media';
 
@@ -22,7 +23,7 @@ const language = ref<'ENGLISH' | 'JAPANESE' | 'ROMAJI'>('ENGLISH');
 const metadataI18n: any = createI18n({
   legacy: false,
   locale: 'en',
-  messages: { en, es, ja, id, 'pt-BR': ptBR, zh: zhCN, 'zh-hant': zhHant },
+  messages: { en, es, ja, id, 'pt-BR': ptBR, zh: zhCN, 'zh-hant': zhHant, ru },
 });
 vi.stubGlobal('useI18n', () => ({
   t: (key: string, values: Record<string, string | number> = {}) =>
