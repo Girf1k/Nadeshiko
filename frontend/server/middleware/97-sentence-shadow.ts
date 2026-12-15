@@ -22,7 +22,7 @@ const throttled = metrics
 export default defineEventHandler(async (event) => {
   if (!shadow.hasSubscribers || event.method !== 'GET') return;
   const path = getRequestURL(event).pathname;
-  if (!/^\/(en|es|ja|zh|zh-hant|pt-BR|id)\/sentence\/[^/]+\/?$/.test(path)) return;
+  if (!/^\/(en|es|ja|zh|zh-hant|pt-BR|id)\/(sentence|search|kanji)\/[^/]+\/?$/.test(path)) return;
   if (presentsBypassSecret(getRequestHeader(event, RATE_LIMIT_BYPASS_HEADER), env.NUXT_RATE_LIMIT_BYPASS_SECRET))
     return;
   const ip = getRequestHeader(event, 'cf-connecting-ip')?.trim();

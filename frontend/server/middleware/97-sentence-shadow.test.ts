@@ -60,8 +60,12 @@ it('returns private 429 before SSR and exempts verified crawlers and authenticat
     return { result, res };
   };
   try {
-    for (const path of ['/v1/sentence/a', '/api/sentence/a', '/en/search/test', '/ja/kanji/木', '/en/sentence/a/b'])
+    for (const path of ['/v1/sentence/a', '/api/sentence/a', '/en/search', '/ja/kanji', '/en/sentence/a/b'])
       expect((await request(path)).result).toBeUndefined();
+    for (const guarded of ['/en/search/test', '/ja/kanji/木']) {
+      expect((await request(guarded)).res.statusCode).toBe(429);
+    }
+    listener.mockClear();
     const page = '/en/sentence/abcd';
     expect((await request(page, '', 'verified')).result).toBeUndefined();
     expect(listener).not.toHaveBeenCalled();
