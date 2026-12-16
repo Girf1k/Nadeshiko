@@ -6,6 +6,28 @@
 interface ExceptionListEntry {
   type?: unknown;
   value?: unknown;
+  stacktrace?: { frames?: unknown };
+}
+
+/**
+ * A stack overflow raised entirely in code the browser injected into the page. Our code ships as
+ * script files and CSP blocks foreign inline scripts, but WebKit files a browser's own injected
+ * scripts under the page URL as it was when they were injected. Seen 2026-12-11..15: 325 events from
+ * one Chrome iOS reader on search, every frame on a page URL, several page URLs in one stack, minified
+ * names that changed without a deploy of ours. Any frame from a script file keeps the event.
+ */
+function isInjectedStackOverflow(entry: ExceptionListEntry): boolean {
+  if (typeof entry.value !== 'string' || !entry.value.includes('Maximum call stack size exceeded')) return false;
+
+  const frames = entry.stacktrace?.frames;
+  if (!Array.isArray(frames) || frames.length === 0) return false;
+
+  return frames.every((frame) => {
+    const filename = (frame as { filename?: unknown } | undefined)?.filename;
+    if (typeof filename !== 'string' || !URL.canParse(filename)) return false;
+    const url = new URL(filename);
+    return /^https?:$/.test(url.protocol) && !/\.m?js$/.test(url.pathname);
+  });
 }
 
 /**
@@ -65,6 +87,8 @@ export function isUnactionableException(properties: Record<string, unknown> | un
   if (RESIZE_OBSERVER_NOTICES.some((notice) => value.includes(notice))) return true;
 
   if (EXTENSION_GLOBALS.some((name) => value.includes(name))) return true;
+
+  if (first && isInjectedStackOverflow(first)) return true;
 
   // posthog-js serialises a DOMException with the class as `type` and
   // `${name}: ${message}` as `value`, so the name is a prefix of the value and
