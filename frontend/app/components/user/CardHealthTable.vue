@@ -4,19 +4,21 @@ import RescueProgress from './RescueProgress.vue';
 import { mdiChevronLeft, mdiChevronRight, mdiClose, mdiImageOffOutline, mdiMagnify, mdiVolumeOff, mdiMusicNoteOff, mdiTextBoxRemoveOutline, mdiAlphabeticalOff, mdiBookAlertOutline, mdiFileAlertOutline, mdiContentDuplicate, mdiUndoVariant, mdiHistory, mdiCardsOutline, mdiSortAscending, mdiSortDescending, mdiClockOutline, mdiAlertCircleOutline } from '@mdi/js';
 import { rescueState, readLeechMetadata, type LeechMetadata } from '~/utils/leechMetadata';
 import { ankiStore } from '~/stores/anki';
-import type { Check, HealthRow, createHealthCache } from '~/utils/cardHealth';
+import { sentenceKey, type Availability, type Check, type HealthRow, type createHealthCache } from '~/utils/cardHealth';
 import { originalCardKey } from '~/utils/cardHealthSync';
 import AnkiCardPreview from './AnkiCardPreview.vue';
 import { renderedDesign, readCardDesign, escapeCardText } from '~/utils/ankiCardPreview';
 
 const props = defineProps<{
   initialNote?: string;
+  availabilityOf?: (row: HealthRow) => Availability;
   offline?: boolean; preferenceKey?: string;
   cache: ReturnType<typeof createHealthCache>;
   rows: HealthRow[]; selectedIssue?: Check | null; model: string;
   progressFilter?: string | null; view?: string; undoDisabled?: boolean; indexing?: boolean;
 }>();
 const emit = defineEmits<{
+  sequence: [ids: number[]];
   rescue: [row: HealthRow]; page: [ids: number[]]; open: [id: number]; review: [wordId: number, sequence: number[]];
   undo: [id: number]; visible: [ids: number[], recent: boolean, historyIds: number[]]; stop: [];
 }>();
@@ -114,11 +116,12 @@ const ordered = computed(() => {
 });
 const filtered = computed(() => {
   const query = search.value.trim().toLowerCase();
+  const phrase = sentenceKey(query);
   if (!query && !deck.value && !props.progressFilter) return ordered.value;
   return ordered.value.filter(row => {
     if (props.progressFilter && rescueState(row.review?.followUp) !== props.progressFilter) return false;
     if (deck.value && !decksFor(row).includes(deck.value)) return false;
-    return !query || [row.word, row.reading, row.sentence, row.review?.gloss ?? '', String(row.id)].some(s => s.toLowerCase().includes(query));
+    return !query || (!!phrase && sentenceKey(row.sentence.toLowerCase()).includes(phrase)) || [row.word, row.reading, row.sentence, row.review?.gloss ?? '', String(row.id)].some(s => s.toLowerCase().includes(query));
   });
 });
 const visible = computed(() => filtered.value.slice(page.value * size, (page.value + 1) * size));
@@ -213,16 +216,25 @@ watch([decks, () => props.indexing], ([names, scanning]) => {
 }, { immediate: true });
 watch(() => filtered.value.length, n => { page.value = Math.min(page.value, Math.max(0, Math.ceil(n / size) - 1)); });
 function reviewIds(rows: HealthRow[]) {
-  return rows.flatMap(row => row.review?.wordId != null && row.review.status !== 'rescued' ? [row.review.wordId] : []);
+  return rows.flatMap(row => row.review?.wordId != null && canReview(row) ? [row.review.wordId] : []);
+}
+// Keep deck, search and sort constraints when new suggestions arrive during a rescue.
+watch(filtered, rows => emit('sequence', reviewIds(rows)));
+function canReview(row: HealthRow) {
+  return row.review?.wordId != null && row.review.status !== 'rescued' &&
+    (!props.availabilityOf || props.availabilityOf(row) === 'ready');
 }
 function canReplace(row: HealthRow) {
+  if (props.availabilityOf) {
+    return row.id > 0 && !!row.word && row.review?.wordId == null && props.availabilityOf(row) === 'ready';
+  }
   return row.id > 0 && !!row.word && (row.review?.status === 'rescued' ||
     (!row.review && row.issues.some(issue => issue.key === 'difficult')));
 }
 function activate(row: HealthRow) {
   stop();
   emit('stop');
-  if (!props.offline && row.review?.wordId != null && row.review.status !== 'rescued') {
+  if (!props.offline && row.review?.wordId != null && canReview(row)) {
     emit('review', row.review.wordId, reviewIds(filtered.value));
   } else selected.value = row;
 }
@@ -502,7 +514,7 @@ const preview = computed(() => design.value?.cards[ordinal.value]);
               <span class="action-label">{{ t(row.review ? 'cardHealth.againAction' : 'cardHealth.rescueAction') }}</span>
               <UiBaseIcon :path="mdiChevronRight" size="15" />
             </button>
-            <button v-else-if="row.review?.wordId != null" type="button" class="row-primary nd-btn !h-8 !px-3 !text-xs"
+            <button v-else-if="canReview(row)" type="button" class="row-primary nd-btn !h-8 !px-3 !text-xs"
               :aria-label="t('cardHealth.rescueAction') + ' ' + row.word">
               <span class="action-label">{{ t('cardHealth.rescueAction') }}</span><UiBaseIcon :path="mdiChevronRight" size="15" />
             </button>

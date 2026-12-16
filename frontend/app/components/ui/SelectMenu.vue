@@ -93,6 +93,7 @@ function pick(value: T) {
           :selected="option.value === model"
           @click="pick(option.value)"
         />
+        <slot name="actions" />
       </SearchDropdownContent>
     </template>
   </SearchDropdownContainer>

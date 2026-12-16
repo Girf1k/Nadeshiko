@@ -1077,7 +1077,7 @@ onMounted(async () => {
     <!-- ============================================================ -->
     <header class="mb-6 flex flex-wrap items-center justify-between gap-3">
       <h1 class="text-balance text-2xl font-semibold tracking-tight text-ink">
-        {{ pageTitle }}
+        {{ pageTitle }} <span class="nd-beta ms-1">Beta</span>
       </h1>
 
       <button v-if="showOnboarding" type="button" class="nd-btn" @click="activeTab = 'preferences'">

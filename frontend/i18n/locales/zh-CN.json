@@ -2029,12 +2029,6 @@
   },
   "plusLimit": {
     "seePlus": "查看 Plus",
-    "cardHealth": {
-      "title": "本周你已修复 {n} 张卡片 🎉",
-      "remaining": "还有 {remaining} 张待修复。Plus 可无限修复，并推荐 i+1 例句。{price} 起，可免费试用 7 天。",
-      "noRemaining": "Plus 可无限修复，并推荐 i+1 例句。{price} 起，可免费试用 7 天。",
-      "later": "下周再继续"
-    },
     "smartSearch": {
       "title": "今天的 {n} 次搜索已用完",
       "body": "明天会重置。Plus 不限次数，同时也是在支持 Nadeshiko。{price} 起，可免费试用 7 天。",
@@ -3466,6 +3460,15 @@
     "days": "{n} 天"
   },
   "cardHealth": {
+    "availability": {
+      "label": "例句可用性",
+      "ready": "有替换例句",
+      "empty": "无替换例句",
+      "checking": "正在检查例句",
+      "failed": "检查失败",
+      "all": "所有卡片",
+      "none": "没有符合筛选条件的卡片。"
+    },
     "againAction": "再次挽救",
     "autoCheck": "自动检查",
     "attention": "需要关注",
@@ -3497,13 +3500,21 @@
     "readingCards": "正在读取卡片…",
     "permission": "如果 Anki 请求授权，请允许 Nadeshiko 连接，然后重新检查。",
     "chooseFields": "选择笔记类型和单词字段",
-    "rescuesLeft": "本周剩余免费修复次数 · {left}/{limit}",
-    "rescueLimit": "已达到本周上限。次数将于 {date} 重置。",
+    "allowance": {
+      "left": "今天还可修复 {n} 次",
+      "leftShort": "剩 {n} 次",
+      "done": "今天已修复 {n} 张卡片",
+      "back": "{when}恢复",
+      "drawerDone": "今天已修复 {n} 张卡片。{when}恢复，开通 Plus 可无限修复。",
+      "title": "每天可免费修复 {n} 次",
+      "used": "今天已用 {n}/{limit} 次",
+      "plus": "Plus 可无限修复，并推荐 i+1 例句。"
+    },
     "unlockRescues": "使用 Plus 无限次修复",
     "quotaError": "无法确认剩余修复次数。请重试。",
     "refundError": "无法确认修复次数是否已退回。请查看剩余次数。",
     "rescues": "Anki 卡片修复",
-    "weekly": "每周 {count} 次",
+    "daily": "每天 {count} 次",
     "plusRescues": "i+1 例句推荐和难度分析",
     "all": "全部",
     "cleanup": "整理",
@@ -3557,10 +3568,12 @@
       "analysis": "分析",
       "analysisHint": "清除结果和缓存。",
       "history": "挽救记录",
-      "historyHint": "删除挽救记录、进度和撤销数据。",
+      "historyHint": "删除挽救记录和进度。你仍可恢复已保存的原始内容，但无法再单独撤销挽救操作。",
+      "originals": "已保存的原始内容",
+      "originalsHint": "删除用于恢复原始内容的副本。挽救记录和进度会保留，挽救后 7 天内仍可撤销。",
       "all": "所有 Card Health 数据",
-      "allHint": "删除结果、记录和设置，并关闭自动检查。",
-      "scope": "所有个人资料和设备上的数据将永久删除。Anki 卡片和词汇不会受影响。",
+      "allHint": "删除结果、记录、已保存的字段原始值和设置，并关闭自动检查。",
+      "scope": "不会更改 Anki 中的任何内容。所选数据将从 Nadeshiko 的所有个人资料和设备中永久删除。你的词汇会保留。",
       "confirm": "输入 DELETE 确认。",
       "remove": "清除",
       "deleteAll": "全部删除"

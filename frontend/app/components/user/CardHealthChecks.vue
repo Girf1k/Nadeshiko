@@ -9,11 +9,14 @@ import type { HealthSession, QueueScan } from '~/utils/liveLeeches';
 import { ankiStore, type AnkiNoteSnapshot } from '~/stores/anki';
 import {
   contentChecks, createAudit, createHealthCache, mappings,
-  type Assessment, type Example, type Check, type HealthNote, summarizeNote, type HealthRow, type ReviewInfo,
+  type Availability, type Assessment, type Example, type Check, type HealthNote, summarizeNote, type HealthRow, type ReviewInfo,
 } from '~/utils/cardHealth';
 
 const props = defineProps<{
   initialNote?: string;
+  availability?: (row: HealthRow) => boolean;
+  availabilityMessage?: string;
+  availabilityOf?: (row: HealthRow) => Availability;
   vocabularyRevision?: number; decks: string; canCheckDifficulty: boolean; known: number; account: string | null; mobile: boolean; view: string;
   progressFilter?: string | null; reviews?: ReviewInfo[]; snapshots?: Record<number, AnkiNoteSnapshot | null>;
   accountReport?: HealthReport; syncUnavailable?: boolean;
@@ -22,6 +25,7 @@ const props = defineProps<{
   changedNote?: AnkiNoteSnapshot | null; queueScan?: QueueScan | null; offline?: boolean; indexing?: boolean; progressLabel?: string | null; undoDisabled?: boolean; refresh?: number; snapshotTime?: number;
 }>();
 const emit = defineEmits<{
+  attentionRows: [rows: HealthRow[]]; candidates: [rows: HealthRow[]]; sequence: [ids: number[]];
   report: [report: HealthReport]; rescue: [row: HealthRow]; open: [id: number]; showIssues: [view: 'issues' | 'difficult']; attention: [count: number | null]; due: [count: number | null]; difficult: [count: number | null]; total: [count: number | null]; issues: [count: number | null]; review: [wordId: number, sequence: number[]];
   undo: [id: number]; visible: [ids: number[], recent: boolean, historyIds: number[]]; stop: []; progress: [value: string | null];
 }>();
@@ -550,7 +554,18 @@ const affected = computed(() => collection.value.filter(row => row.issues.length
 const attention = computed(() => collection.value.filter(row =>
   row.review && (!row.review.updatedAt || rescueState(row.review.followUp) === 'attention')));
 const due = computed(() => attention.value.filter(row => row.review?.urgency === 0 || row.review?.urgency === 1));
-watch(() => hasRows.value ? attention.value.length : null, count => emit('attention', count), { immediate: true });
+watch(attention, rows => emit('attentionRows', rows), { immediate: true });
+watch(() => {
+  if (!hasRows.value) return null;
+  if (!props.availabilityOf) return attention.value.length;
+  let count = 0;
+  for (const row of attention.value) {
+    const state = props.availabilityOf(row);
+    if (state === 'checking') return null;
+    if (state === 'ready') count++;
+  }
+  return count;
+}, count => emit('attention', count), { immediate: true });
 watch(() => hasRows.value && attention.value.some(row => row.review?.urgency != null) ? due.value.length : null, count => emit('due', count), { immediate: true });
 watch(() => offlineReport.value?.checked != null || (difficultyRequested.value && checked.value !== null && rows.value && (!unverified.value || difficult.value.length))
   ? difficult.value.length : null, count => emit('difficult', count), { immediate: true });
@@ -585,7 +600,7 @@ watch(() => props.view, view => { if (view !== 'issues') selectedIssue.value = n
 watch(() => selectedIssue.value && breakdown.value.some(([key]) => key === selectedIssue.value), exists => {
   if (exists === false) selectedIssue.value = null;
 });
-const displayRows = computed(() => {
+const unfilteredRows = computed(() => {
   if (props.view === 'attention') return attention.value;
   if (props.view === 'due') return due.value;
   if (difficultyView.value) return difficult.value;
@@ -594,6 +609,11 @@ const displayRows = computed(() => {
   if (!selectedIssue.value) return affected.value;
   return affected.value.filter(row => row.issues.some(issue => issue.key === selectedIssue.value));
 });
+
+const rescueRows = computed(() => ['attention', 'due', 'leeches', 'risk', 'issues'].includes(props.view) ? unfilteredRows.value : null);
+watch(rescueRows, rows => emit('candidates', rows ?? []), { immediate: true });
+const displayRows = computed(() => rescueRows.value && props.availability
+  ? rescueRows.value.filter(props.availability) : unfilteredRows.value);
 
 function cancelCheck() {
   if (autoEnabled.value) paused.value = true;
@@ -843,12 +863,14 @@ const showPartialMapping = computed(
     <div v-if="$slots.filters && !controls && !(displayRows.length || (issueView && !sentenceFilter && rows?.length && affected.length) || view === 'rescued')" class="flex flex-wrap items-center justify-end gap-2">
       <slot name="filters" />
     </div>
-    <p v-if="((issueView && !affected.length && !sentenceFilter) || ((view === 'attention' || view === 'due') && collection.length && !displayRows.length) || (difficultyView && offlineReport?.checked != null && !offlineReport.unverified && !difficult.length)) && hasRows && !error && !busy && !indexing" class="nd-settings-group p-6 text-center text-sm text-ink-muted" role="status">
+    <p v-if="!issueView && rescueRows?.length && !displayRows.length && availabilityMessage" role="status"
+      class="nd-settings-group p-6 text-center text-sm text-ink-muted">{{ availabilityMessage }}</p>
+    <p v-else-if="((issueView && !affected.length && !sentenceFilter) || ((view === 'attention' || view === 'due') && collection.length && !displayRows.length) || (difficultyView && offlineReport?.checked != null && !offlineReport.unverified && !difficult.length)) && hasRows && !error && !busy && !indexing" class="nd-settings-group p-6 text-center text-sm text-ink-muted" role="status">
       {{ t('cardHealth.noIssues') }}
     </p>
     <CardHealthTable :initial-note="initialNote" v-else-if="!controls && (displayRows.length || (issueView && !sentenceFilter && rows?.length && affected.length) || view === 'rescued')" :key="view"
-      :offline="offline || mobile" :progress-filter="progressFilter" @rescue="$emit('rescue', $event)" :preference-key="storageKey + ':' + view" :cache="pageCache" :indexing="indexing" :view="view" :rows="displayRows" :model="profile?.model ?? ''" :selected-issue="selectedIssue" :undo-disabled="undoDisabled"
-      @open="$emit('open', $event)" @review="(id, sequence) => $emit('review', id, sequence)"
+      :availability-of="issueView ? availabilityOf : undefined" :offline="offline || mobile" :progress-filter="progressFilter" @rescue="$emit('rescue', $event)" :preference-key="storageKey + ':' + view" :cache="pageCache" :indexing="indexing" :view="view" :rows="displayRows" :model="profile?.model ?? ''" :selected-issue="selectedIssue" :undo-disabled="undoDisabled"
+      @sequence="$emit('sequence', $event)" @open="$emit('open', $event)" @review="(id, sequence) => $emit('review', id, sequence)"
       @undo="$emit('undo', $event)" @page="visibleNotes = $event" @visible="(ids, recent, historyIds) => $emit('visible', ids, recent, historyIds)" @stop="$emit('stop')">
       <template #summary><slot name="summary" /></template>
       <template #filters><slot name="filters" /></template>

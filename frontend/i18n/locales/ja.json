@@ -2029,12 +2029,6 @@
   },
   "plusLimit": {
     "seePlus": "Plus を見る",
-    "cardHealth": {
-      "title": "今週 {n} 枚のカードを救済しました 🎉",
-      "remaining": "あと {remaining} 枚直せます。Plus なら救済は無制限で、i+1 の文も提案します。{price} から、7日間無料で試せます。",
-      "noRemaining": "Plus なら救済は無制限で、i+1 の文も提案します。{price} から、7日間無料で試せます。",
-      "later": "来週また続ける"
-    },
     "smartSearch": {
       "title": "今日の検索 {n} 回を使い切りました",
       "body": "明日リセットされます。Plus なら無制限で、Nadeshiko の支援にもなります。{price} から、7日間無料。",
@@ -3466,6 +3460,15 @@
     "days": "{n}日"
   },
   "cardHealth": {
+    "availability": {
+      "label": "例文の有無",
+      "ready": "別の例文あり",
+      "empty": "別の例文なし",
+      "checking": "例文を確認中",
+      "failed": "確認できませんでした",
+      "all": "すべてのカード",
+      "none": "条件に合うカードはありません。"
+    },
     "againAction": "再救済",
     "autoCheck": "自動チェック",
     "attention": "要確認",
@@ -3497,13 +3500,21 @@
     "readingCards": "カードを読み込んでいます…",
     "permission": "Anki が許可を求めたら、Nadeshiko の接続を許可して再確認してください。",
     "chooseFields": "ノートタイプと単語のフィールドを選択",
-    "rescuesLeft": "今週の無料救済の残り · {left}/{limit}",
-    "rescueLimit": "今週の上限に達しました。{date} にリセットされます。",
+    "allowance": {
+      "left": "今日の救済はあと {n} 回",
+      "leftShort": "残り {n} 回",
+      "done": "今日は {n} 枚を救済しました",
+      "back": "{when}に回復",
+      "drawerDone": "今日は {n} 枚を救済しました。{when}に回復します。Plus なら無制限です。",
+      "title": "無料で1日 {n} 回まで救済できます",
+      "used": "今日は {limit} 回中 {n} 回使用",
+      "plus": "Plus なら救済は無制限で、i+1 の文も提案します。"
+    },
     "unlockRescues": "Plus で無制限に救済",
     "quotaError": "救済の残り回数を確認できませんでした。もう一度お試しください。",
     "refundError": "救済回数が戻ったか確認できませんでした。残り回数をご確認ください。",
     "rescues": "Anki カードの救済",
-    "weekly": "週に{count}回",
+    "daily": "1日{count}回",
     "plusRescues": "i+1 の例文提案と難易度チェック",
     "all": "すべて",
     "cleanup": "整理",
@@ -3557,10 +3568,12 @@
       "analysis": "解析結果",
       "analysisHint": "結果とキャッシュを削除します。",
       "history": "救済履歴",
-      "historyHint": "救済履歴、進捗、元に戻すためのデータを削除します。",
+      "historyHint": "救済履歴と進捗を削除します。個別の救済は取り消せなくなりますが、保存した元の内容は復元できます。",
+      "originals": "保存した元の内容",
+      "originalsHint": "元の内容を復元するためのコピーを削除します。救済履歴と進捗は残り、救済後7日間は取り消しもできます。",
       "all": "Card Health の全データ",
-      "allHint": "結果、履歴、設定を削除し、自動チェックをオフにします。",
-      "scope": "すべてのプロファイルと端末に適用され、元に戻せません。Anki のカードと語彙は残ります。",
+      "allHint": "結果、履歴、保存したフィールドの元の値、設定を削除し、自動チェックをオフにします。",
+      "scope": "Anki には一切変更を加えません。選択したデータはすべてのプロファイルと端末で Nadeshiko から完全に削除されます。語彙は残ります。",
       "confirm": "確認のため DELETE と入力してください。",
       "remove": "削除",
       "deleteAll": "すべて削除"

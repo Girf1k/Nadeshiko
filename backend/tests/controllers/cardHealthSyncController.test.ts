@@ -3,6 +3,7 @@ import { gzipSync } from 'node:zlib';
 import type { Request, Response } from 'express';
 import { syncCardHealth } from '@app/controllers/cardHealthSyncController';
 
+const resetMarker = vi.hoisted(() => vi.fn((): object[] => []));
 const query = vi.hoisted(() => vi.fn());
 vi.mock('@config/database', () => ({
   AppDataSource: {
@@ -10,15 +11,15 @@ vi.mock('@config/database', () => ({
     transaction: (task: (manager: object) => unknown) =>
       task({
         query: (sql: string, args: unknown[]) =>
-          sql.includes('pg_advisory') || sql.includes('SELECT payload') ? [] : query(sql, args),
+          sql.includes('pg_advisory') ? [] : sql.includes('SELECT payload') ? resetMarker() : query(sql, args),
       }),
   },
 }));
-async function call(operation: object, profile = 'p', signedIn = true) {
+async function call(operation: object, profile = 'p', signedIn = true, epoch = 0) {
   const res = { sendStatus: vi.fn(), json: vi.fn() };
   const user = signedIn ? { id: 12, preferences: { ankiProfiles: [{ id: 'p' }] } } : undefined;
   await syncCardHealth(
-    { user, body: { profile, operation, account: '12', userId: 99 } } as unknown as Request,
+    { user, body: { epoch, profile, operation, account: '12', userId: 99 } } as unknown as Request,
     res as unknown as Response,
   );
   return res;
@@ -74,8 +75,9 @@ test('requires exact confirmation and limits deletion to the signed-in user', as
   expect((await call({ ...op, confirm: 'delete' })).sendStatus).toHaveBeenCalledWith(400);
   expect(query).not.toHaveBeenCalled();
   expect((await call({ ...op, confirm: 'DELETE' })).json).toHaveBeenCalledWith({
-    reset: { epoch: 1, all: 1, analysis: 1, history: 1 },
+    reset: { epoch: 1, all: 1, analysis: 1, history: 1, originalsClearedAt: expect.any(Number) },
   });
+  expect(query).toHaveBeenCalledWith(expect.stringContaining('DELETE FROM "CardHealthOriginal"'), [12]);
   expect(query).toHaveBeenCalledWith(expect.stringContaining('DELETE FROM "CardHealthRescue"'), [12]);
   expect(query).toHaveBeenCalledWith(expect.stringContaining('DELETE FROM "CardHealthState"'), [
     12,
@@ -116,4 +118,25 @@ test('keeps the original fields of the earliest rescue and restores without touc
   expect((await call({ kind: 'original', noteId: 5 })).json).toHaveBeenCalledWith({
     original: { capturedAt: now, fields: { Sentence: 'mined' } },
   });
+});
+
+test('clearing history keeps originals and removes rescue progress', async () => {
+  query.mockClear();
+  await call({ kind: 'clear', target: 'history' });
+  expect(query).toHaveBeenCalledWith(expect.stringContaining('DELETE FROM "CardHealthRescue"'), [12]);
+  expect(query).toHaveBeenCalledWith(expect.stringContaining('DELETE FROM "CardHealthState"'), [12, ['progress']]);
+  expect(query.mock.calls.some(([sql]) => sql.includes('CardHealthOriginal'))).toBe(false);
+});
+
+test('clearing originals preserves history and prevents reimport from the undo chain', async () => {
+  query.mockClear();
+  const result = await call({ kind: 'clear', target: 'originals' });
+  const { reset } = result.json.mock.calls[0][0];
+  expect(reset).toEqual({ epoch: 1, history: 0, analysis: 0, all: 0, originalsClearedAt: expect.any(Number) });
+  expect(query).toHaveBeenCalledTimes(2);
+  expect(query).toHaveBeenCalledWith('DELETE FROM "CardHealthOriginal" WHERE user_id=$1', [12]);
+  resetMarker.mockReturnValueOnce([{ payload: reset }]);
+  const event = { noteId: 8, headword: '水', updatedAt: reset.originalsClearedAt - 1, original: { Sentence: 'old' } };
+  await call({ kind: 'events', events: [event] }, 'p', true, 1);
+  expect(query.mock.calls.some(([sql]) => sql.includes('INSERT INTO "CardHealthOriginal"'))).toBe(false);
 });

@@ -1,5 +1,5 @@
 import type { DataSource } from 'typeorm';
-import { FREE_WEEKLY_CARD_RESCUES as LIMIT } from '@brigadasos/nadeshiko-shared/smartSearchAccess';
+import { FREE_DAILY_CARD_RESCUES as LIMIT } from '@brigadasos/nadeshiko-shared/smartSearchAccess';
 
 const DAY = 86_400_000;
 const REFUND_WINDOW = 5 * 60_000;
@@ -7,12 +7,11 @@ const REFUND_WINDOW = 5 * 60_000;
 export type RescueOperation = { action: 'reserve' | 'release' | 'confirm'; id: string };
 type Claims = Record<string, number>;
 
-export function rescueWeek(now: Date) {
+export function rescueDay(now: Date) {
   const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-  start.setUTCDate(start.getUTCDate() - ((start.getUTCDay() + 6) % 7));
   return {
-    week: start.toISOString().slice(0, 10),
-    resetAtUtc: new Date(start.getTime() + 7 * DAY).toISOString(),
+    day: start.toISOString().slice(0, 10),
+    resetAtUtc: new Date(start.getTime() + DAY).toISOString(),
   };
 }
 
@@ -39,7 +38,7 @@ export async function cardRescueQuota(
   operation?: RescueOperation,
   now = new Date(),
 ) {
-  const { week, resetAtUtc } = rescueWeek(now);
+  const { day, resetAtUtc } = rescueDay(now);
   const status = (used: number, allowed = true) => ({
     unlimited,
     allowed,
@@ -48,10 +47,11 @@ export async function cardRescueQuota(
     resetAtUtc,
   });
   if (unlimited && (!operation || operation.action === 'reserve')) return status(0);
+  // The existing week_start date column now stores the UTC day of the claims.
   if (!operation) {
     const [row] = await db.query('SELECT claims FROM "CardRescueQuota" WHERE user_id = $1 AND week_start = $2', [
       userId,
-      week,
+      day,
     ]);
     return status(Object.keys(row?.claims ?? {}).length);
   }
@@ -60,20 +60,20 @@ export async function cardRescueQuota(
     // Lock one row per account, including the first concurrent reservations from different devices.
     await manager.query('INSERT INTO "CardRescueQuota" (user_id, week_start) VALUES ($1, $2) ON CONFLICT DO NOTHING', [
       userId,
-      week,
+      day,
     ]);
     const [row] = await manager.query(
-      'SELECT week_start = $2 AS current_week, week_start > $2 AS newer, claims FROM "CardRescueQuota" WHERE user_id = $1 FOR UPDATE',
-      [userId, week],
+      'SELECT week_start = $2 AS current_day, week_start > $2 AS newer, claims FROM "CardRescueQuota" WHERE user_id = $1 FOR UPDATE',
+      [userId, day],
     );
-    // An old request unblocked after rollover must never erase the new week's claims.
+    // An old request unblocked after rollover must never erase the new day's claims.
     if (row.newer) return status(0, false);
-    const claims: Claims = row.current_week ? row.claims : {};
+    const claims: Claims = row.current_day ? row.claims : {};
     const allowed = applyOperation(claims, operation, now.getTime());
     if (allowed) {
       await manager.query('UPDATE "CardRescueQuota" SET week_start = $2, claims = $3 WHERE user_id = $1', [
         userId,
-        week,
+        day,
         JSON.stringify(claims),
       ]);
     }

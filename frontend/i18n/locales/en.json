@@ -2029,12 +2029,6 @@
   },
   "plusLimit": {
     "seePlus": "See Plus",
-    "cardHealth": {
-      "title": "You rescued {n} cards this week 🎉",
-      "remaining": "{remaining} left to fix. With Plus, rescues are unlimited and you get i+1 sentence suggestions. From {price}, try 7 days free.",
-      "noRemaining": "With Plus, rescues are unlimited and you get i+1 sentence suggestions. From {price}, try 7 days free.",
-      "later": "Continue next week"
-    },
     "smartSearch": {
       "title": "You've used your {n} searches for today",
       "body": "They reset tomorrow. With Plus they're unlimited, and you support Nadeshiko. From {price}, 7 days free.",
@@ -3466,6 +3460,15 @@
     "days": "{n} days"
   },
   "cardHealth": {
+    "availability": {
+      "label": "Sentence availability",
+      "ready": "With alternatives",
+      "empty": "No alternatives",
+      "checking": "Checking sentences",
+      "failed": "Could not check",
+      "all": "All cards",
+      "none": "No cards match this filter."
+    },
     "againAction": "Rescue again",
     "autoCheck": "Automatic checks",
     "attention": "Needs attention",
@@ -3497,13 +3500,21 @@
     "readingCards": "Reading your cards…",
     "permission": "If Anki asks for permission, allow Nadeshiko to connect, then check again.",
     "chooseFields": "Choose the note type and word field",
-    "rescuesLeft": "Free rescues left this week · {left}/{limit}",
-    "rescueLimit": "Weekly limit reached. Rescues reset on {date}.",
+    "allowance": {
+      "left": "{n} rescue left today | {n} rescues left today",
+      "leftShort": "{n} left",
+      "done": "{n} card rescued today | {n} cards rescued today",
+      "back": "More {when}",
+      "drawerDone": "You rescued {n} card today. More {when}, or unlimited with Plus. | You rescued {n} cards today. More {when}, or unlimited with Plus.",
+      "title": "{n} free rescues a day",
+      "used": "{n} of {limit} used today",
+      "plus": "With Plus, rescues are unlimited and you also get i+1 sentence suggestions."
+    },
     "unlockRescues": "Unlimited rescues with Plus",
     "quotaError": "Could not verify your rescue limit. Try again.",
     "refundError": "Could not confirm the refund. Check your remaining rescues.",
     "rescues": "Anki card rescues",
-    "weekly": "{count} per week",
+    "daily": "{count} per day",
     "plusRescues": "i+1 suggestions and difficulty checks",
     "all": "All",
     "cleanup": "Cleanup",
@@ -3557,10 +3568,12 @@
       "analysis": "Analysis",
       "analysisHint": "Clear results and cached checks.",
       "history": "Rescue history",
-      "historyHint": "Delete rescues, progress and undo records.",
+      "historyHint": "Delete rescue history and progress. You can still restore saved originals, but you can no longer undo individual rescues.",
+      "originals": "Saved originals",
+      "originalsHint": "Delete the copies used by Restore original. Rescue history, progress and the 7-day undo option stay available.",
       "all": "All Card Health data",
-      "allHint": "Delete results, history and settings. Automatic checks will turn off.",
-      "scope": "Permanently affects all profiles and devices. Anki cards and vocabulary stay intact.",
+      "allHint": "Delete results, history, saved original fields and settings. Automatic checks will turn off.",
+      "scope": "Nothing in Anki will change. This permanently deletes the selected data from Nadeshiko across all profiles and devices. Your vocabulary stays intact.",
       "confirm": "Type DELETE to confirm.",
       "remove": "Clear",
       "deleteAll": "Delete all"

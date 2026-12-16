@@ -12,6 +12,11 @@
 
 /* Shared shorthands for combinations repeated across templates; one-off styling stays with its markup. */
 @layer components {
+  .nd-beta {
+    @apply shrink-0 align-middle text-[11px] font-semibold leading-4 tracking-wide;
+    color: var(--accent-hover);
+  }
+
   /* Card Health badges: one height for every badge, with or without an icon. */
   .health-badge {
     display: inline-flex;
@@ -49,6 +54,7 @@
   .dark .health-badge.is-issue svg {
     color: rgb(250 204 21);
   }
+  .dark .nd-beta,
   .dark .health-badge.is-due {
     color: var(--accent-soft);
   }

@@ -38,6 +38,14 @@ function render(signedIn = false) {
 }
 
 describe('NavMenu', () => {
+  test.each([true, false])('marks only Card Health and Vocabulary as beta (signed in: %s)', (signedIn) => {
+    const wrapper = render(signedIn);
+    expect(wrapper.findAll('.nd-beta')).toHaveLength(2);
+    for (const id of ['nav-tools-vocabulary', 'nav-tools-health']) {
+      expect(wrapper.get(`[data-testid="${id}"] .nd-beta`).text()).toBe('Beta');
+    }
+  });
+
   test('all desktop categories with dropdowns support mouse hover', () => {
     const groups = render(true).findAll('.group');
     expect(groups).toHaveLength(3);

@@ -163,6 +163,42 @@ export class SegmentDocument {
     return SegmentDocument.executeSearch(request, parserMode, extraFilters, preferredMediaIds);
   }
 
+  /** Sample alternatives for a page in one multi-search. Only the open editor and its next card
+   * need ranked, highlighted clips, vocabulary attribution and media URLs. */
+  static async rescueExamples(
+    words: string[],
+    filters: ResolvedFilters,
+    spoilerMustNot: estypes.QueryDslQueryContainer[],
+  ): Promise<Array<Array<{ publicId: string; textJa: string }> | null>> {
+    if (!words.length) return [];
+    const exclusions = [...(await readerViewExclusions(filters)), ...spoilerMustNot];
+    const [response, media] = await Promise.all([
+      client.msearch({
+        index: INDEX_NAME,
+        searches: words.flatMap((word) => [
+          {},
+          {
+            size: 4,
+            track_total_hits: false,
+            sort: ['_doc'],
+            _source: ['publicId', 'textJa', 'mediaId'],
+            query: wordMatchQuery(word, 'WORD', filters, 'strict', [], exclusions),
+          },
+        ]),
+      }),
+      Media.getMediaInfoMap(),
+    ]);
+    return words.map((_, i) => {
+      const item = response.responses[i];
+      if (!isSuccessfulMsearchItem(item) || item.timed_out || item._shards?.failed) return null;
+      return item.hits.hits.flatMap((hit) => {
+        const source = hit._source as Pick<SegmentDocumentShape, 'publicId' | 'textJa' | 'mediaId'> | undefined;
+        if (!source?.publicId || !source.textJa || !media.results.has(source.mediaId)) return [];
+        return [{ publicId: source.publicId, textJa: source.textJa }];
+      });
+    });
+  }
+
   /** The indexed `wordIds` of the given segments: the same ids the comprehension script reads, so a badge built from
    * them always agrees with the filter. A segment indexed without `wordIds` is left out of the map. */
   static async getIndexedWordIds(segmentIds: readonly number[]): Promise<Map<number, number[]>> {

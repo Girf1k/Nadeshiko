@@ -2029,12 +2029,6 @@
   },
   "plusLimit": {
     "seePlus": "Ver Plus",
-    "cardHealth": {
-      "title": "Rescataste {n} tarjetas esta semana 🎉",
-      "remaining": "Te quedan {remaining} por arreglar. Con Plus los rescates son ilimitados y te sugerimos frases i+1. Desde {price}, prueba 7 días gratis.",
-      "noRemaining": "Con Plus los rescates son ilimitados y te sugerimos frases i+1. Desde {price}, prueba 7 días gratis.",
-      "later": "Seguir la próxima semana"
-    },
     "smartSearch": {
       "title": "Usaste tus {n} búsquedas de hoy",
       "body": "Se reinician mañana. Con Plus son ilimitadas, y además apoyas a Nadeshiko. Desde {price}, 7 días gratis.",
@@ -3466,6 +3460,15 @@
     "days": "{n} días"
   },
   "cardHealth": {
+    "availability": {
+      "label": "Oraciones disponibles",
+      "ready": "Con alternativas",
+      "empty": "Sin alternativas",
+      "checking": "Comprobando oraciones",
+      "failed": "No se pudo comprobar",
+      "all": "Todas las tarjetas",
+      "none": "No hay tarjetas con este filtro."
+    },
     "againAction": "Volver a rescatar",
     "autoCheck": "Análisis automático",
     "attention": "Requieren atención",
@@ -3497,13 +3500,21 @@
     "readingCards": "Leyendo tus tarjetas…",
     "permission": "Si Anki te pide permiso, permite la conexión con Nadeshiko y vuelve a comprobarla.",
     "chooseFields": "Elige el tipo de nota y el campo de la palabra",
-    "rescuesLeft": "Rescates gratuitos disponibles esta semana · {left}/{limit}",
-    "rescueLimit": "Llegaste al límite semanal. Podrás volver a rescatar el {date}.",
+    "allowance": {
+      "left": "Te queda {n} rescate hoy | Te quedan {n} rescates hoy",
+      "leftShort": "Quedan {n}",
+      "done": "{n} tarjeta rescatada hoy | {n} tarjetas rescatadas hoy",
+      "back": "Más {when}",
+      "drawerDone": "Rescataste {n} tarjeta hoy. Tendrás más {when}, o ilimitados con Plus. | Rescataste {n} tarjetas hoy. Tendrás más {when}, o ilimitados con Plus.",
+      "title": "{n} rescates gratis al día",
+      "used": "Usaste {n} de {limit} hoy",
+      "plus": "Con Plus los rescates son ilimitados y además recibes sugerencias de frases i+1."
+    },
     "unlockRescues": "Rescates ilimitados con Plus",
     "quotaError": "No se pudo verificar tu cupo de rescates. Inténtalo de nuevo.",
     "refundError": "No se pudo confirmar la devolución del cupo. Revisa tus rescates disponibles.",
     "rescues": "Rescates de tarjetas de Anki",
-    "weekly": "{count} por semana",
+    "daily": "{count} al día",
     "plusRescues": "Sugerencias i+1 y análisis de dificultad",
     "all": "Todas",
     "cleanup": "Limpieza",
@@ -3557,10 +3568,12 @@
       "analysis": "Análisis",
       "analysisHint": "Borra los resultados y la caché.",
       "history": "Historial de rescates",
-      "historyHint": "Borra los rescates, el progreso y la opción de deshacer.",
+      "historyHint": "Borra el historial de rescates y el progreso. Podrás restaurar los originales guardados, pero ya no podrás deshacer rescates individuales.",
+      "originals": "Originales guardados",
+      "originalsHint": "Borra las copias que usa «Restaurar original». Conservas el historial, el progreso y la opción de deshacer rescates durante 7 días.",
       "all": "Todos los datos de Card Health",
-      "allHint": "Borra resultados, historial y ajustes. Desactiva el análisis automático.",
-      "scope": "Es permanente y afecta a todos tus perfiles y dispositivos. Conservas tus tarjetas de Anki y tu vocabulario.",
+      "allHint": "Borra los resultados, el historial, los campos originales guardados y los ajustes. Desactiva el análisis automático.",
+      "scope": "No se modifica nada en Anki. Los datos seleccionados se borran de Nadeshiko de forma permanente en todos tus perfiles y dispositivos. Conservas tu vocabulario.",
       "confirm": "Escribe DELETE para confirmar.",
       "remove": "Borrar",
       "deleteAll": "Borrar todo"

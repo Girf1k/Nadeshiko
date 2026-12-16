@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const queryMock = vi.fn();
 const loadUserDetailedVocabularyMock = vi.fn();
 const getCachedUserVocabularyMock = vi.fn();
+const rescueExamplesMock = vi.fn();
 const searchWithFiltersMock = vi.fn();
 const getIndexedWordIdsMock = vi.fn();
 const attributeTokensOnDemandMock = vi.fn();
@@ -25,6 +26,7 @@ vi.mock('@app/services/vocabulary/repository', () => ({
 
 vi.mock('@app/services/search/SegmentDocument', () => ({
   SegmentDocument: {
+    rescueExamples: (...args: unknown[]) => rescueExamplesMock(...args),
     searchWithFilters: (...args: unknown[]) => searchWithFiltersMock(...args),
     getIndexedWordIds: (...args: unknown[]) => getIndexedWordIdsMock(...args),
   },
@@ -150,6 +152,35 @@ describe('leechRescueController', () => {
       busy: false,
       items: [],
     });
+  });
+
+  it('loads an imported Card Health page with one multi-search and no per-word ranking', async () => {
+    const entry = { state: VOCAB_STATE.LEARNING, lapses: 8, isLeech: true, contributors: [{ source: 'anki' }] };
+    loadUserDetailedVocabularyMock.mockResolvedValue(
+      new Map([
+        [500, entry],
+        [501, entry],
+      ]),
+    );
+    queryMock
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([
+        { word_id: 500, headword: '勇気' },
+        { word_id: 501, headword: '雨' },
+      ]);
+    const sample = { publicId: 'seg', textJa: '勇気を出して' };
+    rescueExamplesMock.mockResolvedValueOnce([[sample], []]);
+    const res = makeRes();
+    await listLeechRescue({ user: { id: 1 }, query: { availabilityOnly: 'true' } } as unknown as Request, res);
+    expect(res.body).toMatchObject({
+      items: [
+        { samples: [sample], clips: [] },
+        { samples: [], clips: [] },
+      ],
+    });
+    expect(rescueExamplesMock).toHaveBeenCalledTimes(1);
+    expect(searchWithFiltersMock).not.toHaveBeenCalled();
   });
 
   it('reports a busy search on the affected word even when the fallback has no clips', async () => {
@@ -278,6 +309,39 @@ describe('leechRescueController', () => {
     for (const [, filters] of searchWithFiltersMock.mock.calls) {
       expect(filters).toContainEqual({ bool: { must_not: [{ ids: { values: ['101'] } }] } });
     }
+  });
+
+  it('checks distinct headwords together with spoiler exclusions and no vocabulary hydration', async () => {
+    queryMock
+      .mockResolvedValueOnce([{ media_id: 42, status: 'WATCHING', progress: 0 }])
+      .mockResolvedValueOnce([{ spoiler_guard_enabled: true }]);
+    const sample = { publicId: 'seg-303', textJa: '勇気を出して' };
+    rescueExamplesMock.mockResolvedValueOnce([[sample], null, []]);
+    const res = makeRes();
+    await getLeechClips(
+      { user: { id: 1 }, body: { headwords: ['勇気', '空', '勇気', '雨'] } } as unknown as Request,
+      res,
+    );
+    expect(res.body).toEqual({
+      results: [
+        { word: '勇気', samples: [sample], busy: false },
+        { word: '空', busy: true, samples: [] },
+        { word: '雨', busy: false, samples: [] },
+      ],
+    });
+    expect(rescueExamplesMock).toHaveBeenCalledTimes(1);
+    expect(rescueExamplesMock).toHaveBeenCalledWith(['勇気', '空', '雨'], expect.anything(), [
+      { term: { mediaId: 42 } },
+    ]);
+    expect(searchWithFiltersMock).not.toHaveBeenCalled();
+    expect(getCachedUserVocabularyMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects oversized batches before starting searches', async () => {
+    const res = makeRes();
+    await getLeechClips({ user: { id: 1 }, body: { headwords: Array(41).fill('花') } } as unknown as Request, res);
+    expect(res.statusCode).toBe(400);
+    expect(searchWithFiltersMock).not.toHaveBeenCalled();
   });
 
   it('keeps standard examples available without running i+1 on free accounts', async () => {

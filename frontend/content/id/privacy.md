@@ -7,7 +7,7 @@ description: "Baca kebijakan privasi Nadeshiko untuk memahami cara kami mengumpu
 
 > **Catatan terjemahan:** Terjemahan ini disediakan untuk memudahkan pemahaman dan belum ditinjau oleh tenaga profesional di bidang hukum. Jika terdapat perbedaan atau persoalan penafsiran, [versi bahasa Inggris](/en/privacy) menjadi acuan yang berlaku.
 
-**Terakhir diperbarui: 24 Oktober 2026**
+**Terakhir diperbarui: 15 Desember 2026**
 
 Kebijakan Privasi ini menjelaskan kebijakan dan prosedur kami terkait pengumpulan, penggunaan, dan pengungkapan informasi Anda saat Anda menggunakan layanan kami, serta memberi tahu Anda tentang hak privasi Anda dan perlindungan yang diberikan oleh hukum.
 
@@ -29,6 +29,12 @@ Data penggunaan dikumpulkan secara otomatis saat Anda menggunakan layanan. Data 
 Saat Anda mengakses layanan melalui perangkat seluler, kami dapat mengumpulkan informasi tertentu secara otomatis, termasuk, tetapi tidak terbatas pada, jenis perangkat seluler yang Anda gunakan, ID unik perangkat seluler Anda, alamat IP perangkat seluler Anda, sistem operasi seluler Anda, jenis browser internet seluler yang Anda gunakan, pengenal unik perangkat, dan data diagnostik lainnya.
 
 Kami juga dapat mengumpulkan informasi yang dikirimkan browser Anda setiap kali Anda mengunjungi layanan kami atau mengakses layanan melalui perangkat seluler.
+
+### Kesehatan kartu (Anki)
+
+Saat Anda menyelamatkan kartu Anki, kami menyimpan nilai asli bidang yang Anda ganti di akun Anda agar dapat dipulihkan. Salinan ini dapat mencakup kalimat, terjemahan, cara baca dan nama berkas media, tanpa audio atau gambar.
+
+Anda dapat membatalkan penyelamatan selama 7 hari. Nilai asli disimpan tanpa batas waktu meskipun Anda menghapus catatan di Anki. Kami menghapusnya saat Anda menghapus salinan asli yang tersimpan, semua data Card Health atau akun Anda.
 
 ### Informasi dari Layanan Media Sosial Pihak Ketiga
 

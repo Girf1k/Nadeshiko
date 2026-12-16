@@ -36,8 +36,8 @@ type Event = Pick<LeechUndoRecord, 'noteId' | 'headword' | 'updatedAt'> & {
     'wordId' | 'expectedDigest' | 'previousFields' | 'removedLeechTag' | 'unsuspendedCardIds' | 'segmentPublicId'
   > | null;
 };
-export type ClearTarget = 'analysis' | 'history' | 'all';
-export type ResetMarker = Record<ClearTarget | 'epoch', number>;
+export type ClearTarget = 'analysis' | 'history' | 'originals' | 'all';
+export type ResetMarker = Record<'analysis' | 'history' | 'all' | 'epoch', number>;
 type ReadResult = {
   reset?: ResetMarker;
   states: { section: Section; version: number; payload: Sections[Section] }[];
@@ -167,6 +167,7 @@ export function healthSync(account: string, profile: string, active: () => boole
       enqueue(async () => {
         const { reset } = await call<{ reset: ResetMarker }>({ kind: 'clear', target, confirm });
         accept(reset);
+        if (target === 'originals' || target === 'all') originals.clear();
         return reset;
       }),
     read: () =>
@@ -191,8 +192,10 @@ export function healthSync(account: string, profile: string, active: () => boole
       const epoch = marker.epoch;
       return enqueue(async () => {
         if (epoch !== marker.epoch) throw new Error('Account reset');
-        for (let i = 0; i < events.length; i += 100) await call({ kind: 'events', events: events.slice(i, i + 100) });
-        for (const event of events) if (event.original && !event.reverted) originals.add(event.noteId);
+        for (let i = 0; i < events.length; i += 100) {
+          const result = await call<{ originals?: number[] }>({ kind: 'events', events: events.slice(i, i + 100) });
+          for (const noteId of result.originals ?? []) originals.add(noteId);
+        }
       });
     },
     write<K extends Section>(section: K, value: Sections[K]) {

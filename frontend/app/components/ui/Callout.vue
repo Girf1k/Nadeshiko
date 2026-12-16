@@ -51,7 +51,6 @@ const variantStyle = computed(() => VARIANT_STYLES[props.variant]);
 const resolvedIcon = computed(() => (props.icon === false ? null : (props.icon ?? variantStyle.value.icon)));
 const hasTitle = computed(() => Boolean(props.title || slots.title));
 const hasBody = computed(() => Boolean(slots.default));
-const hasActions = computed(() => Boolean(slots.actions));
 </script>
 
 <template>
@@ -102,7 +101,7 @@ const hasActions = computed(() => Boolean(slots.actions));
         </div>
       </div>
 
-      <div v-if="hasActions || dismissible" class="flex shrink-0 items-center gap-2 self-center">
+      <div v-if="$slots.actions || dismissible" class="flex shrink-0 items-center gap-2 self-center">
         <slot name="actions" />
         <button
           v-if="dismissible"

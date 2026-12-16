@@ -108,7 +108,7 @@ const request = z.object({
   operation: z.discriminatedUnion('kind', [
     z.object({
       kind: z.literal('clear'),
-      target: z.enum(['analysis', 'history', 'all']),
+      target: z.enum(['analysis', 'history', 'originals', 'all']),
       confirm: z.string().optional(),
     }),
     z.object({ kind: z.literal('read'), versions: z.record(z.string(), count.max(2147483647)).optional() }),
@@ -170,10 +170,10 @@ export async function syncCardHealth(req: Request, res: Response) {
         await db.query(`UPDATE "KanjiStudy" SET archive=NULL,synced_at=NULL,version=version+1 WHERE user_id=$1`, [
           user.id,
         ]);
-      if (target !== 'history')
+      if (target === 'analysis' || target === 'all')
         await db.query(`DELETE FROM "StudioDaily" WHERE user_id=$1 AND kind='kanji'`, [user.id]);
       if (target === 'all') await db.query(`DELETE FROM "StudioDaily" WHERE user_id=$1 AND kind='health'`, [user.id]);
-      else
+      else if (target !== 'originals')
         await db.query(`UPDATE "StudioDaily" SET metrics=metrics-$2::text[] WHERE user_id=$1 AND kind='health'`, [
           user.id,
           target === 'history' ? ['states'] : ['atRisk', 'leeches', 'risk', 'difficult', 'issues'],
@@ -181,12 +181,15 @@ export async function syncCardHealth(req: Request, res: Response) {
       const next = epoch + 1;
       const updated = {
         epoch: next,
-        analysis: target === 'history' ? reset.analysis : next,
-        history: target === 'analysis' ? reset.history : next,
+        analysis: target === 'analysis' || target === 'all' ? next : reset.analysis,
+        history: target === 'history' || target === 'all' ? next : reset.history,
+        originalsClearedAt: target === 'originals' || target === 'all' ? Date.now() : reset.originalsClearedAt,
         all: target === 'all' ? next : reset.all,
       };
-      if (target !== 'analysis') {
+      if (target === 'history' || target === 'all') {
         await db.query('DELETE FROM "CardHealthRescue" WHERE user_id=$1', [user.id]);
+      }
+      if (target === 'originals' || target === 'all') {
         await db.query('DELETE FROM "CardHealthOriginal" WHERE user_id=$1', [user.id]);
       }
       const remove =
@@ -195,7 +198,9 @@ export async function syncCardHealth(req: Request, res: Response) {
           : target === 'history'
             ? ['progress']
             : ['index', 'report', 'progress', 'settings'];
-      await db.query('DELETE FROM "CardHealthState" WHERE user_id=$1 AND section=ANY($2::text[])', [user.id, remove]);
+      if (target !== 'originals') {
+        await db.query('DELETE FROM "CardHealthState" WHERE user_id=$1 AND section=ANY($2::text[])', [user.id, remove]);
+      }
       // Only counters survive a full reset. Older clients cannot republish deleted data.
       await db.query(
         `INSERT INTO "CardHealthState"(user_id,profile,section,payload) VALUES ($1,'','reset',$2::jsonb)
@@ -260,10 +265,11 @@ export async function syncCardHealth(req: Request, res: Response) {
       );
       // The earliest rescue's value wins for each field, so events arriving out of order keep the true original.
       const originals = operation.events
-        .filter((e) => e.original)
+        // A later rescue may resend the entire undo chain, including copies the user deleted.
+        .filter((e) => e.original && e.updatedAt > (reset.originalsClearedAt ?? 0))
         .map((e) => ({ noteId: e.noteId, updatedAt: e.updatedAt, fields: e.original }));
       if (originals.length) {
-        await db.query(
+        const kept = await db.query(
           `INSERT INTO "CardHealthOriginal" AS old (user_id,profile,note_id,captured_at,fields)
          SELECT DISTINCT ON ("noteId") $1,$2,"noteId","updatedAt",fields
          FROM jsonb_to_recordset($3::jsonb) AS e("noteId" bigint,"updatedAt" bigint,fields jsonb)
@@ -276,9 +282,11 @@ export async function syncCardHealth(req: Request, res: Response) {
          SET fields = CASE WHEN excluded.captured_at < old.captured_at
                            THEN old.fields || excluded.fields ELSE excluded.fields || old.fields END,
              captured_at = least(old.captured_at, excluded.captured_at)
-         WHERE pg_column_size(old.fields || excluded.fields) <= 65536`,
+         WHERE pg_column_size(old.fields || excluded.fields) <= 65536
+         RETURNING note_id::float8 AS "noteId"`,
           [...keys, JSON.stringify(originals)],
         );
+        return { saved: true, originals: kept.map((row: { noteId: number }) => row.noteId) };
       }
       return { saved: true };
     }

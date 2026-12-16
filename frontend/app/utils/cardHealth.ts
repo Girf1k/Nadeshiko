@@ -227,6 +227,15 @@ export interface ReviewInfo {
   followUp?: LeechMetadata['followUp'];
 }
 
+export type Availability = 'ready' | 'empty' | 'checking' | 'failed';
+
+/** Sentence text without spacing, punctuation or furigana, to tell whether a clip repeats the card. */
+export function sentenceKey(text: string) {
+  return text
+    .normalize('NFKC')
+    .replace(/\[[^\]]*\]/g, '')
+    .replace(/[\s\p{P}]/gu, '');
+}
 export interface HealthRow {
   unknown?: string[];
   cards?: number[];

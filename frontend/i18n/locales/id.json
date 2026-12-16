@@ -2029,12 +2029,6 @@
   },
   "plusLimit": {
     "seePlus": "Lihat Plus",
-    "cardHealth": {
-      "title": "Anda menyelamatkan {n} kartu minggu ini 🎉",
-      "remaining": "{remaining} lagi yang perlu diperbaiki. Dengan Plus, penyelamatan tidak terbatas dan Anda mendapat saran kalimat i+1. Mulai {price}, coba 7 hari gratis.",
-      "noRemaining": "Dengan Plus, penyelamatan tidak terbatas dan Anda mendapat saran kalimat i+1. Mulai {price}, coba 7 hari gratis.",
-      "later": "Lanjut minggu depan"
-    },
     "smartSearch": {
       "title": "Anda sudah memakai {n} pencarian hari ini",
       "body": "Kuota direset besok. Dengan Plus pencariannya tak terbatas, dan Anda juga mendukung Nadeshiko. Mulai {price}, 7 hari gratis.",
@@ -3466,6 +3460,15 @@
     "days": "{n} hari"
   },
   "cardHealth": {
+    "availability": {
+      "label": "Ketersediaan kalimat",
+      "ready": "Ada alternatif",
+      "empty": "Tanpa alternatif",
+      "checking": "Memeriksa kalimat",
+      "failed": "Gagal memeriksa",
+      "all": "Semua kartu",
+      "none": "Tidak ada kartu yang cocok dengan filter ini."
+    },
     "againAction": "Perbaiki lagi",
     "autoCheck": "Pemeriksaan otomatis",
     "attention": "Perlu perhatian",
@@ -3497,13 +3500,21 @@
     "readingCards": "Membaca kartu…",
     "permission": "Jika Anki meminta izin, izinkan Nadeshiko terhubung lalu periksa kembali.",
     "chooseFields": "Pilih jenis catatan dan kolom kata",
-    "rescuesLeft": "Sisa penyelamatan gratis minggu ini · {left}/{limit}",
-    "rescueLimit": "Batas mingguan tercapai. Kuota direset pada {date}.",
+    "allowance": {
+      "left": "Sisa {n} penyelamatan hari ini",
+      "leftShort": "Sisa {n}",
+      "done": "{n} kartu diselamatkan hari ini",
+      "back": "Tambah lagi {when}",
+      "drawerDone": "Kamu menyelamatkan {n} kartu hari ini. Tambah lagi {when}, atau tanpa batas dengan Plus.",
+      "title": "{n} penyelamatan gratis per hari",
+      "used": "{n} dari {limit} terpakai hari ini",
+      "plus": "Dengan Plus, penyelamatan tidak terbatas dan kamu juga mendapat saran kalimat i+1."
+    },
     "unlockRescues": "Penyelamatan tanpa batas dengan Plus",
     "quotaError": "Kuota penyelamatan tidak dapat diperiksa. Coba lagi.",
     "refundError": "Pengembalian kuota belum terkonfirmasi. Periksa sisa kuota.",
     "rescues": "Penyelamatan kartu Anki",
-    "weekly": "{count} per minggu",
+    "daily": "{count} per hari",
     "plusRescues": "Saran i+1 dan pemeriksaan kesulitan",
     "all": "Semua",
     "cleanup": "Pembersihan",
@@ -3557,10 +3568,12 @@
       "analysis": "Analisis",
       "analysisHint": "Hapus hasil dan cache.",
       "history": "Riwayat penyelamatan",
-      "historyHint": "Hapus riwayat, kemajuan, dan data pembatalan.",
+      "historyHint": "Hapus riwayat dan kemajuan. Anda tetap dapat memulihkan salinan asli, tetapi tidak dapat membatalkan penyelamatan satu per satu.",
+      "originals": "Salinan asli tersimpan",
+      "originalsHint": "Hapus salinan untuk memulihkan kartu asli. Riwayat, kemajuan, dan opsi pembatalan selama 7 hari tetap tersedia.",
       "all": "Semua data Card Health",
-      "allHint": "Hapus hasil, riwayat, dan pengaturan. Pemeriksaan otomatis akan dinonaktifkan.",
-      "scope": "Berlaku permanen di semua profil dan perangkat. Kartu Anki dan kosakata tetap tersimpan.",
+      "allHint": "Hapus hasil, riwayat, nilai asli yang disimpan dan pengaturan. Pemeriksaan otomatis akan dinonaktifkan.",
+      "scope": "Tidak ada yang berubah di Anki. Data yang dipilih dihapus permanen dari Nadeshiko di semua profil dan perangkat. Kosakata Anda tetap tersimpan.",
       "confirm": "Ketik DELETE untuk mengonfirmasi.",
       "remove": "Hapus",
       "deleteAll": "Hapus semua"
