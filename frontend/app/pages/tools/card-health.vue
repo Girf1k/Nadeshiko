@@ -460,6 +460,7 @@ async function restoreOriginal(noteId: number) {
     }
     const fresh = await anki.getNoteSnapshot(noteId).catch(() => null);
     if (fresh) updateLocalNote(fresh);
+    usePostHog()?.capture('card_original_restored', { missing_media: result.missing ?? 0 });
     useToastSuccess([
       t('cardHealth.restoredOriginal', { word: headword }),
       ...(result.missing ? [t('cardHealth.missingMedia', { n: result.missing }, result.missing)] : []),
@@ -1423,7 +1424,9 @@ const cacheKey = computed(() => 'nd:leeches:1:' + JSON.stringify([
 const sessionKey = computed(() => JSON.stringify([cacheKey.value, anki.activeProfile?.model, anki.activeProfile?.fields]));
 function recentSession() {
   const session = healthSession.value;
-  return session?.key === sessionKey.value && session.started > Date.now() - 5 * 60_000 ? session : null;
+  // A kept session is revalidated against `rated:2 OR edited:2 OR added:2` (see scanLeeches), so it stays
+  // correct for a day; past that, scan the whole collection again.
+  return session?.key === sessionKey.value && session.started > Date.now() - 12 * 3_600_000 ? session : null;
 }
 const restoredTable = shallowRef<HealthSession['table']>();
 const hiddenNotes = new Set<number>();
@@ -2285,6 +2288,8 @@ async function applyAnkiUpdate() {
       watched_match: clip.watchedMatch,
       removed_leech_tag: record.removedLeechTag,
       unsuspended: record.unsuspendedCardIds.length > 0,
+      replaced_word_audio: !!options.wordAudio,
+      field_count: options.allowedFieldKeys.length,
     });
   } catch (error) {
     handleApiError('mining.leeches.updateAnki', error, { toastKey: 'mining.leeches.updateFailed' });
@@ -2336,6 +2341,7 @@ async function revertAnkiUpdate(record: LeechUndoRecord) {
     if (live.value && !items.value.some(item => item.ankiNoteId === record.noteId)) {
       void nextTick(() => checkAnkiConnection());
     }
+    usePostHog()?.capture('card_rescue_undone', { restored_earlier: !!earlier });
     useToastSuccess(t('mining.leeches.revertSuccess', { word: record.headword }), POSITION.TOP_RIGHT);
   } catch (error) {
     handleApiError('mining.leeches.revertAnki', error, { toastKey: 'mining.leeches.revertFailed' });

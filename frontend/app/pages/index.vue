@@ -148,6 +148,12 @@ const seeAllTo = computed<RouteLocationRaw>(() =>
 function reportBotInstallClick(): void {
   usePostHog()?.capture('discord_bot_install_clicked', { locale: locale.value, surface: 'home_key_features' });
 }
+
+function selectRecentCategory(category: Category | null): void {
+  if (selectedCategory.value === category) return;
+  selectedCategory.value = category;
+  usePostHog()?.capture('home_recent_category_changed', { category: category ?? 'ALL' });
+}
 </script>
 
 <template>
@@ -354,7 +360,7 @@ function reportBotInstallClick(): void {
                                                             : 'text-ink-faint hover:text-ink'
                                                     "
                                                     :aria-pressed="selectedCategory === null"
-                                                    @click="selectedCategory = null">
+                                                    @click="selectRecentCategory(null)">
                                                     <span>{{ $t('searchContainer.categoryAll') }}</span>
                                                 </button>
                                                 <button
@@ -369,7 +375,7 @@ function reportBotInstallClick(): void {
                                                             : 'text-ink-faint hover:text-ink'
                                                     "
                                                     :aria-pressed="selectedCategory === category"
-                                                    @click="selectedCategory = category">
+                                                    @click="selectRecentCategory(category)">
                                                     <UiBaseIcon :path="REQUEST_CATEGORY_ICONS[category]" w="w-4" h="h-4" size="15" class="shrink-0" />
                                                     <span class="truncate">{{ $t(CATEGORY_LABEL_KEYS[category]) }}</span>
                                                 </button>

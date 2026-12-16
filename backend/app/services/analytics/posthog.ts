@@ -218,6 +218,36 @@ export interface VocabularyImportJobInput {
   errorKind?: string;
 }
 
+export interface PatreonAutoLinkedInput {
+  userId: number | string;
+  /** What found the match: a Patreon webhook delivery, or the reader verifying their email. */
+  via: 'webhook' | 'email_verification';
+  patronStatus: string | null;
+  entitledAmountCents: number;
+}
+
+/** A Patreon link made on the server, by verified email: the browser never sees it, so `patreon_linked` misses it. */
+export function capturePatreonAutoLinked(input: PatreonAutoLinkedInput): void {
+  const posthog = analyticsClient();
+  if (!posthog) return;
+
+  try {
+    const active = input.patronStatus === 'active_patron';
+    posthog.capture({
+      distinctId: String(input.userId),
+      event: 'patreon_auto_linked',
+      properties: {
+        via: input.via,
+        patron_status: input.patronStatus,
+        entitled_amount_cents: input.entitledAmountCents,
+        $set: { patreon_linked: true, is_patron: active },
+      },
+    });
+  } catch (error) {
+    logger.error({ err: error }, 'Failed to enqueue patreon_auto_linked analytics event');
+  }
+}
+
 /** The background Anki import's outcome: the browser only sees it by polling, and a closed tab never reports it. */
 export function captureVocabularyImportJob(input: VocabularyImportJobInput): void {
   const posthog = analyticsClient();

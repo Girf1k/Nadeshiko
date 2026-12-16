@@ -1967,7 +1967,7 @@
     "seoTitle": "Nadeshiko Plus",
     "seoDescription": "Nadeshiko Plus 解锁 i+N 搜索、更高的限额等功能。查看每个档位包含的内容。",
     "hero": {
-      "from": "每月 {price} 起",
+      "from": "每月 {price} 起 · 免费试用 7 天",
       "more": "查看权益"
     },
     "headline": "用 {accent} 解锁更多",
@@ -2084,8 +2084,9 @@
       "flower": "适合认可这个项目、希望直接参与未来功能方向的你。",
       "nadeshiko": "最高支持档位，助力收录更多作品并提供最高额度。"
     },
-    "tiersIntro": "选择适合你的档位。你可以随时在 Patreon 上更改或取消。",
+    "tiersIntro": "Seed 前 7 天免费。你可以随时在 Patreon 上更改或取消。",
     "chooseTier": "选择{tier}",
+    "tryTierFree": "免费试用{tier} 7 天",
     "tiers": {
       "seed": "Seed",
       "flower": "Flower",

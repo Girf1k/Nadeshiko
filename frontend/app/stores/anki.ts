@@ -200,6 +200,15 @@ interface IField {
   value: string;
 }
 
+/** Which kana placeholder the profile's fields use for the word's reading, for analytics. */
+function readingScriptOf(fields: IField[]): 'hiragana' | 'katakana' | 'source' | null {
+  const values = fields.map((field) => field.value ?? '').join(' ');
+  if (values.includes('{word-reading-hiragana}')) return 'hiragana';
+  if (values.includes('{word-reading-katakana}')) return 'katakana';
+  if (values.includes('{word-reading}')) return 'source';
+  return null;
+}
+
 export interface AnkiProfile {
   id: string;
   name: string;
@@ -1207,6 +1216,10 @@ export const ankiStore = defineStore('anki', {
           // sentence's own form. Null when no word fields were written.
           word_form: withWordFields ? (minedWord?.form ?? null) : null,
           has_pitch_audio: Boolean(mediaResults.wordAudio?.result),
+          // Profile options from 3.1.0, read at export time so adoption shows where it matters.
+          custom_tag_count: profile.tags?.length ?? 0,
+          export_volume: profile.exportVolume ?? 100,
+          reading_script: readingScriptOf(profile.fields),
         });
 
         useToastSuccess($i18n.t('anki.toast.cardAdded'));

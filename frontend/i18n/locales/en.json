@@ -1967,7 +1967,7 @@
     "seoTitle": "Nadeshiko Plus",
     "seoDescription": "Nadeshiko Plus unlocks i+N search, higher limits and more. See what each tier includes.",
     "hero": {
-      "from": "From {price}/month",
+      "from": "From {price}/month · 7 days free",
       "more": "See what's included"
     },
     "headline": "Do more with {accent}",
@@ -2084,8 +2084,9 @@
       "flower": "For people who believe in the project and want to help shape what comes next.",
       "nadeshiko": "Our highest tier — fuels more titles, faster growth, and our largest limits."
     },
-    "tiersIntro": "Pick the one that fits. You can change or cancel it on Patreon at any time.",
+    "tiersIntro": "Seed is free for the first 7 days. You can change or cancel it on Patreon at any time.",
     "chooseTier": "Choose {tier}",
+    "tryTierFree": "Try {tier} free for 7 days",
     "tiers": {
       "seed": "Seed",
       "flower": "Flower",

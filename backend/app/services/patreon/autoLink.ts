@@ -1,4 +1,5 @@
 import { PatreonConnection, User } from '@app/models';
+import { capturePatreonAutoLinked } from '@app/services/analytics/posthog';
 import { invalidatePatreonQuotaCache } from '@app/services/quota/effectiveQuota';
 import { config } from '@config/config';
 import { logger } from '@config/log';
@@ -116,6 +117,12 @@ export async function syncPatreonMember(input: PatreonMemberSyncInput): Promise<
       { userId: saved.userId, patreonUserId: saved.patreonUserId },
       'Auto-linked Patreon account by verified email',
     );
+    capturePatreonAutoLinked({
+      userId: saved.userId,
+      via: 'webhook',
+      patronStatus: saved.patronStatus ?? null,
+      entitledAmountCents: saved.entitledAmountCents,
+    });
     return { action: 'auto_linked', userId: saved.userId };
   } catch (err) {
     if (!isUniqueViolation(err)) throw err;
@@ -205,6 +212,12 @@ export async function tryAutoLinkPatreonByEmail(userId: number, email: string): 
       { userId: saved.userId, patreonUserId: saved.patreonUserId },
       'Auto-linked Patreon account on user email verification',
     );
+    capturePatreonAutoLinked({
+      userId: saved.userId,
+      via: 'email_verification',
+      patronStatus: saved.patronStatus ?? null,
+      entitledAmountCents: saved.entitledAmountCents,
+    });
     return saved;
   } catch (err) {
     if (isUniqueViolation(err)) return null;
