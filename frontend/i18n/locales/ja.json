@@ -3620,7 +3620,12 @@
     "restoredOriginal": "{word}を元に戻しました",
     "restoreFailed": "元のカードに戻せませんでした",
     "missingMedia": "Ankiに{n}個のファイルがありません",
-    "failedTitle": "スキャンが完了しませんでした"
+    "failedTitle": "スキャンが完了しませんでした",
+    "overview": {
+      "label": "概要",
+      "checked": "{when}にチェック",
+      "healthy": "問題なし"
+    }
   },
   "mining": {
     "menu": {

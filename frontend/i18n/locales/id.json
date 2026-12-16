@@ -3620,7 +3620,12 @@
     "restoredOriginal": "{word} dipulihkan",
     "restoreFailed": "Gagal memulihkan kartu asli",
     "missingMedia": "{n} file tidak ada di Anki",
-    "failedTitle": "Pemindaian belum selesai"
+    "failedTitle": "Pemindaian belum selesai",
+    "overview": {
+      "label": "Ringkasan",
+      "checked": "Diperiksa {when}",
+      "healthy": "Sehat"
+    }
   },
   "mining": {
     "menu": {

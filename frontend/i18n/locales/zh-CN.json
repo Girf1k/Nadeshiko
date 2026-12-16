@@ -3620,7 +3620,12 @@
     "restoredOriginal": "已恢复 {word}",
     "restoreFailed": "无法恢复原始卡片",
     "missingMedia": "Anki 中缺少 {n} 个文件",
-    "failedTitle": "扫描未完成"
+    "failedTitle": "扫描未完成",
+    "overview": {
+      "label": "概览",
+      "checked": "{when}检查",
+      "healthy": "正常"
+    }
   },
   "mining": {
     "menu": {

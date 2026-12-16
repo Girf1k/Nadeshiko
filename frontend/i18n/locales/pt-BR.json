@@ -3620,7 +3620,12 @@
     "restoredOriginal": "{word} restaurado",
     "restoreFailed": "Não foi possível restaurar o cartão original",
     "missingMedia": "Falta {n} arquivo no Anki | Faltam {n} arquivos no Anki",
-    "failedTitle": "Análise incompleta"
+    "failedTitle": "Análise incompleta",
+    "overview": {
+      "label": "Resumo",
+      "checked": "Verificado {when}",
+      "healthy": "Saudáveis"
+    }
   },
   "mining": {
     "menu": {
