@@ -3085,6 +3085,7 @@
       "anyModel": "Any note type",
       "advanced": "Advanced options (custom query & mature interval)",
       "cardsFound": "cards found",
+      "lowMatch": "僅比對到 {pct}%。請檢查單字欄位。",
       "excludeNew": "Exclude new (unreviewed) cards",
       "excludeSuspended": "Exclude suspended",
       "redetect": "Refresh",

@@ -3085,6 +3085,7 @@
       "anyModel": "Cualquier tipo de nota",
       "advanced": "Opciones avanzadas (consulta personalizada e intervalo)",
       "cardsFound": "tarjetas encontradas",
+      "lowMatch": "Solo coincidió el {pct}%. Revisa el campo de la palabra.",
       "excludeNew": "Excluir tarjetas nuevas (sin repasar)",
       "excludeSuspended": "Excluir suspendidas",
       "redetect": "Refrescar",

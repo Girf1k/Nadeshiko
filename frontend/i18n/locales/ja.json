@@ -3085,6 +3085,7 @@
       "anyModel": "Any note type",
       "advanced": "Advanced options (custom query & mature interval)",
       "cardsFound": "cards found",
+      "lowMatch": "一致したのは{pct}%だけです。単語のフィールドを確認してください。",
       "excludeNew": "Exclude new (unreviewed) cards",
       "excludeSuspended": "Exclude suspended",
       "redetect": "Refresh",

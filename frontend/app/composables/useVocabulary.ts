@@ -2,6 +2,7 @@ import { computed } from 'vue';
 import { userStore } from '~/stores/auth';
 import { apiErrorFields, handleApiError } from '~/utils/apiError';
 import { authIntentStorage } from '~/utils/authAnalytics';
+import { guessWordValue } from '~/utils/ankiVocabField';
 import { markSmartSearchUsed } from '~/utils/featureNudges';
 
 export type ComprehensionLevel = 0 | 1 | 2 | 3;
@@ -698,14 +699,9 @@ export function useVocabulary() {
         for (const name of fallbacks) {
           if (fields[name]?.value?.trim()) return fields[name]!.value;
         }
-        // Last resort when note type uses a custom field name: pick the first non-empty field with Japanese text.
-        if (fallbacks === FALLBACK_WORD_FIELDS) {
-          for (const entry of Object.values(fields)) {
-            const v = entry?.value?.trim() ?? '';
-            if (v && /[\u3040-\u30ff\u3400-\u9fff]/.test(v)) return v;
-          }
-        }
-        return '';
+        // Last resort when the note type uses custom field names: the Japanese value that looks most like a word,
+        // so a leading sentence field is not read as the word.
+        return fallbacks === FALLBACK_WORD_FIELDS ? guessWordValue(fields) : '';
       };
 
       const BATCH = 500;

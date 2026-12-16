@@ -3085,6 +3085,7 @@
       "anyModel": "Any note type",
       "advanced": "Advanced options (custom query & mature interval)",
       "cardsFound": "cards found",
+      "lowMatch": "Only {pct}% matched. Check the word field.",
       "excludeNew": "Exclude new (unreviewed) cards",
       "excludeSuspended": "Exclude suspended",
       "redetect": "Refresh",
