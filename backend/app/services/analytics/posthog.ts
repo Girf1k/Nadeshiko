@@ -222,8 +222,8 @@ export interface VocabularyImportJobInput {
 
 export interface PatreonAutoLinkedInput {
   userId: number | string;
-  /** What found the match: a Patreon webhook delivery, or the reader verifying their email. */
-  via: 'webhook' | 'email_verification';
+  /** What found the match: a Patreon webhook delivery, the reader verifying their email, or the campaign refresh. */
+  via: 'webhook' | 'email_verification' | 'campaign_refresh';
   patronStatus: string | null;
   entitledAmountCents: number;
 }

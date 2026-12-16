@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   isPatreonCreatorConfigured: vi.fn(),
   fetchCampaignMembers: vi.fn(),
   syncAutoLinkedFromCampaignMember: vi.fn(),
+  syncPatreonMember: vi.fn(),
   warn: vi.fn(),
   info: vi.fn(),
 }));
@@ -26,6 +27,11 @@ vi.mock('@app/services/patreon/campaign', () => ({
 }));
 vi.mock('@app/services/patreon/autoLink', () => ({
   syncAutoLinkedFromCampaignMember: mocks.syncAutoLinkedFromCampaignMember,
+  syncPatreonMember: mocks.syncPatreonMember,
+  campaignMemberToSyncInput: (m: { patreonUserId: string; email: string | null }) => ({
+    patreonUserId: m.patreonUserId,
+    email: m.email,
+  }),
 }));
 vi.mock('@config/log', () => ({ logger: { warn: mocks.warn, info: mocks.info, error: vi.fn(), debug: vi.fn() } }));
 vi.mock('@app/workers/workerInstrumentation', () => ({
@@ -172,5 +178,53 @@ describe('patreonMembershipRefreshWorker', () => {
     expect(mocks.syncAutoLinkedFromCampaignMember).toHaveBeenCalledWith(autoConn2, undefined);
     expect(mocks.getPatreonConnection).toHaveBeenCalledTimes(1);
     expect(mocks.getPatreonConnection).toHaveBeenCalledWith(33, true);
+  });
+
+  it('auto-links active campaign members that have no connection yet', async () => {
+    mocks.isPatreonCreatorConfigured.mockReturnValue(true);
+    mocks.find.mockResolvedValue([
+      { id: 1, userId: 11, patreonUserId: 'p-11', linkSource: 'email_auto', accessTokenCiphertext: null },
+    ]);
+    mocks.syncPatreonMember.mockResolvedValue({ action: 'auto_linked', userId: 99 });
+    mocks.fetchCampaignMembers.mockResolvedValue({
+      status: 'ok',
+      errorMessage: null,
+      fetchedAt: null,
+      members: [
+        { memberId: 'm-11', patreonUserId: 'p-11', email: 'a@x.com', patronStatus: 'active_patron' },
+        { memberId: 'm-new', patreonUserId: 'p-new', email: 'new@x.com', patronStatus: 'active_patron' },
+        { memberId: 'm-old', patreonUserId: 'p-old', email: 'old@x.com', patronStatus: 'former_patron' },
+        { memberId: 'm-anon', patreonUserId: 'p-anon', email: null, patronStatus: 'active_patron' },
+      ],
+    });
+
+    await expect(refreshPatreonMemberships()).resolves.toEqual({ checked: 1, failed: 0 });
+
+    expect(mocks.fetchCampaignMembers).toHaveBeenCalledTimes(1);
+    expect(mocks.syncPatreonMember).toHaveBeenCalledTimes(1);
+    expect(mocks.syncPatreonMember).toHaveBeenCalledWith(
+      { patreonUserId: 'p-new', email: 'new@x.com' },
+      'campaign_refresh',
+    );
+  });
+
+  it('keeps going when linking a new member throws', async () => {
+    mocks.isPatreonCreatorConfigured.mockReturnValue(true);
+    mocks.find.mockResolvedValue([]);
+    mocks.syncPatreonMember.mockRejectedValueOnce(new Error('db down')).mockResolvedValue({ action: 'unmatched' });
+    mocks.fetchCampaignMembers.mockResolvedValue({
+      status: 'ok',
+      errorMessage: null,
+      fetchedAt: null,
+      members: [
+        { memberId: 'm-1', patreonUserId: 'p-1', email: '1@x.com', patronStatus: 'active_patron' },
+        { memberId: 'm-2', patreonUserId: 'p-2', email: '2@x.com', patronStatus: 'active_patron' },
+      ],
+    });
+
+    await expect(refreshPatreonMemberships()).resolves.toEqual({ checked: 0, failed: 0 });
+
+    expect(mocks.syncPatreonMember).toHaveBeenCalledTimes(2);
+    expect(mocks.warn).toHaveBeenCalledWith(expect.objectContaining({ patreonUserId: 'p-1' }), expect.any(String));
   });
 });
