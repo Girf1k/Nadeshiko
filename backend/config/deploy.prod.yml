@@ -1,5 +1,8 @@
 image: natsume-197/nadeshiko-backend-prod
 service: nadeshiko-backend-prod
+# Production shares the 75 GB host disk with staging and the telemetry stores; keep current + 1 rollback
+# container instead of Kamal's default 5.
+retain_containers: 2
 
 servers:
   web:
