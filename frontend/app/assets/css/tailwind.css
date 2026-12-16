@@ -27,9 +27,9 @@
     color: var(--ink-muted);
     background: var(--surface-lift);
   }
-  .health-badge.is-leech {
-    color: rgb(180 83 9);
-    background: rgb(245 158 11 / 0.14);
+  .health-badge.is-warn {
+    color: rgb(161 98 7);
+    background: rgb(234 179 8 / 0.14);
   }
   .health-badge.is-due {
     color: var(--accent-hover);
@@ -39,8 +39,15 @@
     color: rgb(4 120 87);
     background: rgb(16 185 129 / 0.14);
   }
-  .dark .health-badge.is-leech {
-    color: rgb(252 211 77);
+  .dark .health-badge.is-warn {
+    color: rgb(253 224 71);
+  }
+  /* Something missing on the card: a grey badge whose icon names the problem, below the review problems. */
+  .health-badge.is-issue svg {
+    color: rgb(202 138 4);
+  }
+  .dark .health-badge.is-issue svg {
+    color: rgb(250 204 21);
   }
   .dark .health-badge.is-due {
     color: var(--accent-soft);
@@ -58,7 +65,8 @@
   .health-facts:empty {
     display: none;
   }
-  .health-facts .health-badge:not(.is-leech, .is-good) {
+  .health-badge.is-fact,
+  .health-facts .health-badge {
     background: transparent;
     box-shadow: inset 0 0 0 1px var(--line-subtle);
   }

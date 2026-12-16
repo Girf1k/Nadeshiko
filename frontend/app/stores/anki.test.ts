@@ -1944,6 +1944,51 @@ describe('Leech rescue writes', () => {
     ).toEqual(['updateNoteFields', 'addTags', 'suspend']);
   });
 
+  test('replaces the word audio alone with the dictionary recording, and keeps the old one for undo', async () => {
+    const store = withProfile(
+      makeProfile({
+        fields: [
+          { key: 'Sentence', value: '{sentence-jp}' },
+          { key: 'WordAudio', value: '{word-audio}' },
+        ],
+      }),
+    );
+    queueFetch(
+      ankiOk([
+        {
+          noteId: 42,
+          fields: { Sentence: { value: 'keep' }, WordAudio: { value: '[sound:old-word.mp3]' } },
+          tags: [],
+          cards: [],
+        },
+      ]),
+      ankiOk('nadeshiko-word-たべる-2.mp3'),
+      ankiOk(null),
+    );
+    const record = await store.updateLeechNote({
+      noteId: 42,
+      wordId: 3,
+      headword: '食べる',
+      mediaTitle: 'Example',
+      sentence: asResult(sentence),
+      allowedFieldKeys: [],
+      wordAudio: {
+        fieldKey: 'WordAudio',
+        url: 'https://cdn.example/taberu.mp3',
+        filename: 'nadeshiko-word-たべる-2.mp3',
+      },
+    });
+    expect(ankiCall('storeMediaFile')?.params).toEqual({
+      filename: 'nadeshiko-word-たべる-2.mp3',
+      url: 'https://cdn.example/taberu.mp3',
+    });
+    expect(ankiCall('updateNoteFields')?.params.note).toEqual({
+      id: 42,
+      fields: { WordAudio: '[sound:nadeshiko-word-たべる-2.mp3]' },
+    });
+    expect(record?.previousFields).toEqual({ WordAudio: '[sound:old-word.mp3]' });
+  });
+
   test('does not remove the tag after a refused field update', async () => {
     const store = withProfile(makeProfile({ fields: [{ key: 'Sentence', value: '{sentence-jp}' }] }));
     queueFetch(

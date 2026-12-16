@@ -3482,6 +3482,7 @@
     "examples": "Contoh",
     "useSentence": "Gunakan kalimat",
     "selectedSentence": "Dipilih",
+    "wordAudioNew": "Baru",
     "watchedOnly": "Hanya yang ditonton",
     "sortDefault": "Disarankan",
     "sortFewestUnknown": "Kata asing paling sedikit",
@@ -3588,11 +3589,7 @@
     "rescueSettings": {
       "autoplay": "Putar audio otomatis"
     },
-    "rescueParts": "Ambil dari kalimat ini",
-    "reasons": {
-      "allKnown": "Semua kata dikenal",
-      "unknown": "{n} kata baru"
-    },
+    "rescueParts": "Ganti",
     "beforeAfter": "Ulasan lulus sebelum → sesudah penyelamatan",
     "impact": {
       "improved": "{n} dari {total} kartu membaik",
@@ -3611,7 +3608,6 @@
       "leeches": "Kesehatan kartu"
     },
     "leeches": {
-      "watchedBadge": "Sudah ditonton",
       "frequentLapses": "Sering lupa",
       "minimumLapses": "Jumlah lupa minimum",
       "minimumLapsesHint": "Setengah dari ambang leech Anki ({n}).",

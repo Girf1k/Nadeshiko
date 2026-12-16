@@ -3482,6 +3482,7 @@
     "examples": "Exemplos",
     "useSentence": "Usar frase",
     "selectedSentence": "Selecionada",
+    "wordAudioNew": "Novo",
     "watchedOnly": "Apenas assistidos",
     "sortDefault": "Recomendado",
     "sortFewestUnknown": "Menos palavras desconhecidas",
@@ -3588,11 +3589,7 @@
     "rescueSettings": {
       "autoplay": "Reproduzir áudio automaticamente"
     },
-    "rescueParts": "Usar desta frase",
-    "reasons": {
-      "allKnown": "Todas conhecidas",
-      "unknown": "{n} palavra nova | {n} palavras novas"
-    },
+    "rescueParts": "Substituir",
     "beforeAfter": "Revisões acertadas antes → depois do resgate",
     "impact": {
       "improved": "{n} de {total} cartão melhorou | {n} de {total} cartões melhoraram",
@@ -3611,7 +3608,6 @@
       "leeches": "Saúde dos cartões"
     },
     "leeches": {
-      "watchedBadge": "Assistido",
       "frequentLapses": "Esquecimentos frequentes",
       "minimumLapses": "Mínimo de esquecimentos",
       "minimumLapsesHint": "Metade do limite de leech do Anki ({n}).",

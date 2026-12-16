@@ -1342,6 +1342,8 @@ export const ankiStore = defineStore('anki', {
       allowedFieldKeys?: readonly string[];
       removeLeechTag?: boolean;
       unsuspendCards?: boolean;
+      /** Replace the word's audio too: the field mapped to `{word-audio}` gets this recording. */
+      wordAudio?: { fieldKey: string; url: string; filename: string };
     }): Promise<LeechUndoRecord | null> {
       const profile = this.activeProfile;
       if (!profile) return null;
@@ -1355,7 +1357,8 @@ export const ankiStore = defineStore('anki', {
       const targetFields = sentenceFields.filter(
         (f) => f.key in snapshot.fields && (!allowedSet || allowedSet.has(f.key)),
       );
-      if (targetFields.length === 0) return null;
+      const wordAudio = options.wordAudio && options.wordAudio.fieldKey in snapshot.fields ? options.wordAudio : null;
+      if (targetFields.length === 0 && !wordAudio) return null;
 
       const needsImage = targetFields.some((f) => f.value.includes('{image}'));
       const needsAudio = targetFields.some((f) => f.value.includes('{sentence-audio}'));
@@ -1383,6 +1386,19 @@ export const ankiStore = defineStore('anki', {
         audio: null,
       };
       const mediaRequests: Promise<void>[] = [];
+      let storedWordAudio: string | null = null;
+      if (wordAudio) {
+        // By URL, like an export: AnkiConnect fetches the public recording itself.
+        mediaRequests.push(
+          this.executeAction('storeMediaFile', { filename: wordAudio.filename, url: wordAudio.url })
+            .then((r) => {
+              storedWordAudio = (r as StoreMediaResult)?.result ?? null;
+            })
+            .catch((error: unknown) => {
+              reportError('anki:store-word-audio-failed', error, { headword: options.headword });
+            }),
+        );
+      }
 
       if (needsImage && options.sentence.segment.urls.imageUrl) {
         mediaRequests.push(
@@ -1446,6 +1462,10 @@ export const ankiStore = defineStore('anki', {
         mediaResults,
         options.mediaTitle,
       );
+      if (wordAudio && storedWordAudio) {
+        fieldsNew[wordAudio.fieldKey] = `[sound:${storedWordAudio}]`;
+        previousFields[wordAudio.fieldKey] = snapshot.fields[wordAudio.fieldKey] ?? '';
+      }
       if (Object.keys(fieldsNew).length === 0) return null;
       const expectedDigest = globalThis.crypto?.subtle ? await fieldDigest(fieldsNew) : undefined;
 

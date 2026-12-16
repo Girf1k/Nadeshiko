@@ -71,10 +71,10 @@ const sentence = computed(() => {
 }
 [data-state="improving"] .progress-state,
 [data-state="recovered"] .progress-state { color: rgb(4 120 87); }
-[data-state="attention"] .progress-state { color: rgb(180 83 9); }
+[data-state="attention"] .progress-state { color: rgb(161 98 7); }
 .dark .rescue-progress[data-state="improving"] .progress-state,
 .dark .rescue-progress[data-state="recovered"] .progress-state { color: rgb(110 231 183); }
-.dark .rescue-progress[data-state="attention"] .progress-state { color: rgb(252 211 77); }
+.dark .rescue-progress[data-state="attention"] .progress-state { color: rgb(253 224 71); }
 
 .progress-line {
   display: grid;
@@ -97,7 +97,7 @@ const sentence = computed(() => {
   border-radius: 9999px;
 }
 .progress-dots .is-pass { background: rgb(16 185 129); }
-.progress-dots .is-fail { background: rgb(245 158 11); }
+.progress-dots .is-fail { background: rgb(234 179 8); }
 .progress-dots .is-empty { background: transparent; box-shadow: inset 0 0 0 1.5px var(--line-subtle); }
 .progress-marker {
   width: 2px;

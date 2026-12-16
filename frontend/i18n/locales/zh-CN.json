@@ -3482,6 +3482,7 @@
     "examples": "例句",
     "useSentence": "使用此例句",
     "selectedSentence": "已选择",
+    "wordAudioNew": "新的",
     "watchedOnly": "仅看过的",
     "sortDefault": "推荐排序",
     "sortFewestUnknown": "生词最少优先",
@@ -3588,11 +3589,7 @@
     "rescueSettings": {
       "autoplay": "自动播放音频"
     },
-    "rescueParts": "从此例句使用",
-    "reasons": {
-      "allKnown": "全部已知",
-      "unknown": "{n} 个生词"
-    },
+    "rescueParts": "替换",
     "beforeAfter": "修复前 → 修复后的通过次数",
     "impact": {
       "improved": "{total} 张卡片中有 {n} 张改善",
@@ -3611,7 +3608,6 @@
       "leeches": "卡片健康状况"
     },
     "leeches": {
-      "watchedBadge": "已看过",
       "frequentLapses": "频繁遗忘",
       "minimumLapses": "最低遗忘次数",
       "minimumLapsesHint": "Anki 记忆难点阈值（{n}）的一半。",

@@ -3,7 +3,7 @@ import { mdiVolumeHigh, mdiTranslate, mdiEyeOff, mdiEye, mdiClose, mdiThumbUpOut
 
 import { SEARCH_FAILURE_MESSAGES, type SearchFailure } from '~/utils/searchFailure';
 import { usePlayerStore } from '~/stores/player';
-import type { AnnotatedSegment, SearchResult, SearchResponse } from '~/types/search';
+import type { SearchResult, SearchResponse } from '~/types/search';
 import type { UserReportTarget } from '@brigadasos/nadeshiko-sdk';
 import {
   buildMediaSearchPath,
@@ -33,7 +33,6 @@ const { scrollBehavior } = useMotionPreference();
 const props = defineProps<Props>();
 const emit = defineEmits<{
   preview: [result: SearchResult];
-  select: [index: number, result: SearchResult];
   'remove-from-collection': [segmentPublicId: string];
 }>();
 
@@ -363,24 +362,13 @@ watch(
 const zoomedImageUrl = ref<string | null>(null);
 
 const onImageClick = (result: SearchResult) => {
-  if (picking.value) return;
   const { segment } = result;
   if (shouldBlur(segment.contentRating) && !revealedContent.value.has(segment.publicId)) return;
   zoomedImageUrl.value = segment.urls.imageUrl;
 };
 
-/** In the picker, expanding a sentence means the reader wants that one: select it too. */
-const onConcat = (index: number, result: SearchResult, direction: Parameters<typeof loadNextSegment>[1]) => {
-  if (picking.value && !props.isLoading && !isConcatenating.value) emit('select', index, result);
+const onConcat = (result: SearchResult, direction: Parameters<typeof loadNextSegment>[1]) => {
   void loadNextSegment(result, direction, props.isLoading);
-};
-
-const onCardClick = (event: MouseEvent, index: number, result: SearchResult) => {
-  if (!picking.value) return;
-  const target = event.target as HTMLElement | null;
-  if (target?.closest('a, button, [role="button"], input, summary, .token-tooltip')) return;
-  if (window.getSelection()?.toString()) return;
-  emit('select', index, result);
 };
 
 watch(playingVideoId, (id) => {
@@ -431,16 +419,14 @@ watch(playingVideoId, (id) => {
       @close="reportTarget = null"
     />
 
-    <div class="flex flex-col" :class="picking ? 'segment-picker gap-2' : 'gap-4'">
-    <!-- biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: card click is a pointer shortcut; the #choice button is the keyboard path -->
+    <div class="flex flex-col" :class="picking ? 'segment-picker gap-3' : 'gap-4'">
     <div v-for="(result, index) in resultList" :key="result.segment.publicId"
       :id="result.segment.publicId"
       data-testid="segment-card"
       :data-focused="focusedIndex === index ? 'true' : 'false'"
       class="items-stretch b-2 min-[650px]:rounded-lg group transition-colors flex relative yomitan-ignore"
       :data-selected="picking ? selectedSegmentId === result.segment.publicId : undefined"
-      @click="onCardClick($event, index, result)"
-      :class="picking ? 'segment-choice nd-row-hover cursor-pointer rounded-lg flex-col min-[650px]:flex-row min-[650px]:gap-3 min-[650px]:p-2' : ['flex-col min-[650px]:flex-row', {
+      :class="picking ? 'segment-choice nd-row-hover rounded-lg flex-col min-[650px]:flex-row min-[650px]:gap-4 min-[650px]:p-3' : ['flex-col min-[650px]:flex-row', {
         'nd-row-active': currentResult && result.segment.publicId === currentResult.segment.publicId,
         'nd-row-highlight': highlightedPosition != null && result.segment.position === highlightedPosition
           && !(currentResult && result.segment.publicId === currentResult.segment.publicId),
@@ -510,7 +496,7 @@ watch(playingVideoId, (id) => {
       </div>
 
       <div class="segment-body w-full min-w-0 rounded-e-lg text-ink flex flex-col"
-        :class="picking ? 'justify-center px-3 py-2 min-[650px]:p-0 min-[650px]:pe-8' : ['py-3 px-4', segmentLangRows.length > 0 ? 'sm:py-2' : 'sm:pt-5 sm:pb-3']"
+        :class="picking ? 'justify-center px-3 py-2 min-[650px]:p-0' : ['py-3 px-4', segmentLangRows.length > 0 ? 'sm:py-2' : 'sm:pt-5 sm:pb-3']"
       >
         <div class="segment-details flex flex-col">
           <div class="segment-line flex items-center justify-between py-1">
@@ -612,13 +598,10 @@ watch(playingVideoId, (id) => {
           <div class="segment-extras" :class="{ 'flex flex-wrap items-center gap-x-3': picking }">
             <div v-if="!hideActions || picking" class="segment-tools" :class="picking ? 'order-last ms-auto flex flex-wrap items-center' : 'pt-2 pb-2'">
               <SearchSegmentActionsContainer v-if="!hideActions" :content="result" :picking="picking" :hide-context-button="hideContextButton" :is-expanding="isConcatenating" :is-expanded="isConcatenated(result)" @open-context-modal="openModal"
-                @open-anki-modal="openAnkiModal(result)" @open-quick-action-modal="showQuickActionModal = true" @open-edit-modal="openEditModal" @open-report-modal="openReportModal" @concat-sentence="(s, dir) => onConcat(index, s, dir)" @revert-concat="() => revertActiveConcatenation()" />
+                @open-anki-modal="openAnkiModal(result)" @open-quick-action-modal="showQuickActionModal = true" @open-edit-modal="openEditModal" @open-report-modal="openReportModal" @concat-sentence="(s, dir) => onConcat(s, dir)" @revert-concat="() => revertActiveConcatenation()" />
               <slot v-if="picking" name="choice" :result="result" :index="index" />
             </div>
 
-            <div v-if="picking && $slots.reasons" class="flex flex-wrap items-center gap-1 empty:hidden">
-              <slot name="reasons" :result="result" :index="index" />
-            </div>
             <div class="justify-left" :class="{ 'min-w-[9rem] flex-1': picking }">
               <p data-testid="segment-media-info" class="segment-media-info text-ink-faint font-medium mt-0 mb-0"
                 :class="picking ? 'truncate text-xs' : 'text-sm xxl:text-base xxm:text-2xl'">

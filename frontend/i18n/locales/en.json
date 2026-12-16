@@ -3482,6 +3482,7 @@
     "examples": "Examples",
     "useSentence": "Use sentence",
     "selectedSentence": "Selected",
+    "wordAudioNew": "New",
     "watchedOnly": "Watched only",
     "sortDefault": "Recommended",
     "sortFewestUnknown": "Fewest unknown words",
@@ -3588,11 +3589,7 @@
     "rescueSettings": {
       "autoplay": "Play audio automatically"
     },
-    "rescueParts": "Take from this sentence",
-    "reasons": {
-      "allKnown": "All words known",
-      "unknown": "{n} unknown word | {n} unknown words"
-    },
+    "rescueParts": "Replace",
     "beforeAfter": "Passed reviews before → after the rescue",
     "impact": {
       "improved": "{n} of {total} card improved | {n} of {total} cards improved",
@@ -3611,7 +3608,6 @@
       "leeches": "Card Health"
     },
     "leeches": {
-      "watchedBadge": "Watched",
       "frequentLapses": "Frequent lapses",
       "minimumLapses": "Minimum lapses",
       "minimumLapsesHint": "Half of Anki's leech threshold ({n}).",

@@ -3482,6 +3482,7 @@
     "examples": "例文",
     "useSentence": "この例文を使う",
     "selectedSentence": "選択中",
+    "wordAudioNew": "新しい",
     "watchedOnly": "視聴済みのみ",
     "sortDefault": "おすすめ順",
     "sortFewestUnknown": "知らない単語が少ない順",
@@ -3588,11 +3589,7 @@
     "rescueSettings": {
       "autoplay": "音声を自動再生"
     },
-    "rescueParts": "この例文から使う",
-    "reasons": {
-      "allKnown": "すべて既知",
-      "unknown": "未知語 {n} 語"
-    },
+    "rescueParts": "置き換える",
     "beforeAfter": "救済前 → 救済後の正解数",
     "impact": {
       "improved": "{total}枚中{n}枚が改善",
@@ -3611,7 +3608,6 @@
       "leeches": "カードの健康状態"
     },
     "leeches": {
-      "watchedBadge": "視聴済み",
       "frequentLapses": "忘却が多いカード",
       "minimumLapses": "最小忘却回数",
       "minimumLapsesHint": "Ankiのリーチしきい値（{n}）の半分。",
