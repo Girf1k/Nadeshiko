@@ -24,9 +24,7 @@ export function cleanFieldText(raw: string): string {
 
 export function looksLikeWord(raw: string): boolean {
   const text = cleanFieldText(raw);
-  return (
-    text.length > 0 && text.length <= MAX_WORD_LENGTH && HAS_JAPANESE.test(text) && !SENTENCE_MARK.test(text)
-  );
+  return text.length > 0 && text.length <= MAX_WORD_LENGTH && HAS_JAPANESE.test(text) && !SENTENCE_MARK.test(text);
 }
 
 /** Share of the non-empty sample values that look like a single word. */

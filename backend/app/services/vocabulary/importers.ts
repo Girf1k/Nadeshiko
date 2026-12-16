@@ -374,7 +374,9 @@ export function matchAnkiItems(
 }
 
 /** Unmatched notes per reason, so analytics can tell sentence decks from wrong fields and dictionary gaps. */
-export function countUnmatchedByReason(unmatched: AnkiMatchResult['unmatched']): Partial<Record<UnmatchedReason, number>> {
+export function countUnmatchedByReason(
+  unmatched: AnkiMatchResult['unmatched'],
+): Partial<Record<UnmatchedReason, number>> {
   const counts: Partial<Record<UnmatchedReason, number>> = {};
   for (const u of unmatched) counts[u.reason] = (counts[u.reason] ?? 0) + 1;
   return counts;

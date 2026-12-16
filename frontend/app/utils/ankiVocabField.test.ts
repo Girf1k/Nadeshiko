@@ -78,7 +78,9 @@ describe('guessWordValue', () => {
   });
 
   it('falls back to the shortest Japanese value', () => {
-    expect(guessWordValue(f({ A: 'それが俺の夢だった。', B: '大きなお世話だ！', C: 'dream' }))).toBe('大きなお世話だ！');
+    expect(guessWordValue(f({ A: 'それが俺の夢だった。', B: '大きなお世話だ！', C: 'dream' }))).toBe(
+      '大きなお世話だ！',
+    );
     expect(guessWordValue(f({ A: 'dream' }))).toBe('');
   });
 });
