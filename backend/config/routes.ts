@@ -204,7 +204,11 @@ import {
   upsertManualMark,
   upsertVocabularyAlias,
 } from '@app/controllers/vocabularyController';
-import { checkCardExamples, handleCardRescueQuota } from '@app/controllers/cardHealthController';
+import {
+  checkCardExamples,
+  handleCardHealthVocabulary,
+  handleCardRescueQuota,
+} from '@app/controllers/cardHealthController';
 import { kanjiGrid, saveKanjiStudy } from '@app/controllers/kanjiGridController';
 import { syncCardHealth } from '@app/controllers/cardHealthSyncController';
 import { getLeechClips, listLeechRescue } from '@app/controllers/leechRescueController';
@@ -833,6 +837,14 @@ router.post(
 const rescueQuotaPath = '/v1/user/vocabulary/card-health/quota';
 router.get(rescueQuotaPath, noCache, setRouteTemplate(rescueQuotaPath), requireSessionAuth, handleCardRescueQuota);
 router.post(rescueQuotaPath, noCache, setRouteTemplate(rescueQuotaPath), requireSessionAuth, handleCardRescueQuota);
+const healthVocabularyPath = '/v1/user/vocabulary/card-health/vocabulary';
+router.get(
+  healthVocabularyPath,
+  noCache,
+  setRouteTemplate(healthVocabularyPath),
+  requireSessionAuth,
+  handleCardHealthVocabulary,
+);
 router.post(
   '/v1/user/vocabulary/card-health/examples',
   noCache,

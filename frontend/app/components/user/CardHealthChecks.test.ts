@@ -41,6 +41,16 @@ vi.stubGlobal('useI18n', () => ({ t: (key: string) => key }));
 vi.stubGlobal('useLocalePath', () => (v: string) => v);
 const request = vi.fn();
 vi.stubGlobal('$fetch', request);
+// `request` stands for the sentence endpoint only; the vocabulary sets have their own tests.
+const loadVocabulary = vi.hoisted(() =>
+  vi.fn(
+    async (): Promise<import('~/utils/cardHealthVocabulary').CardHealthVocabulary> => ({ analysis: 'v1', sets: null }),
+  ),
+);
+vi.mock('~/utils/cardHealthVocabulary', async (original) => ({
+  ...(await original<typeof import('~/utils/cardHealthVocabulary')>()),
+  loadCardHealthVocabulary: loadVocabulary,
+}));
 
 function render(view = 'cards', preference: 'manual' | 'default' = 'manual') {
   localStorage.clear();
@@ -618,6 +628,39 @@ test('reads a synced report on mobile and reuses matching analyses on a new comp
   await flushPromises();
   expect(request).toHaveBeenCalledTimes(1);
   second.unmount();
+});
+
+test('a vocabulary change recounts unknown words from the analyses without sending a sentence again', async () => {
+  const sets = (revision: number, known: number[]) => ({
+    analysis: 'v1',
+    sets: { revision, known: new Set(known), ignored: new Set<number>() },
+  });
+  loadVocabulary.mockResolvedValue(sets(1, []));
+  request.mockResolvedValueOnce({
+    analysis: 'v1',
+    results: [
+      {
+        present: true,
+        unknown: ['心臓', '聞こえる', '音'],
+        tokens: [
+          [1, '心臓'],
+          [2, '聞こえる'],
+          [3, '音'],
+        ],
+      },
+    ],
+  });
+  const page = render('difficult', 'default');
+  await page.setProps({ vocabularyRevision: 1 });
+  await flushPromises();
+  expect(page.emitted('difficult')?.at(-1)).toEqual([1]);
+  loadVocabulary.mockResolvedValue(sets(2, [1, 2, 3]));
+  await page.setProps({ vocabularyRevision: 2 });
+  await flushPromises();
+  expect(page.emitted('difficult')?.at(-1)).toEqual([0]);
+  expect(request).toHaveBeenCalledTimes(1);
+  loadVocabulary.mockResolvedValue({ analysis: 'v1', sets: null });
+  page.unmount();
 });
 
 test('orders cards to rescue by urgency, then by lapses', async () => {

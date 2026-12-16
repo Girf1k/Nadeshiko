@@ -2,7 +2,8 @@
 import { CARD_HEALTH_EXAMPLE_BATCH_SIZE } from '@brigadasos/nadeshiko-shared/smartSearchAccess';
 import type { HealthPreferences, HealthReport } from '~/utils/cardHealthSync';
 import { rescueState } from '~/utils/leechMetadata';
-import { exampleCache, saveEditedExample } from '~/utils/cardHealthCache';
+import { openAnalysisCache, saveEditedAnalysis, type AnalysisCache, type ExampleAnalysis } from '~/utils/cardHealthCache';
+import { assessAnalysis, loadCardHealthVocabulary, type CardHealthVocabulary } from '~/utils/cardHealthVocabulary';
 import CardHealthSetup from './CardHealthSetup.vue';
 import CardHealthTable from './CardHealthTable.vue';
 import type { HealthSession, QueueScan } from '~/utils/liveLeeches';
@@ -66,7 +67,8 @@ const disabled = ref<Check[]>([]);
 const checks: Check[] = ['word', ...contentChecks];
 const languageChecks: Check[] = ['difficult', 'offTarget'];
 // In memory we can compare exact inputs directly. Across sessions use fingerprints.
-type CheckedExample = { word: string; sentence: string; result: NonNullable<Assessment> };
+// `analysis` does not depend on the vocabulary, so a new vocabulary revision only recomputes `result` from it.
+type CheckedExample = { word: string; sentence: string; result: NonNullable<Assessment>; analysis?: ExampleAnalysis };
 let assessments: Map<number, CheckedExample> | null = null;
 const checked = ref<number | null>(null);
 const unverified = ref(0);
@@ -136,9 +138,19 @@ watch(storageKey, key => {
     if (Array.isArray(saved?.disabled)) disabled.value = contentChecks.filter(k => saved.disabled.includes(k));
   } catch { /* Storage unavailable. */ }
 }, { immediate: true });
-watch([() => props.decks, () => profile.value?.serverAddress, fields, () => props.vocabularyRevision], () => {
+watch([() => props.decks, () => profile.value?.serverAddress, fields], () => {
   clearAssessments();
   reset();
+});
+// Sentence analyses stay valid when the vocabulary changes: recount unknown words from them, keeping the table up.
+watch(() => props.vocabularyRevision, () => {
+  if (!assessments || !rows.value) return;
+  // A result without its analysis (from a synced report) was counted against the old vocabulary.
+  for (const [id, hit] of assessments) if (!hit.analysis) assessments.delete(id);
+  scan?.abort();
+  scan = null;
+  busy.value = false;
+  void run();
 });
 // A quota response may arrive when opening the drawer. Local checks don't depend
 // on that response. Discard language results only if access or vocabulary is lost.
@@ -209,14 +221,21 @@ function publishReport() {
   emit('report', report);
 }
 watch([rows, busy], () => { if (props.account) publishReport(); }, { flush: 'post' });
+type ExampleResult = { present: boolean; unknown: string[]; tokens?: ExampleAnalysis['tokens'] } | null;
+// The vocabulary-independent part of a result. Without `tokens` a difficulty count cannot be redone, so a Plus
+// result that lacks them (an older server) is kept only as a result for this vocabulary revision.
+function analysisOf(result: NonNullable<ExampleResult>): ExampleAnalysis | undefined {
+  if (!props.canCheckDifficulty) return { present: result.present };
+  return Array.isArray(result.tokens) ? { present: result.present, tokens: result.tokens } : undefined;
+}
 async function requestExamples(batch: Example[], signal: AbortSignal) {
-  const { results } = await $fetch<{ results: Assessment[] }>('/v1/user/vocabulary/card-health/examples', {
+  const response = await $fetch<{ analysis?: string; results: ExampleResult[] }>('/v1/user/vocabulary/card-health/examples', {
     method: 'POST', body: { examples: batch.map(({ word, sentence }) => ({ word, sentence })) },
     signal: AbortSignal.any([signal, AbortSignal.timeout(35000)]), retry: 0,
   });
   signal.throwIfAborted();
-  if (results.length !== batch.length) throw new Error('examples');
-  return results;
+  if (response.results?.length !== batch.length) throw new Error('examples');
+  return response;
 }
 
 async function run(manual = false) {
@@ -390,49 +409,83 @@ async function run(manual = false) {
     if (includeExamples || assessments || reuse) {
       const next = new Map<number, CheckedExample>();
       const scope = assessmentScope.value;
-      const cache = includeExamples && props.account && props.vocabularyRevision != null && !assessments
-        ? await exampleCache(scope, props.vocabularyRevision, audit.examples, signal) : undefined;
-      signal.throwIfAborted();
-      const remote = reuse ? new Map(reuse.rows.map(row => [row.id, row])) : undefined;
-      const missing = audit.examples.filter(example => {
-        const hit = assessments?.get(example.id);
-        const row = remote?.get(example.id);
-        const shared = row?.present != null && row.unknown && row.word.replace(/\s/g, '') === example.word && row.sentence === example.sentence
-          ? { present: row.present, unknown: row.unknown } : undefined;
-        const result = hit && hit.word === example.word && hit.sentence === example.sentence ? hit.result : cache?.get(example.id) ?? shared;
-        if (!result) return true;
-        next.set(example.id, { word: example.word, sentence: example.sentence, result });
-        audit.assess(example, result);
-        return false;
-      });
-      // Reuse matching examples and retry only missing batches.
-      if (includeExamples) {
-        for (let start = 0; start < missing.length; start += CARD_HEALTH_EXAMPLE_BATCH_SIZE) {
+      let vocabulary: CardHealthVocabulary | null = null;
+      let cache: AnalysisCache | undefined;
+      if (props.account) {
+        try {
+          vocabulary = await loadCardHealthVocabulary(signal);
+          // Fingerprinting the deck is the costly part: skip it when every example is already in memory.
+          const unseen = audit.examples.some(example => {
+            const hit = assessments?.get(example.id);
+            return !hit || hit.word !== example.word || hit.sentence !== example.sentence;
+          });
+          if (unseen) cache = await openAnalysisCache(scope, vocabulary.analysis, audit.examples, signal);
+        } catch {
+          // Without the version or the sets, fall back to asking the server for every example.
           signal.throwIfAborted();
-          const batch = missing.slice(start, start + CARD_HEALTH_EXAMPLE_BATCH_SIZE);
-          progress.value = t('cardHealth.sentences') + ' · ' + (start + batch.length) + ' / ' + missing.length;
-          try {
-            const results = await requestExamples(batch, signal);
-            batch.forEach((example, i) => {
-              const result = results[i];
-              if (!result) return;
-              next.set(example.id, { word: example.word, sentence: example.sentence, result });
-              audit.assess(example, result);
-            });
-          } catch (err) {
-            signal.throwIfAborted();
-            sentenceError.value = (err as { status?: number } | null)?.status ?? 0;
-            break;
-          }
+          vocabulary = null;
         }
       }
-      signal.throwIfAborted();
-      if (cache) void cache.save(next);
-      else if (includeExamples && props.account && props.vocabularyRevision != null &&
-        (missing.length || assessments?.size !== next.size)) {
-        void exampleCache(scope, props.vocabularyRevision, audit.examples, signal)
-          .then(current => current?.save(next)).catch(() => {});
+      const sets = vocabulary?.sets ?? null;
+      // A difficulty count needs the words of the sentence and the reader's vocabulary to count them against.
+      const usable = (analysis: ExampleAnalysis | undefined) =>
+        analysis && vocabulary && (!props.canCheckDifficulty || (!!analysis.tokens && !!sets)) ? analysis : undefined;
+      const remember = (example: Example, result: NonNullable<Assessment>, analysis?: ExampleAnalysis) => {
+        next.set(example.id, { word: example.word, sentence: example.sentence, result, analysis });
+        audit.assess(example, result);
+      };
+      try {
+        const remote = reuse ? new Map(reuse.rows.map(row => [row.id, row])) : undefined;
+        const missing = audit.examples.filter(example => {
+          const hit = assessments?.get(example.id);
+          if (hit && hit.word === example.word && hit.sentence === example.sentence) {
+            const analysis = usable(hit.analysis);
+            // An analysis that cannot be recounted (no sets this time) may be stale: analyze it again.
+            if (hit.analysis && !analysis) return true;
+            remember(example, analysis ? assessAnalysis(analysis, sets) : hit.result, hit.analysis);
+            return false;
+          }
+          const cached = usable(cache?.get(example.id));
+          if (cached) {
+            remember(example, assessAnalysis(cached, sets), cached);
+            return false;
+          }
+          const row = remote?.get(example.id);
+          if (row?.present != null && row.unknown && row.word.replace(/\s/g, '') === example.word && row.sentence === example.sentence) {
+            remember(example, { present: row.present, unknown: row.unknown });
+            return false;
+          }
+          return true;
+        });
+        // Only new or edited examples reach the server. Each batch is kept as it arrives, so leaving the page
+        // part way loses nothing already analyzed.
+        if (includeExamples) {
+          for (let start = 0; start < missing.length; start += CARD_HEALTH_EXAMPLE_BATCH_SIZE) {
+            signal.throwIfAborted();
+            const batch = missing.slice(start, start + CARD_HEALTH_EXAMPLE_BATCH_SIZE);
+            progress.value = t('cardHealth.sentences') + ' · ' + (start + batch.length) + ' / ' + missing.length;
+            try {
+              const response = await requestExamples(batch, signal);
+              if (response.analysis) cache?.adopt(response.analysis);
+              batch.forEach((example, i) => {
+                const result = response.results[i];
+                if (!result) return;
+                const analysis = analysisOf(result);
+                if (analysis) cache?.put(example.id, analysis);
+                remember(example, { present: result.present, unknown: result.unknown }, analysis);
+              });
+              void cache?.flush();
+            } catch (err) {
+              signal.throwIfAborted();
+              sentenceError.value = (err as { status?: number } | null)?.status ?? 0;
+              break;
+            }
+          }
+        }
+      } finally {
+        void cache?.flush({ force: true });
       }
+      signal.throwIfAborted();
       if (selected.has('difficult')) {
         for (const [id, hit] of next) {
           const row = summaries.get(id);
@@ -680,9 +733,12 @@ async function checkEdit(snap: AnkiNoteSnapshot) {
   editsInFlight.set(snap.noteId, controller);
   const { signal } = controller;
   try {
-    const [result] = await requestExamples([example], signal);
-    if (!result || !rows.value || !assessments || !autoEnabled.value || busy.value) return;
-    assessments.set(example.id, { word: example.word, sentence: example.sentence, result });
+    const response = await requestExamples([example], signal);
+    const [answer] = response.results;
+    if (!answer || !rows.value || !assessments || !autoEnabled.value || busy.value) return;
+    const result = { present: answer.present, unknown: answer.unknown };
+    const analysis = analysisOf(answer);
+    assessments.set(example.id, { word: example.word, sentence: example.sentence, result, analysis });
     checked.value = assessments.size;
     unverified.value = Math.max(0, unverified.value - 1);
     if (!unverified.value) sentenceError.value = null;
@@ -693,8 +749,8 @@ async function checkEdit(snap: AnkiNoteSnapshot) {
     }
     const next = { ...updated, issues, unknown: result.present ? result.unknown : undefined };
     rows.value = rows.value.map(row => row.id === next.id ? next : row);
-    if (props.account && props.vocabularyRevision != null) {
-      void saveEditedExample(assessmentScope.value, props.vocabularyRevision, example, result);
+    if (props.account && response.analysis && analysis) {
+      void saveEditedAnalysis(assessmentScope.value, response.analysis, example, analysis);
     }
   } catch (err) {
     if (!signal.aborted) sentenceError.value = (err as { status?: number } | null)?.status ?? 0;
