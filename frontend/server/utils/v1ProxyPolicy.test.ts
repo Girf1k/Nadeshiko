@@ -5,8 +5,22 @@ const { ipRateLimit } = vi.hoisted(() => ({ ipRateLimit: vi.fn() }));
 
 vi.mock('~~/config/env', () => ({ env }));
 vi.mock('~~/server/utils/ipRateLimit', () => ({ ipRateLimit }));
+const { hasSessionCookie, fetchReaderSession } = vi.hoisted(() => ({
+  hasSessionCookie: vi.fn(() => false),
+  fetchReaderSession: vi.fn(),
+}));
+vi.mock('~~/server/utils/ssrAuthCache', () => ({ hasSessionCookie }));
+vi.mock('~~/server/utils/dictionaryReader', () => ({ fetchReaderSession }));
 
-const { enforceIpRateLimit, hasDotSegment, v1ApiLimit } = await import('./v1ProxyPolicy');
+const {
+  enforceIpRateLimit,
+  enforceV1RateLimit,
+  hasDotSegment,
+  v1ApiLimit,
+  v1AuthLimit,
+  v1SessionIpLimit,
+  v1SessionLimit,
+} = await import('./v1ProxyPolicy');
 
 const SECRET = 'PxK2s9Qw4mVb7Ld1Rt6Yz0Nh3Jf8Ac5';
 const eventWith = (header?: string) =>
@@ -58,6 +72,56 @@ describe('enforceIpRateLimit', () => {
     ipRateLimit.mockResolvedValue(tooMany);
 
     await expect(enforceIpRateLimit(eventWith(undefined), v1ApiLimit)).rejects.toBe(tooMany);
+  });
+});
+
+describe('enforceV1RateLimit', () => {
+  beforeEach(() => {
+    ipRateLimit.mockResolvedValue(undefined);
+    hasSessionCookie.mockReturnValue(true);
+    fetchReaderSession.mockReset();
+  });
+
+  it('charges a confirmed session to its account, under the per-address ceiling', async () => {
+    fetchReaderSession.mockResolvedValue({ user: { id: 42 } });
+
+    await enforceV1RateLimit(eventWith(undefined), 'PUT', '/v1/user/vocabulary/marks/1');
+
+    expect(ipRateLimit.mock.calls).toEqual([
+      [expect.anything(), v1SessionIpLimit],
+      [expect.anything(), v1SessionLimit, 'user:42'],
+    ]);
+  });
+
+  it('charges an invented or unreadable cookie to the address like anonymous traffic', async () => {
+    fetchReaderSession.mockResolvedValueOnce(null).mockRejectedValueOnce(new Error('backend down'));
+
+    await enforceV1RateLimit(eventWith(undefined), 'POST', '/v1/search');
+    await enforceV1RateLimit(eventWith(undefined), 'POST', '/v1/search');
+
+    expect(ipRateLimit.mock.calls.filter(([, opts]) => opts === v1ApiLimit)).toHaveLength(2);
+    expect(ipRateLimit.mock.calls.some(([, opts]) => opts === v1SessionLimit)).toBe(false);
+  });
+
+  it('stops at the address ceiling before checking the cookie', async () => {
+    const tooMany = Object.assign(new Error('Too Many Requests'), { statusCode: 429 });
+    ipRateLimit.mockResolvedValueOnce(tooMany);
+
+    await expect(enforceV1RateLimit(eventWith(undefined), 'GET', '/v1/polls')).rejects.toBe(tooMany);
+    expect(fetchReaderSession).not.toHaveBeenCalled();
+  });
+
+  it('keeps anonymous traffic and the auth routes on their address buckets', async () => {
+    hasSessionCookie.mockReturnValue(false);
+    await enforceV1RateLimit(eventWith(undefined), 'GET', '/v1/polls');
+    hasSessionCookie.mockReturnValue(true);
+    await enforceV1RateLimit(eventWith(undefined), 'POST', '/v1/auth/sign-out');
+
+    expect(ipRateLimit.mock.calls).toEqual([
+      [expect.anything(), v1ApiLimit],
+      [expect.anything(), v1AuthLimit],
+    ]);
+    expect(fetchReaderSession).not.toHaveBeenCalled();
   });
 });
 

@@ -26,6 +26,7 @@ export function readerCookie(event: H3Event): string {
 
 interface SessionResponse {
   user?: {
+    id?: string | number;
     customDictionaries?: { count?: number; stackFingerprint?: string | null } | null;
   } | null;
 }
