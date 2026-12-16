@@ -2047,3 +2047,33 @@ test('only retains rendered siblings for previews, in template order, using the 
     invoke.mockRestore();
   }
 });
+
+describe('restoreOriginalNote', () => {
+  test('writes the original fields and counts the media Anki no longer has', async () => {
+    const store = withProfile(makeProfile());
+    queueFetch(
+      ankiOk([{ noteId: 42, fields: { Sentence: { value: 'rescued' }, Audio: { value: '' } }, tags: [], cards: [] }]),
+      ankiOk(null),
+      ankiOk(false),
+      ankiOk('a2VwdA=='),
+    );
+    const result = await store.restoreOriginalNote(42, {
+      Sentence: 'mined <img src="gone.webp">',
+      Audio: '[sound:kept.mp3]',
+    });
+    expect(result).toEqual({ missing: 1 });
+    expect(ankiCalls().map((call) => call.action)).toEqual([
+      'notesInfo',
+      'updateNoteFields',
+      'retrieveMediaFile',
+      'retrieveMediaFile',
+    ]);
+  });
+
+  test('refuses when a field of the original is gone from the note', async () => {
+    const store = withProfile(makeProfile());
+    queueFetch(ankiOk([{ noteId: 42, fields: { Sentence: { value: 'x' } }, tags: [], cards: [] }]));
+    expect(await store.restoreOriginalNote(42, { Sentence: 'a', Removed: 'b' })).toBeNull();
+    expect(ankiCalls().map((call) => call.action)).toEqual(['notesInfo']);
+  });
+});

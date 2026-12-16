@@ -421,6 +421,8 @@ describe('/tools/card-health', () => {
       expect(setup.get('a').attributes('href')).toBe('/es/tools/anki');
       expect(page.find('[data-testid=health-mapping]').exists()).toBe(false);
       expect(page.find('[role=alert]').exists()).toBe(false);
+      // Nothing to filter beside the setup steps.
+      expect(page.find('[data-testid=attention-filter]').exists()).toBe(false);
       await setup.get('button').trigger('click');
       await flushPromises();
       expect(page.find('[data-testid=leeches-no-anki]').exists()).toBe(false);
@@ -541,7 +543,7 @@ describe('/tools/card-health', () => {
     const page = mountPage(count, 'cards');
     await flushPromises();
     expect(page.get('[data-testid=tab-cards]').attributes('aria-pressed')).toBe('true');
-    expect(page.get('[data-testid=all-notes]').element.parentElement?.textContent).toContain('26');
+    expect(page.get('[data-testid=tab-all]').text()).toContain('26');
     expect(page.get('[data-testid=health-progress]').text()).toBe('20 / 26');
     expect(count.value).toBeNull();
     expect(page.findAll('[role=status]')).toHaveLength(1);
@@ -557,7 +559,7 @@ describe('/tools/card-health', () => {
     completeAll();
     await flushPromises();
     expect(page.find('[data-testid=health-progress]').exists()).toBe(false);
-    expect(page.get('[data-testid=all-notes]').element.parentElement?.textContent).toContain('26');
+    expect(page.get('[data-testid=tab-all]').text()).toContain('26');
     expect(reads.sort((a, b) => a - b)).toEqual([...queueIds, 26]);
     expect(count.value).toBe(25);
     await setFilter(page, 'leeches');
@@ -590,14 +592,18 @@ describe('/tools/card-health', () => {
     const count = ref<number | null>(null);
     const page = mountPage(count, 'cards');
     await flushPromises();
-    await page.get('[data-testid=all-notes]').setValue(true);
+    await page.get('[data-testid=tab-all]').trigger('click');
     await flushPromises();
     expect(count.value).toBeNull();
     expect(page.findAll('[data-testid=leeches-list] > li[data-note]')).toHaveLength(20);
     expect(page.get('[data-note="1"]').text()).toContain('語1');
     release();
     await flushPromises();
-    expect(page.get('[data-testid=all-notes]').element.parentElement?.textContent).toContain('45');
+    expect(page.get('[data-testid=tab-all]').text()).toContain('45');
+    // The issue filter belongs to Needs attention, not to All cards.
+    expect(() => attentionMenu(page)).toThrow();
+    await page.get('[data-testid=tab-cards]').trigger('click');
+    await flushPromises();
     expect(filterLabel(page, 'leeches')).toContain('0');
     expect(page.find('[data-testid=health-progress]').exists()).toBe(false);
     await setFilter(page, 'leeches');
@@ -624,7 +630,7 @@ describe('/tools/card-health', () => {
     });
     const page = mountPage(ref(null), 'cards');
     await flushPromises();
-    await page.get('[data-testid=all-notes]').setValue(true);
+    await page.get('[data-testid=tab-all]').trigger('click');
     await flushPromises();
     await page.get('input[type=search]').setValue('語319');
     expect(page.get('[data-note="319"]').text()).toContain('語319');
@@ -731,7 +737,7 @@ describe('/tools/card-health', () => {
     const count = ref<number | null>(null);
     const page = mountPage(count, 'cards');
     await flushPromises();
-    await page.get('[data-testid=all-notes]').setValue(true);
+    await page.get('[data-testid=tab-all]').trigger('click');
     await flushPromises();
     expect(count.value).toBe(2);
     expect(reads.sort()).toEqual([1, 2, 3, 4]);
@@ -781,9 +787,9 @@ describe('/tools/card-health', () => {
     await flushPromises();
     expect(page.findAll('nav button').map((button) => button.attributes('data-testid'))).toEqual([
       'tab-cards',
+      'tab-all',
       'tab-rescued',
       'tab-issues',
-      'tab-settings',
     ]);
     expect((attentionMenu(page).props('options') as { value: string }[]).map((option) => option.value)).toEqual([
       'cards',
@@ -1091,7 +1097,7 @@ describe('/tools/card-health', () => {
     expect(page.get('[data-note="999888"]').text()).toContain('hoy');
     expect(page.find('[data-note="999888"] img').exists()).toBe(true);
     expect(page.get('[data-note="999888"]').text()).toContain('例文999888');
-    await page.get('[data-testid=all-notes]').setValue(true);
+    await page.get('[data-testid=tab-all]').trigger('click');
     await flushPromises();
     expect(page.get('[data-note="2"]').text()).toContain('例文2');
     expect(page.find('[aria-busy=true]').exists()).toBe(false);
@@ -2312,7 +2318,9 @@ describe('/tools/card-health', () => {
     fetchMock.mockResolvedValue(makeLeechResponse());
     const wrapper = mountPage();
     await flushPromises();
+    // Only the Anki status: settings sit with the views, so they don't read as Anki's.
     expect(wrapper.get('header').findAll('button')).toHaveLength(1);
+    expect(wrapper.get('header').find('[data-testid=tab-settings]').exists()).toBe(false);
     expect(wrapper.get('[data-testid=tab-rescued]').text()).toContain('mining.leeches.rescued');
     await wrapper.get('[data-testid="leech-row-500"] .row-primary').trigger('click');
     await flushPromises();

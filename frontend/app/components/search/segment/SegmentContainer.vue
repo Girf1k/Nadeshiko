@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { mdiVolumeHigh, mdiTranslate, mdiEyeOff, mdiEye, mdiClose, mdiThumbUpOutline, mdiArrowRight } from '@mdi/js';
+import { mdiTranslate, mdiEyeOff, mdiEye, mdiClose, mdiThumbUpOutline, mdiArrowRight } from '@mdi/js';
 
 import { SEARCH_FAILURE_MESSAGES, type SearchFailure } from '~/utils/searchFailure';
 import { usePlayerStore } from '~/stores/player';
@@ -501,15 +501,12 @@ watch(playingVideoId, (id) => {
         <div class="segment-details flex flex-col">
           <div class="segment-line flex items-center justify-between py-1">
             <!-- Audio button (plays the inline YouTube embed for YouTube segments) -->
-            <button type="button" data-testid="audio-play-button" :aria-label="$t('segment.playAudio')" :disabled="picking && shouldBlur(result.segment.contentRating) && !revealedContent.has(result.segment.publicId)"
-              @click="picking ? emit('preview', result) : playerStore.setPlaylist(resultList, index)"
-              class="py-2 px-2 mr-0.5 inline-flex items-center gap-x-2 text-sm font-semibold rounded-lg border border-hairline bg-gray-100 text-ink-muted hover:bg-gray-200 disabled:opacity-50 disabled:pointer-events-none dark:bg-button-primary-main dark:hover:bg-button-primary-hover hover:text-ink">
-              <UiBaseIcon v-if="!((isPlaying && currentResult && currentResult.segment.publicId === result.segment.publicId) || playingVideoId === result.segment.publicId)" w="w-5" h="h-5" size="24"
-                class="" :path="mdiVolumeHigh" />
-              <span v-else
+            <UiAudioButton data-testid="audio-play-button" class="mr-0.5" :aria-label="$t('segment.playAudio')" :disabled="picking && shouldBlur(result.segment.contentRating) && !revealedContent.has(result.segment.publicId)"
+              @click="picking ? emit('preview', result) : playerStore.setPlaylist(resultList, index)">
+              <span v-if="(isPlaying && currentResult && currentResult.segment.publicId === result.segment.publicId) || playingVideoId === result.segment.publicId"
                 class="animate-spin inline-block size-5 border-[3px] border-current border-t-transparent text-ink rounded-full"
                 role="status" :aria-label="$t('segment.loading')"></span>
-            </button>
+            </UiAudioButton>
 
             <div class="flex min-w-0 flex-1 relative items-start justify-start my-auto gap-2">
               <h3 lang="ja" data-testid="segment-japanese-text" :class="picking ? 'text-lg' : 'text-xl xxl:text-lg'" class="nd-sentence-ja ml-2 leading-snug">

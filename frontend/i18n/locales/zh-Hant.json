@@ -3471,7 +3471,6 @@
     "attention": "需要關注",
     "status": "狀態",
     "reviews": "答對次數",
-    "progress": "進展",
     "improving": "正在改善",
     "recovered": "已恢復",
     "monitoring": "觀察中",
@@ -3590,14 +3589,22 @@
       "autoplay": "自動播放音訊"
     },
     "rescueParts": "替換",
+    "cardOptions": "卡片",
     "beforeAfter": "修復前 → 修復後的通過次數",
     "impact": {
       "improved": "{total} 張卡片中有 {n} 張改善",
       "rate": "複習通過率 {after}%，之前為 {before}%"
     },
-    "progressWaiting": "修復後還沒有複習。",
-    "progressAfter": "修復後 {total} 次複習通過 {passed} 次",
-    "progressBefore": "之前 {total} 次通過 {passed} 次",
+    "progressSince": "救援後的 {total} 次複習中你通過了 {passed} 次。",
+    "progressNoneYet": "救援後還沒有複習。",
+    "progressEarlier": "救援前，最近 {total} 次複習中你通過了 {passed} 次。",
+    "rescuedOn": "{date} 已救援",
+    "progressTab": "進度",
+    "restoreOriginal": "還原原卡",
+    "restoreConfirm": "還原為你製作的原始卡片？",
+    "restoredOriginal": "已還原 {word}",
+    "restoreFailed": "無法還原原始卡片",
+    "missingMedia": "Anki 中缺少 {n} 個檔案",
     "failedTitle": "掃描未完成"
   },
   "mining": {

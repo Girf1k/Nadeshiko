@@ -1534,6 +1534,34 @@ export const ankiStore = defineStore('anki', {
       return true;
     },
 
+    /**
+     * Put back the fields a note had before its first rescue. Leaves tags and suspension alone, and
+     * reports how many media files the original uses that Anki no longer has.
+     */
+    async restoreOriginalNote(noteId: number, fields: Record<string, string>): Promise<{ missing: number } | null> {
+      const profile = this.activeProfile;
+      const current = await this.getNoteSnapshot(noteId);
+      const keys = Object.keys(fields);
+      if (!profile || profile !== this.activeProfile || current?.noteId !== noteId || !keys.length) return null;
+      if (!keys.every((key) => Object.hasOwn(current.fields, key))) return null;
+      const write = await this.executeAction('updateNoteFields', { note: { id: noteId, fields } });
+      if (!write || write.error) return null;
+      const files = new Set<string>();
+      for (const value of Object.values(fields)) {
+        for (const match of value.matchAll(/\[sound:([^\]]+)\]/g)) files.add(match[1]!);
+        for (const match of value.matchAll(/<img[^>]*\ssrc=["']?([^"'\s>]+)/gi)) files.add(match[1]!);
+      }
+      let missing = 0;
+      for (const file of files) {
+        // getMediaFilesNames misses files Anki has not indexed yet; retrieveMediaFile answers false only when it is gone.
+        const found = await this.executeAction('retrieveMediaFile', { filename: file }, { silent: true }).catch(
+          () => null,
+        );
+        if (found && !found.error && found.result === false) missing++;
+      }
+      return { missing };
+    },
+
     async migrateFromLocalStorage() {
       if (!import.meta.client) return;
       if (!userStore().isLoggedIn) return;

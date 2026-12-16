@@ -3471,7 +3471,6 @@
     "attention": "要確認",
     "status": "状態",
     "reviews": "正解数",
-    "progress": "経過",
     "improving": "改善中",
     "recovered": "回復済み",
     "monitoring": "経過観察中",
@@ -3590,14 +3589,22 @@
       "autoplay": "音声を自動再生"
     },
     "rescueParts": "置き換える",
+    "cardOptions": "カード",
     "beforeAfter": "救済前 → 救済後の正解数",
     "impact": {
       "improved": "{total}枚中{n}枚が改善",
       "rate": "復習の正解率 {after}%（以前は {before}%）"
     },
-    "progressWaiting": "救済後の復習はまだありません。",
-    "progressAfter": "救済後 {total} 回中 {passed} 回正解",
-    "progressBefore": "以前は {total} 回中 {passed} 回",
+    "progressSince": "救済後の復習{total}回中、{passed}回正解しました。",
+    "progressNoneYet": "救済後の復習はまだありません。",
+    "progressEarlier": "救済前は直近{total}回中{passed}回正解でした。",
+    "rescuedOn": "{date}に救済",
+    "progressTab": "進捗",
+    "restoreOriginal": "元に戻す",
+    "restoreConfirm": "マイニングした元のカードに戻しますか？",
+    "restoredOriginal": "{word}を元に戻しました",
+    "restoreFailed": "元のカードに戻せませんでした",
+    "missingMedia": "Ankiに{n}個のファイルがありません",
     "failedTitle": "スキャンが完了しませんでした"
   },
   "mining": {

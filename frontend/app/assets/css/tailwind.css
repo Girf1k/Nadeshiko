@@ -348,6 +348,32 @@
     @apply hover:bg-button-accent-hover disabled:opacity-50 disabled:pointer-events-none;
   }
 
+  /* A quiet button with no chrome until hover, for dialog headers and footers. Same height as `nd-btn`. */
+  .nd-btn-ghost {
+    @apply inline-flex h-9 items-center justify-center gap-1.5 rounded-md px-2.5 text-sm font-medium whitespace-nowrap text-ink-muted;
+    @apply hover:text-ink disabled:opacity-50 disabled:pointer-events-none;
+    transition:
+      color 0.15s ease,
+      background-color 0.15s ease;
+  }
+  .nd-btn-ghost:hover:not(:disabled) {
+    background: var(--control-hover);
+  }
+  /* Size modifiers for any `nd-btn*`: a square icon button, and the 32px size used inside list rows. */
+  :is(.nd-btn, .nd-btn-accent, .nd-btn-ghost).nd-btn-icon {
+    width: 2.25rem;
+    padding-inline: 0;
+  }
+  :is(.nd-btn, .nd-btn-accent, .nd-btn-ghost).nd-btn-sm {
+    height: 2rem;
+    padding-inline: 0.75rem;
+    font-size: 0.75rem;
+  }
+  :is(.nd-btn, .nd-btn-accent, .nd-btn-ghost).nd-btn-sm.nd-btn-icon {
+    width: 2rem;
+    padding-inline: 0;
+  }
+
   /* The destructive twin of `nd-btn-accent`, for Delete and Revoke. */
   .nd-btn-danger {
     @apply inline-flex h-9 items-center justify-center gap-1.5 py-2 px-4 text-sm font-medium rounded-lg bg-white/10 text-red-400;

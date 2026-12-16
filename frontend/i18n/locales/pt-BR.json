@@ -3471,7 +3471,6 @@
     "attention": "Precisam de atenção",
     "status": "Estado",
     "reviews": "Acertos",
-    "progress": "Progresso",
     "improving": "Melhorando",
     "recovered": "Recuperado",
     "monitoring": "Em observação",
@@ -3590,14 +3589,22 @@
       "autoplay": "Reproduzir áudio automaticamente"
     },
     "rescueParts": "Substituir",
+    "cardOptions": "Cartão",
     "beforeAfter": "Revisões acertadas antes → depois do resgate",
     "impact": {
       "improved": "{n} de {total} cartão melhorou | {n} de {total} cartões melhoraram",
       "rate": "você acerta {after}% das revisões, antes {before}%"
     },
-    "progressWaiting": "Ainda não há revisões desde o resgate.",
-    "progressAfter": "{passed} de {total} revisão acertada desde o resgate | {passed} de {total} revisões acertadas desde o resgate",
-    "progressBefore": "antes, {passed} de {total} | antes, {passed} de {total}",
+    "progressSince": "Desde o resgate, você acertou {passed} de {total} revisão. | Desde o resgate, você acertou {passed} de {total} revisões.",
+    "progressNoneYet": "Nenhuma revisão desde o resgate ainda.",
+    "progressEarlier": "Antes, você acertou {passed} das últimas {total} revisão. | Antes, você acertou {passed} das últimas {total} revisões.",
+    "rescuedOn": "Resgatado em {date}",
+    "progressTab": "Progresso",
+    "restoreOriginal": "Restaurar original",
+    "restoreConfirm": "Voltar ao cartão que você minerou?",
+    "restoredOriginal": "{word} restaurado",
+    "restoreFailed": "Não foi possível restaurar o cartão original",
+    "missingMedia": "Falta {n} arquivo no Anki | Faltam {n} arquivos no Anki",
     "failedTitle": "Análise incompleta"
   },
   "mining": {

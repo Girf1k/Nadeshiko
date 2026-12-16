@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import CardHealthText from './CardHealthText.vue';
 import RescueProgress from './RescueProgress.vue';
-import { mdiChevronLeft, mdiChevronRight, mdiClose, mdiImageOffOutline, mdiMagnify, mdiVolumeOff, mdiMusicNoteOff, mdiTextBoxRemoveOutline, mdiAlphabeticalOff, mdiBookAlertOutline, mdiFileAlertOutline, mdiContentDuplicate, mdiPause, mdiVolumeHigh, mdiUndoVariant, mdiCardsOutline, mdiSortAscending, mdiSortDescending, mdiClockOutline, mdiAlertCircleOutline } from '@mdi/js';
+import { mdiChevronLeft, mdiChevronRight, mdiClose, mdiImageOffOutline, mdiMagnify, mdiVolumeOff, mdiMusicNoteOff, mdiTextBoxRemoveOutline, mdiAlphabeticalOff, mdiBookAlertOutline, mdiFileAlertOutline, mdiContentDuplicate, mdiUndoVariant, mdiHistory, mdiCardsOutline, mdiSortAscending, mdiSortDescending, mdiClockOutline, mdiAlertCircleOutline } from '@mdi/js';
 import { rescueState, readLeechMetadata, type LeechMetadata } from '~/utils/leechMetadata';
 import { ankiStore } from '~/stores/anki';
 import type { Check, HealthRow, createHealthCache } from '~/utils/cardHealth';
+import { originalCardKey } from '~/utils/cardHealthSync';
 import AnkiCardPreview from './AnkiCardPreview.vue';
 import { renderedDesign, readCardDesign, escapeCardText } from '~/utils/ankiCardPreview';
 
@@ -26,6 +27,20 @@ const search = ref(props.initialNote ?? '');
 const page = ref(0);
 const size = 20;
 const selected = ref<HealthRow | null>(null);
+// The page keeps each note's original card; the panel offers it back, asking once before it writes.
+const originals = inject(originalCardKey, null);
+const confirmingRestore = ref(false);
+// A rescued card's panel has two views: the card as Anki shows it, and how the rescue is going.
+const panelTab = ref<'preview' | 'progress'>('preview');
+watch(selected, () => { confirmingRestore.value = false; panelTab.value = 'preview'; });
+const canRestore = computed(() => !props.offline && !!selected.value && !!originals?.ids.value.has(selected.value.id));
+async function restoreSelected() {
+  const row = selected.value;
+  if (!row || !originals) return;
+  stop();
+  if (await originals.restore(row.id)) selected.value = null;
+  else confirmingRestore.value = false;
+}
 const deck = ref('');
 const order = ref('urgent');
 const orderOptions = computed(() => [
@@ -146,6 +161,10 @@ function mainIssue(row: HealthRow) {
 function issueSummary(row: HealthRow) {
   return [statusLabel(row), ...row.issues.map(issue => t('cardHealth.' + issue.key) + (issue.key === 'difficult' ? ' · ' + issue.detail : ''))].filter(Boolean).join(' · ');
 }
+// Anki shows the card this week: the same rule as the row's Due badge.
+function dueSoon(row: HealthRow) {
+  return row.review?.urgency === 0 || row.review?.urgency === 1;
+}
 function statusLabel(row: HealthRow) {
   if (row.review?.status === 'leeches') return t('vocabulary.wordsTable.leechBadge');
   if (row.review?.status === 'risk') return t('mining.leeches.frequentLapses');
@@ -176,7 +195,17 @@ const tableRows = computed(() => visible.value.map(row => ({
   lapses: row.review?.lapses ?? history.value[row.id]?.lapses,
   lastLapse: row.review?.lastLapse ?? history.value[row.id]?.lastLapse,
   change: beforeAfter(row.review?.followUp),
+  when: lastFailed(row, row.review?.lastLapse ?? history.value[row.id]?.lastLapse),
 })));
+// When the card was last failed, shown as a plain timestamp beside the actions.
+function lastFailed(row: (typeof props.rows)[number], lastLapse?: number | null) {
+  if (props.view === 'issues' || props.view === 'rescued') return null;
+  if (lastLapse) {
+    return { id: 'row-last', text: t('cardHealth.lastLapseAgo', { when: date(lastLapse) }), title: new Date(lastLapse).toLocaleString(locale.value) };
+  }
+  if (row.review?.urgency === 0 || row.review?.urgency === 2) return { id: 'row-failed', text: t('cardHealth.failedRecently'), title: undefined };
+  return null;
+}
 watch([search, () => props.progressFilter, () => props.selectedIssue, deck, order], () => { page.value = 0; });
 watch([search, () => props.progressFilter, () => props.selectedIssue, deck, order, page], () => emit('stop'));
 watch([decks, () => props.indexing], ([names, scanning]) => {
@@ -236,11 +265,19 @@ async function play(file: string) {
 }
 // Enriching a gloss must not interrupt playback or reload thumbnails.
 const pageFiles = computed(() => JSON.stringify(visible.value.map(row => [row.id, row.image])));
-watch([pageFiles, () => props.cache], async (_, __, cleanup) => {
-  const controller = new AbortController();
-  cleanup(() => controller.abort());
+watch(pageFiles, () => {
   stop();
   failed.value = '';
+});
+// A rescue starts a scan that floods AnkiConnect, and thumbnail reads time out meanwhile. Each time a
+// scan ends, read again the ones that failed, so a fresh rescue never keeps a missing picture.
+const imageRetry = ref(0);
+watch(() => props.indexing, (busy, was) => {
+  if (!busy && was && visible.value.some(row => row.image && !images.value.has(row.image))) imageRetry.value++;
+});
+watch([pageFiles, () => props.cache, imageRetry], async (_, __, cleanup) => {
+  const controller = new AbortController();
+  cleanup(() => controller.abort());
   const cache = props.cache;
   const files = new Set(visible.value.map(row => row.image));
   const loaded = new Map<string, string>();
@@ -371,32 +408,32 @@ const preview = computed(() => design.value?.cards[ordinal.value]);
     <ul class="health-list nd-settings-group divide-y divide-line-subtle" :class="{ 'is-offline': offline }" data-testid="leeches-list"
       :aria-label="t('mining.leeches.listTitle', { n: filtered.length })">
       <!-- biome-ignore lint/a11y/useKeyWithClickEvents: a larger pointer target; each row's buttons are the keyboard path -->
-      <li v-for="{ row, waiting, lapses, lastLapse, followUp, state, change } in tableRows" :key="row.id" :aria-busy="waiting || undefined"
+      <li v-for="{ row, waiting, lapses, lastLapse, followUp, state, change, when } in tableRows" :key="row.id" :aria-busy="waiting || undefined"
         class="health-row" :class="{ 'is-active': selected?.id === row.id }" :data-note="row.id" :data-lapses="lapses ?? ''"
         :data-testid="row.review?.wordId != null ? 'leech-row-' + row.review.wordId : undefined" @click="activate(row)">
         <!-- Thumbnail: opens the card preview. Each sound plays from a button left of its text. -->
         <!-- Without Anki there is nothing to show or play: the row is the word alone. -->
-        <div v-if="waiting || (!offline && !row.summaryOnly) || (row.image && images.has(row.image))" class="health-thumb">
-          <span v-if="waiting" class="health-placeholder size-full" aria-hidden="true" />
-          <button v-else-if="!offline && !row.summaryOnly" type="button" data-testid="row-preview"
-            class="group grid size-full cursor-pointer place-items-center text-ink-faint"
-            :title="t('accountSettings.anki.preview')" :aria-label="t('accountSettings.anki.preview') + ' ' + row.word"
-            @click.stop="selected = row; $emit('stop')">
-            <img v-if="row.image && images.has(row.image)" :src="images.get(row.image)" class="size-full object-cover" alt="" />
-            <span v-else-if="row.image && pendingImages.has(row.image)" class="health-placeholder size-full" aria-hidden="true" />
-            <UiBaseIcon v-else :path="mdiImageOffOutline" size="20" />
-          </button>
-          <UiBaseIcon v-else :path="mdiImageOffOutline" size="20" class="text-ink-faint" />
+        <div class="health-lead">
+          <div v-if="waiting || (!offline && !row.summaryOnly) || (row.image && images.has(row.image))" class="health-thumb">
+            <span v-if="waiting" class="health-placeholder size-full" aria-hidden="true" />
+            <button v-else-if="!offline && !row.summaryOnly" type="button" data-testid="row-preview"
+              class="group grid size-full cursor-pointer place-items-center text-ink-faint"
+              :title="t('accountSettings.anki.preview')" :aria-label="t('accountSettings.anki.preview') + ' ' + row.word"
+              @click.stop="selected = row; $emit('stop')">
+              <img v-if="row.image && images.has(row.image)" :src="images.get(row.image)" class="size-full object-cover" alt="" />
+              <span v-else-if="row.image && pendingImages.has(row.image)" class="health-placeholder size-full" aria-hidden="true" />
+              <UiBaseIcon v-else :path="mdiImageOffOutline" size="20" />
+            </button>
+            <UiBaseIcon v-else :path="mdiImageOffOutline" size="20" class="text-ink-faint" />
+          </div>
+          <!-- Narrow rows: the timestamp sits under the thumbnail so the sentence keeps its width. -->
+          <span v-if="when && !waiting" class="row-when is-under" :title="when.title" aria-hidden="true">{{ when.text }}</span>
         </div>
         <!-- What the card is: word first, its sentence as muted context, badges for why it is listed. -->
         <div class="min-w-0 flex-1 space-y-1.5 self-center" data-testid="row-meta">
           <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1" data-testid="row-word">
-            <button v-if="!offline && !waiting && row.wordAudio" type="button" data-testid="sound-wordAudio"
-              class="inline-flex shrink-0 cursor-pointer items-center rounded-lg border border-hairline bg-gray-100 p-[0.3125rem] text-ink-muted hover:bg-gray-200 hover:text-ink aria-pressed:text-ink dark:bg-button-primary-main dark:hover:bg-button-primary-hover" :aria-pressed="playing === row.wordAudio"
-              :title="soundLabel('wordAudio')" :aria-label="soundLabel('wordAudio') + ' ' + row.word"
-              @click.stop="play(row.wordAudio)">
-              <UiBaseIcon :path="playing === row.wordAudio ? mdiPause : mdiVolumeHigh" w="w-4" h="h-4" size="18" />
-            </button>
+            <UiAudioButton v-if="!offline && !waiting && row.wordAudio" size="sm" data-testid="sound-wordAudio" :playing="playing === row.wordAudio" :aria-pressed="playing === row.wordAudio"
+              :title="soundLabel('wordAudio')" :aria-label="soundLabel('wordAudio') + ' ' + row.word" @click.stop="play(row.wordAudio)" />
             <strong :title="[row.review?.gloss, decksFor(row).join(', ')].filter(Boolean).join(' · ')" lang="ja"
               class="break-words text-xl font-semibold leading-snug">{{ row.word || '#' + row.id }}</strong>
             <span v-if="row.reading && row.reading !== row.word" class="text-sm text-ink-muted" lang="ja">{{ row.reading }}</span>
@@ -411,7 +448,7 @@ const preview = computed(() => design.value?.cards[ordinal.value]);
                 <span v-if="statusLabel(row)" data-testid="row-status" class="health-badge is-warn">
                   {{ statusLabel(row) }}<span v-if="lapses != null" class="font-normal tabular-nums">· {{ t('cardHealth.lapsesShort', { n: lapses }, lapses) }}</span>
                 </span>
-                <span v-if="row.review?.urgency === 0 || row.review?.urgency === 1" data-testid="row-due" class="health-badge is-due">{{ t('cardHealth.dueSoon') }}</span>
+                <span v-if="dueSoon(row)" data-testid="row-due" class="health-badge is-due">{{ t('cardHealth.dueSoon') }}</span>
                 <span v-if="row.review?.updatedAt" data-testid="rescue-outcome" class="health-badge" :class="outcomeTone(state)">
                   {{ t('cardHealth.' + state) }}
                 </span>
@@ -432,51 +469,47 @@ const preview = computed(() => design.value?.cards[ordinal.value]);
           </div>
           <span v-if="waiting" class="health-placeholder block h-3 w-2/3 rounded" aria-hidden="true" />
           <div v-else-if="!row.summaryOnly && row.sentence" class="flex min-w-0 items-center gap-2">
-            <button v-if="!offline && row.sentenceAudio" type="button" data-testid="sound-sentenceAudio"
-              class="inline-flex shrink-0 cursor-pointer items-center rounded-lg border border-hairline bg-gray-100 p-[0.3125rem] text-ink-muted hover:bg-gray-200 hover:text-ink aria-pressed:text-ink dark:bg-button-primary-main dark:hover:bg-button-primary-hover" :aria-pressed="playing === row.sentenceAudio"
-              :title="soundLabel('sentenceAudio')" :aria-label="soundLabel('sentenceAudio') + ' ' + row.word"
-              @click.stop="play(row.sentenceAudio)">
-              <UiBaseIcon :path="playing === row.sentenceAudio ? mdiPause : mdiVolumeHigh" w="w-4" h="h-4" size="18" />
-            </button>
+            <UiAudioButton v-if="!offline && row.sentenceAudio" size="sm" data-testid="sound-sentenceAudio" :playing="playing === row.sentenceAudio" :aria-pressed="playing === row.sentenceAudio"
+              :title="soundLabel('sentenceAudio')" :aria-label="soundLabel('sentenceAudio') + ' ' + row.word" @click.stop="play(row.sentenceAudio)" />
             <p data-testid="row-sentence" lang="ja" class="line-clamp-1 min-w-0 break-all text-sm text-ink-muted">
               <CardHealthText :text="row.sentence" :target="row.sentenceTarget || row.word" plain />
             </p>
           </div>
           <!-- The row's footer: plain facts only, never a problem. -->
-          <div v-if="!waiting && view !== 'issues'" class="health-facts" data-testid="row-facts">
-            <template v-if="view === 'rescued'">
-              <span data-testid="row-rescued" class="health-badge">{{ t('mining.leeches.rescued') }} {{ date(row.review?.updatedAt) || '—' }}</span>
-              <span v-if="change" data-testid="row-passed" class="health-badge tabular-nums"
-                :title="t('cardHealth.beforeAfter')" :aria-label="t('cardHealth.beforeAfter') + ' ' + change.text">{{ change.text }}</span>
-              <span v-else-if="followUp?.total" data-testid="row-passed" class="health-badge tabular-nums">{{ t('cardHealth.passed', { passed: followUp.passed, total: followUp.total }) }}</span>
-            </template>
-            <template v-else>
-              <span v-if="indexing && lapses && !lastLapse" class="health-placeholder h-[1.375rem] w-24 rounded-md" aria-hidden="true" />
-              <span v-else-if="lastLapse" data-testid="row-last" class="health-badge" :title="new Date(lastLapse).toLocaleString(locale)">{{ t('cardHealth.lastLapseAgo', { when: date(lastLapse) }) }}</span>
-              <span v-else-if="row.review?.urgency === 0 || row.review?.urgency === 2" data-testid="row-failed" class="health-badge">{{ t('cardHealth.failedRecently') }}</span>
-            </template>
+          <div v-if="!waiting && view === 'rescued'" class="health-facts" data-testid="row-facts">
+            <span data-testid="row-rescued" class="health-badge">{{ t('mining.leeches.rescued') }} {{ date(row.review?.updatedAt) || '—' }}</span>
+            <span v-if="change" data-testid="row-passed" class="health-badge tabular-nums"
+              :title="t('cardHealth.beforeAfter')" :aria-label="t('cardHealth.beforeAfter') + ' ' + change.text">{{ change.text }}</span>
+            <span v-else-if="followUp?.total" data-testid="row-passed" class="health-badge tabular-nums">{{ t('cardHealth.passed', { passed: followUp.passed, total: followUp.total }) }}</span>
           </div>
         </div>
-        <div v-if="!offline" class="flex shrink-0 items-center gap-1.5 self-center" data-testid="row-actions">
-          <button v-if="row.review?.canUndo" data-testid="undo-rescue" type="button" class="nd-btn !size-8 !px-0"
-            :disabled="undoDisabled" :title="t('mining.leeches.revertInAnki')"
-            :aria-label="t('mining.leeches.revertInAnki') + ' ' + row.word" @click.stop="$emit('undo', row.id)">
-            <UiBaseIcon :path="mdiUndoVariant" size="16" />
-          </button>
-          <button v-if="canReplace(row)" type="button" class="row-primary nd-btn !h-8 !px-3 !text-xs" data-testid="rescue-again" :disabled="undoDisabled"
-            :title="t(row.review ? 'cardHealth.againAction' : 'cardHealth.replaceExample')"
-            :aria-label="t(row.review ? 'cardHealth.againAction' : 'cardHealth.replaceExample') + ' ' + row.word"
-            @click.stop="stop(); $emit('stop'); $emit('rescue', row)">
-            <span class="action-label">{{ t(row.review ? 'cardHealth.againAction' : 'cardHealth.rescueAction') }}</span>
-            <UiBaseIcon :path="mdiChevronRight" size="15" />
-          </button>
-          <button v-else-if="row.review?.wordId != null" type="button" class="row-primary nd-btn !h-8 !px-3 !text-xs"
-            :aria-label="t('cardHealth.rescueAction') + ' ' + row.word">
-            <span class="action-label">{{ t('cardHealth.rescueAction') }}</span><UiBaseIcon :path="mdiChevronRight" size="15" />
-          </button>
-          <button v-else type="button" class="row-primary nd-btn !h-8 !px-3 !text-xs" :aria-label="t('accountSettings.anki.preview') + ' ' + row.word">
-            <span class="action-label">{{ t('accountSettings.anki.preview') }}</span><UiBaseIcon :path="mdiChevronRight" size="15" />
-          </button>
+        <!-- When the card was last failed: a plain timestamp beside the actions, like a mail list. -->
+        <div class="row-side">
+          <template v-if="!waiting && view !== 'issues' && view !== 'rescued'">
+            <span v-if="indexing && lapses && !lastLapse" class="health-placeholder h-4 w-20 rounded" aria-hidden="true" />
+            <span v-else-if="when" :data-testid="when.id" class="row-when" :title="when.title">{{ when.text }}</span>
+          </template>
+          <div v-if="!offline" class="flex shrink-0 items-center gap-1.5" data-testid="row-actions">
+            <button v-if="row.review?.canUndo" data-testid="undo-rescue" type="button" class="nd-btn !size-8 !px-0"
+              :disabled="undoDisabled" :title="t('mining.leeches.revertInAnki')"
+              :aria-label="t('mining.leeches.revertInAnki') + ' ' + row.word" @click.stop="$emit('undo', row.id)">
+              <UiBaseIcon :path="mdiUndoVariant" size="16" />
+            </button>
+            <button v-if="canReplace(row)" type="button" class="row-primary nd-btn !h-8 !px-3 !text-xs" data-testid="rescue-again" :disabled="undoDisabled"
+              :title="t(row.review ? 'cardHealth.againAction' : 'cardHealth.replaceExample')"
+              :aria-label="t(row.review ? 'cardHealth.againAction' : 'cardHealth.replaceExample') + ' ' + row.word"
+              @click.stop="stop(); $emit('stop'); $emit('rescue', row)">
+              <span class="action-label">{{ t(row.review ? 'cardHealth.againAction' : 'cardHealth.rescueAction') }}</span>
+              <UiBaseIcon :path="mdiChevronRight" size="15" />
+            </button>
+            <button v-else-if="row.review?.wordId != null" type="button" class="row-primary nd-btn !h-8 !px-3 !text-xs"
+              :aria-label="t('cardHealth.rescueAction') + ' ' + row.word">
+              <span class="action-label">{{ t('cardHealth.rescueAction') }}</span><UiBaseIcon :path="mdiChevronRight" size="15" />
+            </button>
+            <button v-else type="button" class="row-primary nd-btn !h-8 !px-3 !text-xs" :aria-label="t('accountSettings.anki.preview') + ' ' + row.word">
+              <span class="action-label">{{ t('accountSettings.anki.preview') }}</span><UiBaseIcon :path="mdiChevronRight" size="15" />
+            </button>
+          </div>
         </div>
       </li>
       <li v-if="!visible.length" class="px-4 py-6 text-center text-sm text-ink-muted">{{ t('mining.leeches.none') }}</li>
@@ -488,64 +521,100 @@ const preview = computed(() => design.value?.cards[ordinal.value]);
     </div>
     <CommonBaseModal :open="!!selected" transition="nd-drawer" :label="t('accountSettings.anki.preview')"
       overlay-class="items-stretch justify-end bg-fixed-scrim/60"
-      panel-class="h-full w-full max-w-[36rem] overflow-y-auto border-s border-line-subtle bg-background p-5"
+      panel-class="flex h-full w-full max-w-[36rem] flex-col border-s border-line-subtle bg-background"
       @close="selected = null">
-      <article v-if="selected" class="space-y-6" data-testid="health-preview">
-        <!-- Who the card is: the word, its reading and meaning, then where it lives in Anki. -->
-        <header class="flex items-start justify-between gap-3">
-          <div class="min-w-0 space-y-1">
-            <div class="flex min-w-0 flex-wrap items-baseline gap-x-2.5">
-              <h2 lang="ja" class="break-words text-2xl font-semibold tracking-tight">{{ selected.word || '#' + selected.id }}</h2>
-              <span v-if="selected.reading && selected.reading !== selected.word" lang="ja" class="text-base text-ink-muted">{{ selected.reading }}</span>
-              <span v-if="selected.review?.gloss" class="text-base text-ink-muted">{{ selected.review.gloss }}</span>
+      <article v-if="selected" class="flex min-h-0 flex-1 flex-col" data-testid="health-preview">
+        <!-- Who the card is: the word, its reading and meaning, where it lives in Anki, and the badges of its row. -->
+        <header class="shrink-0 space-y-3 border-b border-line-subtle px-5 pb-4 pt-5">
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0 space-y-1">
+              <div class="flex min-w-0 flex-wrap items-baseline gap-x-2.5">
+                <h2 lang="ja" class="break-words text-2xl font-semibold tracking-tight">{{ selected.word || '#' + selected.id }}</h2>
+                <span v-if="selected.reading && selected.reading !== selected.word" lang="ja" class="text-base text-ink-muted">{{ selected.reading }}</span>
+                <span v-if="selected.review?.gloss" class="text-base text-ink-muted">{{ selected.review.gloss }}</span>
+              </div>
+              <p v-if="previewModel || decksFor(selected).length" class="truncate text-xs text-ink-faint"
+                :title="[previewModel, decksFor(selected).join(', ')].filter(Boolean).join(' · ')">
+                {{ [previewModel, decksFor(selected).join(', ')].filter(Boolean).join(' · ') }}
+              </p>
             </div>
-            <p v-if="previewModel || decksFor(selected).length" class="truncate text-xs text-ink-faint"
-              :title="[previewModel, decksFor(selected).join(', ')].filter(Boolean).join(' · ')">
-              {{ [previewModel, decksFor(selected).join(', ')].filter(Boolean).join(' · ') }}
-            </p>
+            <button type="button" class="nd-btn-ghost nd-btn-icon -me-2 shrink-0" :aria-label="t('adminLayout.close')" @click="selected = null"><UiBaseIcon :path="mdiClose" size="19" /></button>
           </div>
-          <button type="button" class="nd-btn !size-8 shrink-0 !px-0" :aria-label="t('adminLayout.close')" @click="selected = null"><UiBaseIcon :path="mdiClose" size="16" /></button>
+          <ul v-if="statusLabel(selected) || selected.issues.length || dueSoon(selected)" class="flex flex-wrap gap-1" data-testid="all-statuses">
+            <li v-if="statusLabel(selected)" class="health-badge is-warn">
+              {{ statusLabel(selected) }}<span v-if="selected.review?.lapses != null" class="font-normal tabular-nums">· {{ t('cardHealth.lapsesShort', { n: selected.review.lapses }, selected.review.lapses) }}</span>
+            </li>
+            <li v-if="dueSoon(selected)" class="health-badge is-due">{{ t('cardHealth.dueSoon') }}</li>
+            <li v-for="issue in selected.issues" :key="issue.key" class="health-badge is-issue max-w-full">
+              <UiBaseIcon v-if="issueIcons[issue.key]" :path="issueIcons[issue.key]!" size="13" w="w-3.5" h="h-3.5" class="shrink-0" />
+              <span class="truncate">{{ t('cardHealth.' + issue.key) }}<template v-if="issue.key === 'difficult' && issue.detail"> · <span lang="ja">{{ issue.detail }}</span></template></span>
+            </li>
+          </ul>
+          <div v-if="selectedProgress" class="nd-settings-segments nd-settings-inset [&>button]:min-h-[1.875rem]" data-testid="panel-tabs">
+            <button v-for="tab in (['preview', 'progress'] as const)" :key="tab" type="button" :data-testid="'panel-' + tab"
+              :aria-pressed="panelTab === tab" @click="panelTab = tab">
+              {{ tab === 'preview' ? t('accountSettings.anki.preview') : t('cardHealth.progressTab') }}
+            </button>
+          </div>
         </header>
-        <!-- Why it is listed, in the same badges as its row. -->
-        <ul v-if="statusLabel(selected) || selected.issues.length" class="flex flex-wrap gap-1.5" data-testid="all-statuses">
-          <li v-if="statusLabel(selected)" class="health-badge is-warn">
-            {{ statusLabel(selected) }}<span v-if="selected.review?.lapses != null" class="font-normal tabular-nums">· {{ t('cardHealth.lapsesShort', { n: selected.review.lapses }, selected.review.lapses) }}</span>
-          </li>
-          <li v-for="issue in selected.issues" :key="issue.key" class="health-badge is-issue max-w-full">
-            <UiBaseIcon v-if="issueIcons[issue.key]" :path="issueIcons[issue.key]!" size="13" w="w-3.5" h="h-3.5" class="shrink-0" />
-            <span class="truncate">{{ t('cardHealth.' + issue.key) }}<template v-if="issue.key === 'difficult' && issue.detail"> · <span lang="ja">{{ issue.detail }}</span></template></span>
-          </li>
-        </ul>
-        <RescueProgress v-if="selectedProgress" :data="selectedProgress" />
-        <p v-if="loading" role="status">{{ t('accountSettings.anki.loadingTemplate') }}</p>
-        <div v-else-if="preview && design && values" class="space-y-3">
-          <UiSelectMenu v-if="design.cards.length > 1" v-model="ordinal" block :label="t('accountSettings.anki.preview')"
-            :options="design.cards.map((card, index) => ({ value: index, label: card.name }))" />
-          <AnkiCardPreview v-model:back="back" :card="preview" :css="design.css" :values="values"
-            :ordinal="(preview.rendered?.ord ?? ordinal) + 1" :images="images" />
+
+        <div class="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-5 py-5 [scrollbar-width:thin]">
+          <RescueProgress v-if="selectedProgress && panelTab === 'progress'" :data="selectedProgress" />
+          <template v-else>
+          <p v-if="loading" role="status" class="text-sm text-ink-muted">{{ t('accountSettings.anki.loadingTemplate') }}</p>
+          <div v-else-if="preview && design && values" class="space-y-3">
+            <UiSelectMenu v-if="design.cards.length > 1" v-model="ordinal" block :label="t('accountSettings.anki.preview')"
+              :options="design.cards.map((card, index) => ({ value: index, label: card.name }))" />
+            <!-- The card's own sounds sit in the preview's toolbar, beside the theme and full-screen buttons. -->
+            <AnkiCardPreview v-model:back="back" :card="preview" :css="design.css" :values="values"
+              :ordinal="(preview.rendered?.ord ?? ordinal) + 1" :images="images">
+              <template v-if="!offline" #tools>
+                <UiAudioButton v-for="key in sounds" :key="key" :data-testid="'preview-' + key" :disabled="!previewAudio[key]"
+                  :playing="!!previewAudio[key] && playing === previewAudio[key]" :aria-pressed="!!previewAudio[key] && playing === previewAudio[key]"
+                  :title="soundLabel(key)" :aria-label="soundLabel(key)" @click="previewAudio[key] && play(previewAudio[key])" />
+              </template>
+            </AnkiCardPreview>
+          </div>
+          <div v-else class="nd-settings-group space-y-3 p-4">
+            <img v-if="selected.image && images.has(selected.image)" :src="images.get(selected.image)" alt="" class="max-h-60 rounded-lg object-contain" />
+            <div class="flex items-center gap-2">
+              <template v-if="!offline">
+                <UiAudioButton v-for="key in sounds" v-show="previewAudio[key]" :key="key" :data-testid="'preview-' + key"
+                  :playing="!!previewAudio[key] && playing === previewAudio[key]" :aria-pressed="!!previewAudio[key] && playing === previewAudio[key]"
+                  :title="soundLabel(key)" :aria-label="soundLabel(key)" @click="previewAudio[key] && play(previewAudio[key])" />
+              </template>
+              <p lang="ja" class="min-w-0"><CardHealthText :text="selected.sentence" :target="selected.sentenceTarget || selected.word" plain /></p>
+            </div>
+            <p class="text-xs text-ink-muted">{{ t('accountSettings.anki.previewHint') }}</p>
+          </div>
+          <p v-if="failed" role="status" class="text-sm text-ink-muted">{{ t('accountSettings.anki.noRecording') }}</p>
+          </template>
         </div>
-        <div v-else class="space-y-3 rounded-xl bg-surface p-4">
-          <img v-if="selected.image && images.has(selected.image)" :src="images.get(selected.image)" alt="" class="max-h-60 rounded-lg object-contain" />
-          <p lang="ja"><CardHealthText :text="selected.sentence" :target="selected.sentenceTarget || selected.word" plain /></p>
-          <p class="text-xs text-ink-muted">{{ t('accountSettings.anki.previewHint') }}</p>
-        </div>
-        <div v-if="!offline" class="flex flex-wrap gap-2">
-          <button v-for="key in sounds" :key="key" class="nd-btn !text-xs" type="button" :disabled="!previewAudio[key]"
-            :aria-pressed="!!previewAudio[key] && playing === previewAudio[key]" @click="previewAudio[key] && play(previewAudio[key])">
-            <UiBaseIcon :path="previewAudio[key] && playing === previewAudio[key] ? mdiPause : mdiVolumeHigh" size="15" />{{ soundLabel(key) }}
+
+        <!-- Always in reach: rescue first, then Anki, then a search for more examples. -->
+        <footer v-if="confirmingRestore" class="flex shrink-0 flex-wrap items-center gap-2 border-t border-line-subtle px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]" data-testid="restore-confirm">
+          <p class="me-auto text-sm text-ink">{{ t('cardHealth.restoreConfirm') }}</p>
+          <button type="button" class="nd-btn" :disabled="originals?.busy.value != null" @click="confirmingRestore = false">{{ t('common.cancel') }}</button>
+          <button type="button" class="nd-btn-accent" data-testid="restore-original-confirm" :disabled="originals?.busy.value != null" @click="restoreSelected">
+            {{ t('cardHealth.restoreOriginal') }}
           </button>
-          <span v-if="failed" role="status">{{ t('accountSettings.anki.noRecording') }}</span>
-        </div>
-        <div class="flex flex-wrap gap-2 border-t border-line-subtle pt-4">
+        </footer>
+        <footer v-else class="flex shrink-0 flex-wrap items-center gap-2 border-t border-line-subtle px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <button v-if="!offline && canReplace(selected)" type="button" class="nd-btn-accent" data-testid="preview-rescue"
             @click="stop(); $emit('stop'); $emit('rescue', selected); selected = null">
             {{ t(selected.review ? 'cardHealth.againAction' : 'cardHealth.rescueAction') }}
           </button>
           <button v-if="!offline" type="button" :class="canReplace(selected) ? 'nd-btn' : 'nd-btn-accent'" @click="$emit('open', selected.id)">{{ t('mining.leeches.openInAnki') }}</button>
-          <NuxtLink v-if="selected.word" :to="localePath('/search/' + encodeURIComponent(selected.word))" target="_blank" rel="noopener" class="nd-btn">
-            {{ t('mining.leeches.searchExamples') }}
+          <NuxtLink v-if="selected.word" :to="localePath('/search/' + encodeURIComponent(selected.word))" target="_blank" rel="noopener"
+            :class="offline ? 'nd-btn' : 'nd-btn nd-btn-icon'" data-testid="preview-search" :title="t('mining.leeches.searchExamples')">
+            <UiBaseIcon :path="mdiMagnify" size="18" />
+            <!-- Without Anki it is the only action, so it keeps its words. -->
+            <span :class="{ 'sr-only': !offline }">{{ t('mining.leeches.searchExamples') }}</span>
           </NuxtLink>
-        </div>
+          <button v-if="canRestore" type="button" class="nd-btn-ghost ms-auto" data-testid="restore-original" @click="confirmingRestore = true">
+            <UiBaseIcon :path="mdiHistory" size="17" />{{ t('cardHealth.restoreOriginal') }}
+          </button>
+        </footer>
       </article>
     </CommonBaseModal>
   </section>
@@ -573,9 +642,29 @@ const preview = computed(() => design.value?.cards[ordinal.value]);
   border-radius: 0.5rem;
   background: var(--surface-lift);
 }
+.row-side {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.75rem;
+  align-self: center;
+}
+.row-when {
+  font-size: 0.75rem;
+  white-space: nowrap;
+  color: var(--ink-muted);
+}
+.row-side:empty { display: none; }
+/* Wide rows: the thumbnail is a direct flex item and the copy under it is hidden. */
+.health-lead { display: contents; }
+.row-when.is-under { display: none; }
 @container (max-width: 40rem) {
   .health-row { gap: 0.75rem; padding-inline: 0.75rem; }
   .health-thumb { width: 5.5rem; }
   .action-label { display: none; }
+  .health-lead { display: flex; flex-direction: column; flex-shrink: 0; gap: 0.375rem; width: 5.5rem; }
+  .health-lead:empty { display: none; }
+  .row-when.is-under { display: block; white-space: normal; line-height: 1.25; }
+  .row-side .row-when { display: none; }
 }
 </style>

@@ -30,6 +30,9 @@ test('rescueEvents and restoreRescues round-trip chained undo snapshots and drop
 
   const events = rescueEvents({ 10: now - 1000, 11: now - 500 }, { 10: latest });
   expect(events).toHaveLength(3);
+  // Each rescue carries the fields it replaced; the server keeps the earliest as the original card.
+  expect(events.filter((e) => e.noteId === 10).map((e) => e.original)).toEqual([{ Sentence: 'b' }, { Sentence: 'a' }]);
+  expect(events.find((e) => e.noteId === 11)?.original).toBeUndefined();
 
   const restored = restoreRescues([...events, { noteId: 12, updatedAt: now, headword: '飲', reverted: true }], 's');
   expect(restored.dates[10]).toBe(now - 1000);

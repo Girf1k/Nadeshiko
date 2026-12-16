@@ -3471,7 +3471,6 @@
     "attention": "Needs attention",
     "status": "Status",
     "reviews": "Passed",
-    "progress": "Progress",
     "improving": "Improving",
     "recovered": "Recovered",
     "monitoring": "Monitoring",
@@ -3590,14 +3589,22 @@
       "autoplay": "Play audio automatically"
     },
     "rescueParts": "Replace",
+    "cardOptions": "Card",
     "beforeAfter": "Passed reviews before → after the rescue",
     "impact": {
       "improved": "{n} of {total} card improved | {n} of {total} cards improved",
       "rate": "{after}% of their reviews passed, was {before}%"
     },
-    "progressWaiting": "No reviews since the rescue yet.",
-    "progressAfter": "{passed} of {total} review passed since the rescue | {passed} of {total} reviews passed since the rescue",
-    "progressBefore": "{passed} of {total} before | {passed} of {total} before",
+    "progressSince": "You passed {passed} of {total} review since the rescue. | You passed {passed} of {total} reviews since the rescue.",
+    "progressNoneYet": "No reviews since the rescue yet.",
+    "progressEarlier": "Before it, you passed {passed} of your last {total} review. | Before it, you passed {passed} of your last {total} reviews.",
+    "rescuedOn": "Rescued {date}",
+    "progressTab": "Progress",
+    "restoreOriginal": "Restore original",
+    "restoreConfirm": "Put back the card you mined?",
+    "restoredOriginal": "{word} restored",
+    "restoreFailed": "Couldn't restore the original card",
+    "missingMedia": "{n} file missing in Anki | {n} files missing in Anki",
     "failedTitle": "Scan incomplete"
   },
   "mining": {

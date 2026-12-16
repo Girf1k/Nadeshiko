@@ -74,6 +74,14 @@ function media(value: string) {
   return { audio, image };
 }
 
+/**
+ * Anki's media folder lives on a case-insensitive disk on Windows and macOS, where it may list
+ * `qx_qo95yl4_o.webp` for a note that says `qX_qo95yL4_O.webp`. Anki finds that file, so we must too.
+ */
+export function hasMediaFile(files: Set<string>, name: string) {
+  return files.has(name) || files.has(name.toLowerCase());
+}
+
 function localFile(src: string) {
   if (/^(?:[a-z]+:|\/|#)/i.test(src)) return null;
   try {
@@ -126,7 +134,7 @@ export function createAudit(profile: AnkiProfile, enabled: Set<Check>, files: Se
         const { audio, image } = mediaFor(field);
         for (const src of [...audio, ...image]) {
           const file = localFile(src);
-          if (file && !files.has(file) && !files.has(src)) {
+          if (file && !hasMediaFile(files, file) && !hasMediaFile(files, src)) {
             absent.add(file);
             brokenFields.add(field);
           }
@@ -246,7 +254,7 @@ export function summarizeNote(
     for (const key of keys) {
       for (const ref of media(raw(key))[kind]) {
         const file = localFile(ref);
-        if (file && !/[\\/]/.test(file) && (!files || files.has(file))) return file;
+        if (file && !/[\\/]/.test(file) && (!files || hasMediaFile(files, file))) return file;
       }
     }
     return undefined;

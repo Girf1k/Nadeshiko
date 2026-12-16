@@ -1,108 +1,80 @@
 <script setup lang="ts">
-import { mdiAlertCircleOutline, mdiCheckCircleOutline, mdiClockOutline, mdiTrendingUp, mdiChartTimelineVariant, mdiHelpCircleOutline } from '@mdi/js';
 import { rescueState, type FollowUp } from '~/utils/leechMetadata';
 
 const props = defineProps<{ data: FollowUp }>();
 const { t, locale } = useI18n();
 
 const state = computed(() => rescueState(props.data));
-const icons: Record<string, string> = {
-  waiting: mdiClockOutline,
-  monitoring: mdiChartTimelineVariant,
-  improving: mdiTrendingUp,
-  recovered: mdiCheckCircleOutline,
-  attention: mdiAlertCircleOutline,
-  unavailable: mdiHelpCircleOutline,
-};
-const before = computed(() => ({ passed: props.data.before.filter(Boolean).length, total: props.data.before.length }));
 const rescued = computed(() => new Date(props.data.since).toLocaleDateString(locale.value, { month: 'short', day: 'numeric' }));
-/** One plain sentence: what happened after the rescue, then the same count from before it. */
-const sentence = computed(() => {
-  if (!props.data.total) return t('cardHealth.progressWaiting');
-  const after = t('cardHealth.progressAfter', { passed: props.data.passed, total: props.data.total }, props.data.total);
-  if (!before.value.total) return after;
-  return after + ' · ' + t('cardHealth.progressBefore', { passed: before.value.passed, total: before.value.total }, before.value.total);
+const percent = computed(() => new Intl.NumberFormat(locale.value, { style: 'percent' }));
+
+/** Did the rescue help? Said in words first: reviews since the rescue, then the same count from before it. */
+const summary = computed(() => {
+  const after = props.data.total
+    ? t('cardHealth.progressSince', { passed: props.data.passed, total: props.data.total }, props.data.total)
+    : t('cardHealth.progressNoneYet');
+  const passedBefore = props.data.before.filter(Boolean).length;
+  if (!props.data.before.length) return after;
+  return after + ' ' + t('cardHealth.progressEarlier', { passed: passedBefore, total: props.data.before.length }, props.data.before.length);
 });
+
+// The same answer as two bars: the share of reviews passed before and after. Only "after" takes the state's colour.
+const bars = computed(() => [
+  { key: 'before', label: t('cardHealth.beforeRescue'), reviews: props.data.before },
+  { key: 'after', label: t('cardHealth.afterRescue'), reviews: props.data.recent },
+].map(bar => {
+  const share = bar.reviews.length ? bar.reviews.filter(Boolean).length / bar.reviews.length : null;
+  return { ...bar, share, value: share == null ? '—' : percent.value.format(share) };
+}));
 </script>
 
 <template>
-  <!-- The rescue on one timeline: reviews before it, the day it happened, and every review since. -->
+  <!-- The rescue's result: a heading, one plain sentence, then pass rates before and after. -->
   <section class="rescue-progress" :data-state="state" data-testid="rescue-progress">
-    <div class="flex items-center justify-between gap-3">
-      <h3 class="text-sm font-semibold text-ink">{{ t('cardHealth.progress') }}</h3>
-      <span class="progress-state" data-testid="progress-state">
-        <UiBaseIcon :path="icons[state] ?? mdiHelpCircleOutline" size="15" class="shrink-0" />
-        {{ t('cardHealth.' + state) }}
-      </span>
-    </div>
-    <p class="mt-1.5 text-sm text-ink-muted tabular-nums">{{ sentence }}</p>
-
-    <div class="progress-line mt-4" :aria-label="t('cardHealth.beforeAfter')" role="img">
-      <ol class="progress-dots is-before">
-        <li v-for="(passed, i) in data.before" :key="'b' + i" :class="passed ? 'is-pass' : 'is-fail'" />
-      </ol>
-      <span class="progress-marker" :title="t('mining.leeches.rescued') + ' · ' + rescued" />
-      <ol class="progress-dots">
-        <li v-for="(passed, i) in data.recent" :key="'a' + i" :class="passed ? 'is-pass' : 'is-fail'" />
-        <li v-if="!data.total" class="is-empty" />
-      </ol>
-    </div>
-    <div class="mt-1.5 flex items-center justify-between gap-3 text-xs text-ink-faint">
-      <span>{{ t('cardHealth.beforeRescue') }}</span>
-      <span class="tabular-nums">{{ rescued }}</span>
-      <span>{{ t('cardHealth.afterRescue') }}</span>
-    </div>
+    <h3 class="text-xs font-semibold uppercase tracking-wide text-ink-faint" data-testid="progress-state">
+      {{ t('cardHealth.rescuedOn', { date: rescued }) }} · {{ t('cardHealth.' + state) }}
+    </h3>
+    <p class="mt-2 text-sm leading-relaxed text-ink">{{ summary }}</p>
+    <dl class="progress-bars" :aria-label="t('cardHealth.beforeAfter')">
+      <div v-for="bar in bars" :key="bar.key" class="progress-bar" :data-bar="bar.key">
+        <dt class="text-xs text-ink-muted">{{ bar.label }}</dt>
+        <dd class="progress-track" aria-hidden="true">
+          <span v-if="bar.share != null" class="progress-fill" :style="{ width: Math.max(bar.share * 100, 2) + '%' }" />
+        </dd>
+        <dd class="text-xs font-semibold tabular-nums text-ink">{{ bar.value }}</dd>
+      </div>
+    </dl>
   </section>
 </template>
 
 <style scoped>
-.rescue-progress {
-  padding: 1rem;
-  border-radius: 0.75rem;
-  border: 1px solid var(--line-subtle);
-}
-.progress-state {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3125rem;
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--ink-muted);
-}
-[data-state="improving"] .progress-state,
-[data-state="recovered"] .progress-state { color: rgb(4 120 87); }
-[data-state="attention"] .progress-state { color: rgb(161 98 7); }
-.dark .rescue-progress[data-state="improving"] .progress-state,
-.dark .rescue-progress[data-state="recovered"] .progress-state { color: rgb(110 231 183); }
-.dark .rescue-progress[data-state="attention"] .progress-state { color: rgb(253 224 71); }
-
-.progress-line {
+.progress-bars {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  gap: 0.5rem;
+  margin: 0.875rem 0 0;
+}
+.progress-bar {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr) 3rem;
   align-items: center;
   gap: 0.75rem;
 }
-.progress-dots {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.3125rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.progress-dots.is-before { justify-content: flex-end; opacity: 0.55; }
-.progress-dots li {
-  width: 0.625rem;
-  height: 0.625rem;
+.progress-bar dd { margin: 0; text-align: end; }
+.progress-track {
+  height: 0.5rem;
+  overflow: hidden;
   border-radius: 9999px;
+  background: var(--surface-lift);
 }
-.progress-dots .is-pass { background: rgb(16 185 129); }
-.progress-dots .is-fail { background: rgb(234 179 8); }
-.progress-dots .is-empty { background: transparent; box-shadow: inset 0 0 0 1.5px var(--line-subtle); }
-.progress-marker {
-  width: 2px;
-  height: 1.25rem;
-  border-radius: 1px;
+.progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
   background: var(--ink-faint);
 }
+/* After the rescue: green when it got better, yellow when it still fails. */
+[data-state="improving"] [data-bar="after"] .progress-fill,
+[data-state="recovered"] [data-bar="after"] .progress-fill { background: rgb(16 185 129); }
+[data-state="attention"] [data-bar="after"] .progress-fill { background: rgb(234 179 8); }
+[data-state="monitoring"] [data-bar="after"] .progress-fill { background: var(--ink-muted); }
 </style>

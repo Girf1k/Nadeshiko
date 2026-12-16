@@ -79,11 +79,16 @@ const report = z.object({
   ),
 });
 const date = id.refine((v) => v <= Date.now() + 300000);
+// What the rescue replaced, kept as the note's original. Text and file names only, never media.
+const original = z
+  .record(z.string().min(1).max(256), z.string().max(32768))
+  .refine((fields) => Object.keys(fields).length > 0 && JSON.stringify(fields).length <= 65536);
 const event = z.object({
   noteId: id,
   updatedAt: date,
   headword: text,
   reverted: z.boolean().optional(),
+  original: original.optional(),
   undo: z
     .object({
       wordId: z.int(),
@@ -108,6 +113,8 @@ const request = z.object({
     }),
     z.object({ kind: z.literal('read'), versions: z.record(z.string(), count.max(2147483647)).optional() }),
     z.object({ kind: z.literal('events'), events: z.array(event).min(1).max(500) }),
+    z.object({ kind: z.literal('original'), noteId: id }),
+    z.object({ kind: z.literal('restore'), noteId: id }),
     z.object({
       kind: z.literal('write'),
       section: z.enum(['settings', 'index', 'report', 'progress']),
@@ -178,7 +185,10 @@ export async function syncCardHealth(req: Request, res: Response) {
         history: target === 'analysis' ? reset.history : next,
         all: target === 'all' ? next : reset.all,
       };
-      if (target !== 'analysis') await db.query('DELETE FROM "CardHealthRescue" WHERE user_id=$1', [user.id]);
+      if (target !== 'analysis') {
+        await db.query('DELETE FROM "CardHealthRescue" WHERE user_id=$1', [user.id]);
+        await db.query('DELETE FROM "CardHealthOriginal" WHERE user_id=$1', [user.id]);
+      }
       const remove =
         target === 'analysis'
           ? ['index', 'report']
@@ -210,7 +220,27 @@ export async function syncCardHealth(req: Request, res: Response) {
        ORDER BY note_id, rescued_at`,
         [...keys, cutoff],
       );
-      return { states, events, reset };
+      const kept = await db.query(
+        'SELECT note_id::float8 AS "noteId" FROM "CardHealthOriginal" WHERE user_id=$1 AND profile=$2',
+        keys,
+      );
+      return { states, events, reset, originals: kept.map((row: { noteId: number }) => row.noteId) };
+    }
+    if (operation.kind === 'original') {
+      const [row] = await db.query(
+        `SELECT captured_at::float8 AS "capturedAt", fields FROM "CardHealthOriginal"
+         WHERE user_id=$1 AND profile=$2 AND note_id=$3`,
+        [...keys, operation.noteId],
+      );
+      return { original: row ?? null };
+    }
+    if (operation.kind === 'restore') {
+      // The note is back to its original: none of its rescues is tracked or undoable any more.
+      await db.query(
+        'UPDATE "CardHealthRescue" SET reverted=true, undo=NULL WHERE user_id=$1 AND profile=$2 AND note_id=$3',
+        [...keys, operation.noteId],
+      );
+      return { restored: true };
     }
     if (operation.kind === 'events') {
       // Reverts are tombstones. Re-importing an old browser must never resurrect them.
@@ -228,6 +258,28 @@ export async function syncCardHealth(req: Request, res: Response) {
            headword = coalesce(nullif(old.headword,''),excluded.headword)`,
         [...keys, JSON.stringify(batch)],
       );
+      // The earliest rescue's value wins for each field, so events arriving out of order keep the true original.
+      const originals = operation.events
+        .filter((e) => e.original)
+        .map((e) => ({ noteId: e.noteId, updatedAt: e.updatedAt, fields: e.original }));
+      if (originals.length) {
+        await db.query(
+          `INSERT INTO "CardHealthOriginal" AS old (user_id,profile,note_id,captured_at,fields)
+         SELECT DISTINCT ON ("noteId") $1,$2,"noteId","updatedAt",fields
+         FROM jsonb_to_recordset($3::jsonb) AS e("noteId" bigint,"updatedAt" bigint,fields jsonb)
+         -- After a kept rescue, the fields replaced are that rescue's, not the mined card: no original to keep.
+         WHERE NOT EXISTS (SELECT 1 FROM "CardHealthRescue" r WHERE r.user_id=$1 AND r.profile=$2
+                           AND r.note_id=e."noteId" AND r.rescued_at < e."updatedAt" AND NOT r.reverted)
+            OR EXISTS (SELECT 1 FROM "CardHealthOriginal" o WHERE o.user_id=$1 AND o.profile=$2 AND o.note_id=e."noteId")
+         ORDER BY "noteId","updatedAt"
+         ON CONFLICT(user_id,profile,note_id) DO UPDATE
+         SET fields = CASE WHEN excluded.captured_at < old.captured_at
+                           THEN old.fields || excluded.fields ELSE excluded.fields || old.fields END,
+             captured_at = least(old.captured_at, excluded.captured_at)
+         WHERE pg_column_size(old.fields || excluded.fields) <= 65536`,
+          [...keys, JSON.stringify(originals)],
+        );
+      }
       return { saved: true };
     }
     const { section, version } = operation;

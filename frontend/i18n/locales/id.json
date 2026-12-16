@@ -3471,7 +3471,6 @@
     "attention": "Perlu perhatian",
     "status": "Status",
     "reviews": "Benar",
-    "progress": "Kemajuan",
     "improving": "Membaik",
     "recovered": "Pulih",
     "monitoring": "Dipantau",
@@ -3590,14 +3589,22 @@
       "autoplay": "Putar audio otomatis"
     },
     "rescueParts": "Ganti",
+    "cardOptions": "Kartu",
     "beforeAfter": "Ulasan lulus sebelum → sesudah penyelamatan",
     "impact": {
       "improved": "{n} dari {total} kartu membaik",
       "rate": "{after}% ulasannya lulus, sebelumnya {before}%"
     },
-    "progressWaiting": "Belum ada ulasan sejak penyelamatan.",
-    "progressAfter": "{passed} dari {total} ulasan lulus sejak penyelamatan",
-    "progressBefore": "sebelumnya {passed} dari {total}",
+    "progressSince": "Sejak diselamatkan, kamu lulus {passed} dari {total} ulasan.",
+    "progressNoneYet": "Belum ada ulasan sejak diselamatkan.",
+    "progressEarlier": "Sebelumnya, kamu lulus {passed} dari {total} ulasan terakhir.",
+    "rescuedOn": "Diselamatkan {date}",
+    "progressTab": "Progres",
+    "restoreOriginal": "Pulihkan asli",
+    "restoreConfirm": "Kembalikan kartu yang kamu tambang?",
+    "restoredOriginal": "{word} dipulihkan",
+    "restoreFailed": "Gagal memulihkan kartu asli",
+    "missingMedia": "{n} file tidak ada di Anki",
     "failedTitle": "Pemindaian belum selesai"
   },
   "mining": {

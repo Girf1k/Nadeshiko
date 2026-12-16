@@ -25,8 +25,6 @@ import {
   mdiSort,
   mdiSortAscending,
   mdiSortDescending,
-  mdiVolumeHigh,
-  mdiCardsOutline,
   mdiContentDuplicate,
   mdiFileAlertOutline,
   mdiImageOffOutline,
@@ -39,7 +37,7 @@ import { useMediaQuery } from '@vueuse/core';
 import { POSITION } from 'vue-toastification';
 import { isSmartSearchFilterAllowed } from '@brigadasos/nadeshiko-shared/smartSearchAccess';
 import { clearLocalHealth } from '~/utils/cardHealthReset';
-import { type ClearTarget, type ResetMarker, healthSync, restoreRescues, rescueEvents, type HealthReport } from '~/utils/cardHealthSync';
+import { type ClearTarget, type ResetMarker, healthSync, originalCardKey, restoreRescues, rescueEvents, type HealthReport } from '~/utils/cardHealthSync';
 import { FALLBACK_LEECH_THRESHOLD, frequentLapses, readLeechThreshold } from '~/utils/leechThreshold';
 import { requestRescueQuota, type RescueQuota } from '~/utils/cardRescueQuota';
 import { ankiSentenceTarget, mappings, summarizeNote, type HealthRow, type ReviewInfo } from '~/utils/cardHealth';
@@ -375,8 +373,10 @@ watch(summary, tiles => {
   if (!tiles.some(tile => tile.key === progressFilter.value)) progressFilter.value = null;
 });
 const issueCount = ref<number | null>(null);
+// Every card is a view of its own, beside the cards that need attention.
 const rescueTabs = computed(() => [
   { id: 'cards', label: t('cardHealth.attention'), count: attentionCount.value },
+  ...(ankiConnected.value || allCardsCount.value != null ? [{ id: 'all', label: t('cardHealth.tab'), count: allCardsCount.value }] as const : []),
   { id: 'rescued', label: t('mining.leeches.rescued'), count: historyRecords.value.length },
   // A count, so cards waiting for cleanup are not forgotten.
   { id: 'issues', label: t('cardHealth.cleanup'), count: issueCount.value || null },
@@ -427,6 +427,54 @@ const reviews = computed(() => {
   }
   return records;
 });
+// Notes whose original card the account keeps, and the restore the preview panel offers for them.
+const originalIds = shallowRef(new Set<number>());
+const restoringOriginal = ref<number | null>(null);
+async function restoreOriginal(noteId: number) {
+  const client = syncClient;
+  if (!client || restoringOriginal.value != null || locked.value || checkingAnki.value || !ankiConnected.value) return false;
+  restoringOriginal.value = noteId;
+  try {
+    const original = await client.original(noteId);
+    const result = original && await anki.restoreOriginalNote(noteId, original.fields);
+    if (!result) {
+      useToastError(t('cardHealth.restoreFailed'), POSITION.TOP_RIGHT);
+      return false;
+    }
+    // Back to the mined card: it is no longer a rescue, so stop tracking it and drop its undo.
+    await client.restore(noteId).catch(() => {});
+    const record = undoByNoteId.value[noteId];
+    const headword = record?.headword ?? syncedWords.value[noteId] ?? '';
+    const remaining = { ...tracked.value };
+    delete remaining[noteId];
+    tracked.value = remaining;
+    rescueDates(trackingKey.value, { noteId, updatedAt: null });
+    if (record) {
+      await deleteLeechUndo(noteId, record.scope).catch(() => {});
+      const words = { ...undoByWordId.value };
+      delete words[record.wordId];
+      undoByWordId.value = words;
+      const notes = { ...undoByNoteId.value };
+      delete notes[noteId];
+      undoByNoteId.value = notes;
+      if (latestUndo.value?.noteId === noteId) latestUndo.value = null;
+    }
+    const fresh = await anki.getNoteSnapshot(noteId).catch(() => null);
+    if (fresh) updateLocalNote(fresh);
+    useToastSuccess([
+      t('cardHealth.restoredOriginal', { word: headword }),
+      ...(result.missing ? [t('cardHealth.missingMedia', { n: result.missing }, result.missing)] : []),
+    ].join(' · '), POSITION.TOP_RIGHT);
+    return true;
+  } catch (error) {
+    handleApiError('cardHealth.restoreOriginal', error, { toastKey: 'cardHealth.restoreFailed' });
+    return false;
+  } finally {
+    restoringOriginal.value = null;
+  }
+}
+provide(originalCardKey, { ids: originalIds, busy: restoringOriginal, restore: restoreOriginal });
+
 function undoReview(id: number) {
   const record = undoByNoteId.value[id];
   if (record) void revertAnkiUpdate(record);
@@ -1558,6 +1606,7 @@ async function readAccount() {
   syncFailed.value = false;
   try {
     const events = await client.read();
+    originalIds.value = new Set(client.originals);
     if (disposed || client !== syncClient) return;
     await applyReset(client.marker);
     if (disposed || client !== syncClient) return;
@@ -2053,7 +2102,10 @@ async function applyAnkiUpdate() {
     }
     rescueDates(trackingKey.value, record);
     tracked.value = { ...tracked.value, [noteId]:record.updatedAt };
-    void syncClient?.events(rescueEvents({}, { [noteId]: record })).catch(() => {});
+    const client = syncClient;
+    void client?.events(rescueEvents({}, { [noteId]: record })).then(() => {
+      if (client === syncClient) originalIds.value = new Set(client.originals);
+    }).catch(() => {});
     await saveLeechUndo(record);
     undoByWordId.value = { ...undoByWordId.value, [item.wordId]: record };
     undoByNoteId.value = { ...undoByNoteId.value, [noteId]: record };
@@ -2256,8 +2308,18 @@ function onKeydown(event: KeyboardEvent) {
 
 
 // Never leave audio playing after its inline controls disappear.
+function selectTab(id: RescueTab | 'all') {
+  rescueTab.value = id === 'all' ? 'cards' : id;
+  allNotes.value = id === 'all';
+}
+function tabPressed(id: RescueTab | 'all') {
+  if (id === 'all') return rescueTab.value === 'cards' && allNotes.value;
+  if (id === 'cards') return inAttention.value && !allNotes.value;
+  return rescueTab.value === id;
+}
+
 watch(rescueTab, tab => {
-  allNotes.value = false;
+  if (tab !== 'cards') allNotes.value = false;
   progressFilter.value = null;
   stopPreview();
   if (tab === 'settings') return;
@@ -2301,7 +2363,7 @@ onMounted(async () => {
     // Difficult sentences were a separate tab before.
     const tab = stored === 'difficult' ? 'issues' : stored;
     const saved = [...rescueTabs.value, ...attentionFilters.value].find(item => item.id === tab);
-    if (saved) rescueTab.value = saved.id;
+    if (saved) selectTab(saved.id);
   } catch { /* Storage is optional. */ }
   fallbackTimer = setTimeout(() => {
     if (!disposed && !analysisPaused.value && !accountBusy.value && loading.value && !live.value && !fallbackPending) void loadLeeches();
@@ -2402,28 +2464,26 @@ onBeforeUnmount(() => {
       </div>
     </section>
     <p v-else-if="needsDesktop" class="mb-3 text-sm text-ink-muted" role="status">{{ t('cardHealth.needsDesktop') }}</p>
-    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-      <nav class="health-tabs nd-settings-segments flex-wrap" :aria-label="t('mining.tabs.leeches')">
-        <button v-for="tab in rescueTabs" :key="tab.id" type="button" :data-testid="'tab-' + tab.id"
-          :aria-pressed="tab.id === 'cards' ? inAttention : rescueTab === tab.id" @click="rescueTab = tab.id">
-          {{ tab.label }}
-          <span v-if="tab.count != null"
-            class="ms-1 rounded bg-surface-lift px-1.5 tabular-nums">{{ formatNumber(tab.count) }}</span>
-        </button>
-        <button type="button" data-testid="tab-settings" :aria-pressed="rescueTab === 'settings'" @click="rescueTab = 'settings'">
-          <UiBaseIcon :path="mdiCogOutline" size="15" />{{ t('navbar.buttons.settings') }}
-        </button>
-      </nav>
-      <!-- Leeches and frequent lapses filter the one rescue list. -->
-      <UiSelectMenu v-if="inAttention" :model-value="rescueTab === 'due' && dueCount == null ? 'cards' : rescueTab" test-id="attention-filter" align="end"
-        :icon="mdiFilterOutline" :label="t('cardHealth.attention')"
-        :options="attentionFilters.filter(filter => filter.id !== 'due' || dueCount != null).map(filter => ({ value: filter.id, label: filter.count != null && !loading && !loadError && !partialCount ? `${filter.label} · ${formatNumber(filter.count)}` : filter.label }))"
-        @update:model-value="rescueTab = $event" />
+    <!-- Views, then Card Health's own settings at the end of the same row, away from the Anki connection. -->
+    <div class="mb-4 flex flex-wrap items-center gap-2">
+    <nav class="health-tabs nd-settings-segments flex-wrap" :aria-label="t('mining.tabs.leeches')">
+      <button v-for="tab in rescueTabs" :key="tab.id" type="button" :data-testid="'tab-' + tab.id"
+        :aria-pressed="tabPressed(tab.id)" @click="selectTab(tab.id)">
+        {{ tab.label }}
+        <span v-if="tab.count != null"
+          class="ms-1 rounded bg-surface-lift px-1.5 tabular-nums">{{ formatNumber(tab.count) }}</span>
+      </button>
+    </nav>
+    <button type="button" class="nd-btn-ghost ms-auto" data-testid="tab-settings" :aria-pressed="rescueTab === 'settings'"
+      :class="{ '!bg-[var(--control-hover)] !text-ink': rescueTab === 'settings' }"
+      @click="selectTab(rescueTab === 'settings' ? 'cards' : 'settings')">
+      <UiBaseIcon :path="mdiCogOutline" size="16" />{{ t('navbar.buttons.settings') }}
+    </button>
     </div>
 
     <CardHealthChecks :initial-note="studioRoute.query?.tab===rescueTab && typeof studioRoute.query?.note==='string' ? studioRoute.query.note : undefined" :key="trackingKey" ref="checksPanel" :sync-unavailable="syncFailed && !syncReady" :account-report="accountReport" @report="syncReport" :progress-filter="progressFilter" @rescue="replaceExample" v-show="showCards || rescueTab === 'rescued' || (!loading && !loadError && queue.length)"
       :data-testid="rescueTab === 'rescued' ? 'rescued-history' : 'health-checks'"
-      :indexing="connecting" :awaiting-source="awaitingSource" :queue-scan="queueScan" :restored-table="restoredTable" :offline="!ankiConnected && !connecting" @progress="auditProgress = $event"
+      :indexing="connecting" :progress-label="syncLabel" :awaiting-source="awaitingSource" :queue-scan="queueScan" :restored-table="restoredTable" :offline="!ankiConnected && !connecting" @progress="auditProgress = $event"
       :view="(rescueTab === 'cards' || (rescueTab === 'due' && dueCount == null)) && !allNotes ? 'attention' : rescueTab" :decks="scope.decks" :account="account.userId" :changed-note="changedNote"
       :vocabulary-revision="vocabOverview?.revision" :can-check-difficulty="unlimited" :known="vocabOverview?.counts?.known ?? 0" :mobile="isMobile"
       :reviews="reviews" :snapshots="noteSnapshotByNoteId" :snapshot-time="lastChecked" :undo-disabled="!ankiConnected || checkingAnki || locked || openingNote"
@@ -2431,13 +2491,12 @@ onBeforeUnmount(() => {
       @open="openInAnki" @review="openEditor" @undo="undoReview"
       @visible="visiblePage" @stop="stopPreview">
       <template #filters>
-        <!-- The /search "Only seen" switch: bordered control, label, then the switch. -->
-        <label v-if="rescueTab === 'cards' && (ankiConnected || allCardsCount != null)"
-          class="inline-flex h-9 shrink-0 cursor-pointer items-center gap-2.5 rounded-lg border border-hairline bg-button-primary-main ps-3 pe-2.5 text-sm font-semibold text-ink hover:bg-surface-hover">
-          <UiBaseIcon :path="mdiCardsOutline" size="18" class="shrink-0" />
-          {{ t('cardHealth.tab') }} <span v-if="allCardsCount != null" class="font-normal tabular-nums text-ink-muted">{{ formatNumber(allCardsCount) }}</span>
-          <input v-model="allNotes" type="checkbox" class="nd-settings-switch" data-testid="all-notes" />
-        </label>
+        <!-- Leeches and frequent lapses filter the one rescue list. -->
+        <!-- Not while the Anki setup steps stand in for the list: there is nothing to filter yet. -->
+        <UiSelectMenu v-if="inAttention && !allNotes && (ankiConnected || connecting || !!accountReport || items.length > 0)" :model-value="rescueTab === 'due' && dueCount == null ? 'cards' : rescueTab" test-id="attention-filter" align="end"
+          :icon="mdiFilterOutline" :label="t('cardHealth.attention')"
+          :options="attentionFilters.filter(filter => filter.id !== 'due' || dueCount != null).map(filter => ({ value: filter.id, label: filter.count != null && !loading && !loadError && !partialCount ? `${filter.label} · ${formatNumber(filter.count)}` : filter.label }))"
+          @update:model-value="rescueTab = $event" />
       </template>
       <template #summary>
         <p v-if="rescueTab === 'rescued' && rescueImpact" class="rescue-impact basis-full" data-testid="rescue-impact">
@@ -2575,17 +2634,18 @@ onBeforeUnmount(() => {
       <!-- The dialog's title and actions; the word itself opens the body. -->
       <div data-sheet-drag class="flex shrink-0 flex-wrap items-center gap-2 border-b border-line-subtle px-4 pb-3 pt-1 sm:flex-nowrap sm:gap-3 sm:px-8 sm:pt-3">
         <h2 class="flex-1 text-base font-semibold text-ink">{{ t('cardHealth.replaceExample') }}</h2>
-        <fieldset v-if="selectedItem && (canCompare || editorPending || clipIsBlurred)" class="nd-settings-segments shrink-0 max-sm:order-last max-sm:basis-full max-sm:[&>button]:flex-1" :aria-label="t('cardHealth.compare')">
+        <!-- Every header control is 36px: the view switch, Open in Anki and Close. -->
+        <fieldset v-if="selectedItem && (canCompare || editorPending || clipIsBlurred)" class="rescue-view nd-settings-segments shrink-0 max-sm:order-last max-sm:basis-full max-sm:[&>button]:flex-1" :aria-label="t('cardHealth.compare')">
           <button type="button" :aria-pressed="!comparing" @click="comparing = false">{{ t('cardHealth.examples') }}</button>
           <button type="button" data-testid="compare-rescue" :disabled="!canCompare" class="disabled:opacity-50" :aria-pressed="comparing && canCompare" @click="comparing = true">{{ t('accountSettings.anki.preview') }}</button>
         </fieldset>
-        <button v-if="selectedItem && ankiConnected && activeNoteId" type="button" class="rescue-icon !w-auto gap-1.5 px-2 text-xs"
+        <button v-if="selectedItem && ankiConnected && activeNoteId" type="button" class="nd-btn-ghost"
           data-testid="open-in-anki" :title="t('mining.leeches.openInAnki')" :aria-label="t('mining.leeches.openInAnki')"
           @click="openInAnki(activeNoteId)">
           <UiBaseIcon :path="mdiOpenInNew" size="16" />
           <span class="hidden sm:inline">{{ t('mining.leeches.openInAnki') }}</span>
         </button>
-        <button type="button" class="rescue-icon" :disabled="writing" :aria-label="t('adminLayout.close')" @click="closeEditor">
+        <button type="button" class="nd-btn-ghost nd-btn-icon" :disabled="writing" :aria-label="t('adminLayout.close')" @click="closeEditor">
           <UiBaseIcon :path="mdiClose" size="19" />
         </button>
       </div>
@@ -2617,11 +2677,11 @@ onBeforeUnmount(() => {
             <CardHealthComparison v-model:expanded="previewExpanded" :snapshot="activeSnapshot" :clip="selectedClip.result"
               :fields="compatibleMappedFields.filter(field => selectedFieldKeys.includes(field.key))" :remove-tag="removeLeechTag">
               <template #audio="{ original }">
-                <button v-if="original || !willReplace('audio')" type="button" class="rescue-audio" :aria-pressed="playingOldAudio"
+                <button v-if="original || !willReplace('audio')" type="button" class="nd-btn nd-btn-sm" :aria-pressed="playingOldAudio"
                   :disabled="!oldCard?.audioFile || !ankiMedia[oldCard.audioFile]" @click="toggleOldAudio">
                   <UiBaseIcon :path="playingOldAudio ? mdiPause : mdiPlay" size="16" />{{ t('mining.leeches.audio') }}
                 </button>
-                <button v-else type="button" class="rescue-audio" :aria-pressed="isPlayingSegment(selectedClip.result.segment.publicId)" @click="toggleCurrentClip">
+                <button v-else type="button" class="nd-btn nd-btn-sm" :aria-pressed="isPlayingSegment(selectedClip.result.segment.publicId)" @click="toggleCurrentClip">
                   <UiBaseIcon :path="isPlayingSegment(selectedClip.result.segment.publicId) ? mdiPause : mdiPlay" size="16" />{{ t('mining.leeches.audio') }}
                 </button>
               </template>
@@ -2645,11 +2705,9 @@ onBeforeUnmount(() => {
                   </button>
                   <div class="flex min-w-0 flex-1 flex-col justify-center gap-2">
                     <div class="flex min-w-0 items-center gap-2" data-testid="rescue-word">
-                      <button v-if="currentWordAudio" type="button" data-testid="word-audio-current" class="inline-flex shrink-0 items-center rounded-lg border border-hairline bg-gray-100 p-2 text-ink-muted hover:bg-gray-200 hover:text-ink disabled:pointer-events-none disabled:opacity-50 dark:bg-button-primary-main dark:hover:bg-button-primary-hover"
-                        :disabled="!ankiMedia[currentWordAudio]" :aria-pressed="playingWordAudio === 'current'"
-                        :title="t('searchpage.main.buttons.wordaudio')" :aria-label="t('searchpage.main.buttons.wordaudio')" @click="toggleWordAudio('current')">
-                        <UiBaseIcon :path="playingWordAudio === 'current' ? mdiPause : mdiVolumeHigh" w="w-5" h="h-5" size="24" />
-                      </button>
+                      <UiAudioButton v-if="currentWordAudio" data-testid="word-audio-current"
+                        :disabled="!ankiMedia[currentWordAudio]" :playing="playingWordAudio === 'current'" :aria-pressed="playingWordAudio === 'current'"
+                        :title="t('searchpage.main.buttons.wordaudio')" :aria-label="t('searchpage.main.buttons.wordaudio')" @click="toggleWordAudio('current')" />
                       <div class="ml-1 flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
                         <p class="min-w-0 break-words text-2xl font-semibold tracking-tight text-ink" data-testid="leech-word"
                           :title="[(activeSnapshot?.suspendedCardIds.length ?? selectedItem.suspendedCount) ? t('mining.leeches.suspendedBadge') : null, selectedItem.jlpt, selectedItem.rank ? '#' + formatNumber(selectedItem.rank) : '', detailsFor(selectedItem)?.decks.join(', ')].filter(Boolean).join(' · ')" lang="ja">
@@ -2661,11 +2719,8 @@ onBeforeUnmount(() => {
                     </div>
                     <template v-if="oldCard">
                       <div class="flex items-center gap-2">
-                      <button v-if="oldCard.audioFile" type="button"
-                        class="mr-0.5 inline-flex shrink-0 items-center rounded-lg border border-hairline bg-gray-100 p-2 text-ink-muted hover:bg-gray-200 hover:text-ink disabled:pointer-events-none disabled:opacity-50 dark:bg-button-primary-main dark:hover:bg-button-primary-hover"
-                        :disabled="!ankiMedia[oldCard.audioFile]" :aria-pressed="playingOldAudio" :title="t('accountSettings.anki.sentenceAudio')" :aria-label="t('accountSettings.anki.sentenceAudio')" @click="toggleOldAudio">
-                        <UiBaseIcon :path="playingOldAudio ? mdiPause : mdiVolumeHigh" w="w-5" h="h-5" size="24" />
-                      </button>
+                      <UiAudioButton v-if="oldCard.audioFile" class="mr-0.5"
+                        :disabled="!ankiMedia[oldCard.audioFile]" :playing="playingOldAudio" :aria-pressed="playingOldAudio" :title="t('accountSettings.anki.sentenceAudio')" :aria-label="t('accountSettings.anki.sentenceAudio')" @click="toggleOldAudio" />
                       <p data-testid="old-sentence" lang="ja" class="nd-sentence-ja ml-1 min-w-0 text-lg leading-snug text-ink">
                         <CardHealthText v-if="oldCard.sentence" :text="oldCard.sentence" :target="oldCard.sentenceTarget || selectedItem.headword" :unknown-words="currentUnknownWords" />
                         <span v-else class="text-base text-ink-muted">{{ t('mining.leeches.noSentence') }}</span>
@@ -2739,22 +2794,7 @@ onBeforeUnmount(() => {
                   <!-- Same controls as /search: the tracker-style switch and the Sort dropdown. -->
                   <div class="suggestion-controls mb-4 flex flex-wrap items-center gap-2">
                     <h3 class="me-auto truncate text-base font-semibold text-ink">{{ t('cardHealth.chooseClip') }}</h3>
-                    <button
-                      type="button"
-                      role="switch"
-                      data-testid="watched-only-filter"
-                      class="inline-flex h-10 items-center gap-2.5 rounded-lg border border-hairline bg-button-primary-main ps-3.5 pe-2.5 text-sm font-semibold text-ink hover:bg-surface-hover disabled:opacity-50"
-                      :aria-checked="onlyWatched"
-                      @click="onlyWatched = !onlyWatched"
-                    >
-                      <UiBaseIcon :path="mdiPlaylistCheck" size="18" class="shrink-0" />
-                      {{ t('cardHealth.watchedOnly') }}
-                      <span aria-hidden="true" class="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors"
-                        :class="onlyWatched ? 'bg-brand' : 'bg-white/15'">
-                        <span class="inline-block size-3.5 rounded-full bg-fixed-white transition-transform"
-                          :class="onlyWatched ? 'translate-x-[1.1rem]' : 'translate-x-[0.2rem]'" />
-                      </span>
-                    </button>
+                    <UiSwitchButton v-model="onlyWatched" data-testid="watched-only-filter" :icon="mdiPlaylistCheck" :label="t('cardHealth.watchedOnly')" />
                     <UiSelectMenu v-model="clipSort" test-id="clip-sort" align="end" :icon="mdiFilterOutline"
                       :label="t('mining.leeches.order')" :options="clipSortOptions" />
                   </div>
@@ -2762,7 +2802,7 @@ onBeforeUnmount(() => {
                     @scroll="onSuggestionScroll">
                     <div v-if="onlyWatched && !visibleClipEntries.length" class="py-8 text-center space-y-2">
                       <p class="text-sm text-ink-muted">{{ t('mining.leeches.none') }}</p>
-                      <button type="button" class="nd-btn !h-8 !px-3 !text-xs" @click="onlyWatched = false">
+                      <button type="button" class="nd-btn nd-btn-sm" @click="onlyWatched = false">
                         {{ t('cardHealth.sortDefault') }}
                       </button>
                     </div>
@@ -2778,7 +2818,7 @@ onBeforeUnmount(() => {
                         <!-- Only this button picks the sentence: clicks on words, audio or the image do what they do on /search. -->
                         <button
                           type="button"
-                          class="choose-sentence"
+                          class="choose-sentence nd-btn-sm"
                           :class="visibleClipEntries[index]?.originalIndex === selectedClipIndex ? 'nd-btn-accent' : 'nd-btn'"
                           :aria-pressed="visibleClipEntries[index]?.originalIndex === selectedClipIndex"
                           :disabled="locked"
@@ -2865,7 +2905,7 @@ onBeforeUnmount(() => {
             @shown="onRescueUpsellShown"
           />
           <!-- Undo sits by the thumb, next to the navigation, for this word or the one just updated. -->
-          <button v-if="undoTarget" type="button" class="rescue-undo" data-testid="leech-undo-btn" :disabled="!ankiConnected || locked"
+          <button v-if="undoTarget" type="button" class="rescue-undo nd-btn-ghost" data-testid="leech-undo-btn" :disabled="!ankiConnected || locked"
             :title="t('mining.leeches.revertInAnki') + ' · ' + undoTarget.headword"
             :aria-label="t('mining.leeches.revertInAnki') + ' · ' + undoTarget.headword"
             @click="revertAnkiUpdate(undoTarget)">
@@ -2879,42 +2919,45 @@ onBeforeUnmount(() => {
           </div>
           <!-- What Update card changes, beside it: the parts of the chosen sentence it replaces, then changes to the card itself.
                An unticked part keeps what Anki has. -->
-          <fieldset v-if="(rescueOptions.length || canReplaceWordAudio || cardOptions.length) && selectedClip && !rescueBlocker"
+          <div v-if="(rescueOptions.length || canReplaceWordAudio || cardOptions.length) && selectedClip && !rescueBlocker"
             class="rescue-options me-auto max-sm:order-first max-sm:basis-full" data-testid="rescue-parts">
-            <legend class="sr-only">{{ t('cardHealth.rescueParts') }}</legend>
-            <span v-if="rescueOptions.length || canReplaceWordAudio" aria-hidden="true" class="rescue-options-label">{{ t('cardHealth.rescueParts') }}</span>
-            <label v-for="option in rescueOptions" :key="option.key" class="rescue-check">
-              <input type="checkbox" :checked="!rescueSkip.includes(option.key)" :disabled="locked" :data-testid="option.testid"
-                @change="toggleRescueSkip(option.key)" />
-              {{ option.label }}
-            </label>
-            <label v-if="canReplaceWordAudio" class="rescue-check">
-              <input v-model="replaceWordAudio" type="checkbox" :disabled="locked" data-testid="rescue-word-audio" />
-              {{ t('searchpage.main.buttons.wordaudio') }}
-            </label>
-            <!-- The recording that would replace it, to hear beside the one by the word. -->
-            <button v-if="canReplaceWordAudio" type="button" data-testid="word-audio-new" class="rescue-icon -ms-1"
-              :aria-pressed="playingWordAudio === 'new'" :aria-label="t('cardHealth.wordAudioNew') + ' · ' + t('searchpage.main.buttons.wordaudio')"
-              :title="t('cardHealth.wordAudioNew')" @click="toggleWordAudio('new')">
-              <UiBaseIcon :path="playingWordAudio === 'new' ? mdiPause : mdiVolumeHigh" size="16" />
-            </button>
-            <span v-if="(rescueOptions.length || canReplaceWordAudio) && cardOptions.length" class="rescue-options-divider" aria-hidden="true" />
-            <label v-for="option in cardOptions" :key="option.key" class="rescue-check">
-              <input type="checkbox" :checked="!rescueSkip.includes(option.key)" :disabled="locked" :data-testid="option.testid"
-                @change="toggleRescueSkip(option.key)" />
-              {{ option.label }}
-            </label>
-          </fieldset>
+            <!-- Two named groups: what the chosen sentence replaces, then changes to the card itself. -->
+            <fieldset v-if="rescueOptions.length || canReplaceWordAudio" class="rescue-group">
+              <legend class="rescue-options-label">{{ t('cardHealth.rescueParts') }}</legend>
+              <label v-for="option in rescueOptions" :key="option.key" class="rescue-check">
+                <input type="checkbox" :checked="!rescueSkip.includes(option.key)" :disabled="locked" :data-testid="option.testid"
+                  @change="toggleRescueSkip(option.key)" />
+                {{ option.label }}
+              </label>
+              <label v-if="canReplaceWordAudio" class="rescue-check">
+                <input v-model="replaceWordAudio" type="checkbox" :disabled="locked" data-testid="rescue-word-audio" />
+                {{ t('searchpage.main.buttons.wordaudio') }}
+              </label>
+              <!-- The recording that would replace it, to hear beside the one by the word. -->
+              <UiAudioButton v-if="canReplaceWordAudio" size="sm" data-testid="word-audio-new" class="-ms-1.5"
+                :playing="playingWordAudio === 'new'" :aria-pressed="playingWordAudio === 'new'"
+                :aria-label="t('cardHealth.wordAudioNew') + ' · ' + t('searchpage.main.buttons.wordaudio')"
+                :title="t('cardHealth.wordAudioNew')" @click="toggleWordAudio('new')" />
+            </fieldset>
+            <fieldset v-if="cardOptions.length" class="rescue-group">
+              <legend class="rescue-options-label">{{ t('cardHealth.cardOptions') }}</legend>
+              <label v-for="option in cardOptions" :key="option.key" class="rescue-check">
+                <input type="checkbox" :checked="!rescueSkip.includes(option.key)" :disabled="locked" :data-testid="option.testid"
+                  @change="toggleRescueSkip(option.key)" />
+                {{ option.label }}
+              </label>
+            </fieldset>
+          </div>
           <div class="ms-auto flex shrink-0 items-center gap-1 max-sm:w-full sm:gap-2" data-testid="rescue-primary-actions">
             <div class="me-1 flex items-center gap-0.5 sm:me-2 sm:border-e sm:border-line-subtle sm:pe-2">
-              <button type="button" class="rescue-icon" :disabled="locked || !hasPrevious" :aria-busy="seeking === -1"
+              <button type="button" class="nd-btn-ghost nd-btn-icon" :disabled="locked || !hasPrevious" :aria-busy="seeking === -1"
                 :title="t('mining.leeches.prevWord') + ' (↑)'" :aria-label="t('mining.leeches.prevWord')" @click="prevWord">
                 <UiBaseIcon :path="seeking === -1 ? mdiSync : mdiChevronLeft" :class="{ 'animate-spin': seeking === -1 }" size="17" />
               </button>
               <span class="px-1 text-xs tabular-nums text-ink-muted max-sm:text-[11px]">
                 {{ t('mining.leeches.position', { n: Math.min(currentIndex + 1, sessionItems.length), total: formatNumber(sessionItems.length) }) }}
               </span>
-              <button type="button" class="rescue-icon" data-testid="leech-skip-btn" :disabled="locked || isFeedEnd" :aria-busy="seeking === 1"
+              <button type="button" class="nd-btn-ghost nd-btn-icon" data-testid="leech-skip-btn" :disabled="locked || isFeedEnd" :aria-busy="seeking === 1"
                 :title="t('mining.leeches.nextWord') + ' (↓)'" :aria-label="t('mining.leeches.nextWord')" @click="skipWord">
                 <UiBaseIcon :path="seeking === 1 ? mdiSync : mdiChevronRight" :class="{ 'animate-spin': seeking === 1 }" size="17" />
               </button>
@@ -2969,29 +3012,6 @@ onBeforeUnmount(() => {
   .rescue-editor footer { padding-block: 0.625rem; }
   .rescue-editor .rescue-body { gap: 0.875rem; padding-bottom: 0.875rem; }
 }
-.rescue-icon, .rescue-audio {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 2rem;
-  height: 2rem;
-  border-radius: 0.5rem;
-  color: var(--ink-muted);
-}
-.rescue-audio {
-  width: auto;
-  gap: 0.25rem;
-  padding-inline: 0.625rem;
-  background: var(--surface-lift);
-  font-size: 0.8125rem;
-}
-.rescue-audio[aria-pressed="true"] { color: var(--ink); }
-.rescue-icon:enabled:hover, .rescue-audio:enabled:hover {
-  background: color-mix(in srgb, var(--ink) 10%, transparent);
-  color: var(--ink);
-}
-.rescue-icon:disabled, .rescue-audio:disabled { opacity: 0.45; }
 .rescue-side {
   display: flex;
   flex-direction: column;
@@ -3029,22 +3049,12 @@ onBeforeUnmount(() => {
   background: var(--background);
 }
 /* Radio-style choice in each candidate's top corner: an empty ring, filled with the brand colour when chosen. */
+/* Undo is an nd-btn-ghost that may truncate the word it undoes. */
 .rescue-undo {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
   min-width: 0;
   max-width: 100%;
-  height: 2.25rem;
   margin-inline-start: -0.5rem;
-  padding-inline: 0.5rem;
-  border-radius: 0.5rem;
-  font-size: 0.8125rem;
-  color: var(--ink-muted);
 }
-.rescue-undo:enabled:hover { color: var(--ink); background: var(--surface-lift, color-mix(in srgb, var(--ink) 6%, transparent)); }
-.rescue-undo:disabled { opacity: 0.5; }
-.rescue-undo:focus-visible { outline: 2px solid rgb(var(--c-brand)); outline-offset: 2px; }
 /* A skipped part fades on the chosen sentence, so the card shows what it will take. */
 .skip-image :deep(.segment-choice[data-selected="true"] .segment-visual),
 .skip-sentence :deep(.segment-choice[data-selected="true"] [data-testid="segment-japanese-text"]) {
@@ -3062,14 +3072,28 @@ onBeforeUnmount(() => {
   border: 0;
 }
 .rescue-options-label {
+  /* A floated legend joins the fieldset's flex row instead of sitting on its border. */
+  float: inline-start;
+  padding: 0;
   font-size: 0.8125rem;
   color: var(--ink-muted);
 }
-.rescue-options-divider {
-  width: 1px;
-  height: 1.25rem;
-  background: var(--line-subtle);
+.rescue-group {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  min-width: 0;
 }
+.rescue-group + .rescue-group {
+  padding-inline-start: 1rem;
+  border-inline-start: 1px solid var(--line-subtle);
+}
+/* The view switch matches the 36px header controls beside it. */
+.rescue-view > button { min-height: 1.875rem; }
 .rescue-check {
   display: inline-flex;
   align-items: center;
@@ -3086,12 +3110,6 @@ onBeforeUnmount(() => {
   cursor: pointer;
 }
 .rescue-check:has(input:disabled) { opacity: 0.5; cursor: default; }
-.choose-sentence {
-  height: 2.25rem;
-  padding-inline: 0.75rem;
-  font-size: 0.75rem;
-  white-space: nowrap;
-}
 .leech-frame {
   position: relative;
   aspect-ratio: 16 / 9;

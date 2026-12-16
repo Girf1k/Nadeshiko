@@ -19,7 +19,7 @@ const props = defineProps<{
   accountReport?: HealthReport; syncUnavailable?: boolean;
   restoredTable?: HealthSession['table'];
   awaitingSource?: boolean;
-  changedNote?: AnkiNoteSnapshot | null; queueScan?: QueueScan | null; offline?: boolean; indexing?: boolean; undoDisabled?: boolean; refresh?: number; snapshotTime?: number;
+  changedNote?: AnkiNoteSnapshot | null; queueScan?: QueueScan | null; offline?: boolean; indexing?: boolean; progressLabel?: string | null; undoDisabled?: boolean; refresh?: number; snapshotTime?: number;
 }>();
 const emit = defineEmits<{
   report: [report: HealthReport]; rescue: [row: HealthRow]; open: [id: number]; showIssues: [view: 'issues' | 'difficult']; attention: [count: number | null]; due: [count: number | null]; difficult: [count: number | null]; total: [count: number | null]; issues: [count: number | null]; review: [wordId: number, sequence: number[]];
@@ -320,7 +320,8 @@ async function run(manual = false) {
       try {
         const names = await invoke<string[]>('getMediaFilesNames', { pattern: '*' });
         if (!Array.isArray(names)) throw new Error('media');
-        files = new Set(names.map(name => name.normalize('NFC')));
+        // Lower case too: see hasMediaFile.
+        files = new Set(names.flatMap(name => [name.normalize('NFC'), name.normalize('NFC').toLowerCase()]));
       } catch {
         signal.throwIfAborted();
         pending.value.push('missing');
@@ -767,8 +768,11 @@ const showPartialMapping = computed(
     </p>
     <template v-if="controls || collectionView || issueView">
       <div v-if="firstRead" class="nd-settings-group" aria-busy="true" data-testid="health-first-read">
-        <div class="nd-settings-item flex items-center gap-2 text-sm text-ink-muted">
+        <!-- The first read of a large collection takes a while: say what is happening and how far it got. -->
+        <div class="nd-settings-item flex items-center gap-2 text-sm text-ink-muted" role="status">
+          <span class="size-2 shrink-0 rounded-full bg-emerald-400 motion-safe:animate-pulse" aria-hidden="true" />
           {{ t(indexing && !queueScan ? 'vocabulary.ankiDetect.checking' : 'cardHealth.readingCards') }}
+          <span v-if="progressLabel" class="ms-auto tabular-nums text-ink" data-testid="first-read-progress">{{ progressLabel }}</span>
         </div>
         <div v-for="n in 5" :key="n" aria-hidden="true" class="nd-settings-item flex items-center gap-5 motion-safe:animate-pulse">
           <div class="w-1/4 space-y-2">

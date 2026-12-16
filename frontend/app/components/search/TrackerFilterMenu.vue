@@ -60,16 +60,7 @@ function onConnectClick() {
       <UiBaseIcon :path="mdiPlaylistCheck" size="18" class="shrink-0" />
       <span class="min-w-0 flex-1">{{ t('trackerFilter.onlySeen') }}</span>
       <UiBaseIcon v-if="hasSpoilerProtection" :path="mdiShieldCheckOutline" size="16" class="shrink-0 text-ink-muted" />
-      <span
-        aria-hidden="true"
-        class="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors"
-        :class="isOn ? 'bg-brand' : 'bg-white/15'"
-      >
-        <span
-          class="inline-block size-3.5 rounded-full bg-fixed-white transition-transform"
-          :class="isOn ? 'translate-x-[1.1rem]' : 'translate-x-[0.2rem]'"
-        />
-      </span>
+      <UiSwitchKnob :on="isOn" />
     </button>
     <NuxtLink
       :to="localePath('/user/connections#anime-tracker')"

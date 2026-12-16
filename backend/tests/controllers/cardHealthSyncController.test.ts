@@ -82,3 +82,38 @@ test('requires exact confirmation and limits deletion to the signed-in user', as
     ['index', 'report', 'progress', 'settings'],
   ]);
 });
+
+test('keeps the original fields of the earliest rescue and restores without touching other notes', async () => {
+  query.mockReset();
+  query.mockResolvedValue([]);
+  const now = Date.now();
+  await call({
+    kind: 'events',
+    events: [
+      { noteId: 5, updatedAt: now, headword: '鼓動', original: { Sentence: 'second' } },
+      { noteId: 5, updatedAt: now - 1000, headword: '鼓動', original: { Sentence: 'mined' } },
+    ],
+  });
+  const [sql, args] = query.mock.calls.find(([text]) => text.includes('INSERT INTO "CardHealthOriginal"'))!;
+  expect(sql).toContain('least(old.captured_at, excluded.captured_at)');
+  expect(args.slice(0, 2)).toEqual([12, 'p']);
+  expect(JSON.parse(args[2])).toHaveLength(2);
+
+  query.mockClear();
+  await call({ kind: 'events', events: [{ noteId: 6, updatedAt: now, headword: 'x' }] });
+  expect(query.mock.calls.some(([text]) => text.includes('"CardHealthOriginal"'))).toBe(false);
+
+  const huge = { Sentence: 'a'.repeat(32769) };
+  expect(
+    (await call({ kind: 'events', events: [{ noteId: 7, updatedAt: now, headword: 'x', original: huge }] })).sendStatus,
+  ).toHaveBeenCalledWith(400);
+
+  query.mockClear();
+  expect((await call({ kind: 'restore', noteId: 5 })).json).toHaveBeenCalledWith({ restored: true });
+  expect(query).toHaveBeenCalledWith(expect.stringContaining('SET reverted=true, undo=NULL'), [12, 'p', 5]);
+
+  query.mockResolvedValueOnce([{ capturedAt: now, fields: { Sentence: 'mined' } }]);
+  expect((await call({ kind: 'original', noteId: 5 })).json).toHaveBeenCalledWith({
+    original: { capturedAt: now, fields: { Sentence: 'mined' } },
+  });
+});
