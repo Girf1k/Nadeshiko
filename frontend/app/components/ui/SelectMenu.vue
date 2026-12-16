@@ -6,6 +6,8 @@
  *
  * The trigger carries `data-value` (the current value as text) for tests and styling.
  */
+import { mdiLoading } from '@mdi/js';
+
 export interface SelectMenuOption<V> {
   value: V;
   label: string;
@@ -30,6 +32,8 @@ const props = withDefaults(
     /** Stretch the trigger to its container. */
     block?: boolean;
     align?: 'start' | 'end';
+    /** The options are still being counted: a spinner replaces the icon. */
+    loading?: boolean;
   }>(),
   {
     placeholder: '',
@@ -40,6 +44,7 @@ const props = withDefaults(
     size: 'md',
     block: false,
     align: 'start',
+    loading: false,
   },
 );
 
@@ -76,8 +81,10 @@ function pick(value: T) {
         :aria-label="label"
         :disabled="disabled"
         :data-value="model ?? ''"
+        :aria-busy="loading || undefined"
       >
-        <UiBaseIcon v-if="icon" :path="icon" :size="size === 'sm' ? 16 : 18" class="shrink-0" />
+        <UiBaseIcon v-if="loading" :path="mdiLoading" :size="size === 'sm' ? 16 : 18" class="shrink-0 animate-spin" />
+        <UiBaseIcon v-else-if="icon" :path="icon" :size="size === 'sm' ? 16 : 18" class="shrink-0" />
         <span class="min-w-0 flex-1 truncate text-start" :class="{ 'font-normal text-ink-muted': !current }">
           {{ current?.label ?? placeholder }}
         </span>

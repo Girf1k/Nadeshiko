@@ -339,7 +339,7 @@ describe('leechRescueController', () => {
 
   it('rejects oversized batches before starting searches', async () => {
     const res = makeRes();
-    await getLeechClips({ user: { id: 1 }, body: { headwords: Array(41).fill('花') } } as unknown as Request, res);
+    await getLeechClips({ user: { id: 1 }, body: { headwords: Array(101).fill('花') } } as unknown as Request, res);
     expect(res.statusCode).toBe(400);
     expect(searchWithFiltersMock).not.toHaveBeenCalled();
   });

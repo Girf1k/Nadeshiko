@@ -3620,7 +3620,12 @@
     "restoredOriginal": "{word} restored",
     "restoreFailed": "Couldn't restore the original card",
     "missingMedia": "{n} file missing in Anki | {n} files missing in Anki",
-    "failedTitle": "Scan incomplete"
+    "failedTitle": "Scan incomplete",
+    "overview": {
+      "label": "Summary",
+      "checked": "Checked {when}",
+      "healthy": "Healthy"
+    }
   },
   "mining": {
     "menu": {

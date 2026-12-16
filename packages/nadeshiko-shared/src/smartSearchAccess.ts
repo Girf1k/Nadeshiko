@@ -21,6 +21,9 @@ export const FREE_DAILY_CARD_RESCUES = 10;
 // Each example sends the target and the sentence to the parser in one request.
 export const CARD_HEALTH_EXAMPLE_BATCH_SIZE = 96;
 
+// Headwords per request when Card Health asks which words have scenes: one cheap msearch of 4 hits per word.
+export const CARD_HEALTH_RESCUE_WORD_BATCH_SIZE = 100;
+
 export function isSmartSearchFilterAllowed(
   access: SmartSearchFilterAccess | null | undefined,
   _level?: number,

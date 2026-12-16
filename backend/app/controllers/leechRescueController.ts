@@ -1,6 +1,9 @@
 import type { estypes } from '@elastic/elasticsearch';
 import type { Request, Response } from 'express';
-import { isSmartSearchFilterAllowed } from '@brigadasos/nadeshiko-shared/smartSearchAccess';
+import {
+  CARD_HEALTH_RESCUE_WORD_BATCH_SIZE,
+  isSmartSearchFilterAllowed,
+} from '@brigadasos/nadeshiko-shared/smartSearchAccess';
 import { readBoundedInt, readPositiveInt } from '@app/controllers/readRequestInt';
 import { toSearchResponseDTO } from '@app/controllers/mappers/searchMapper';
 import { AppDataSource } from '@config/database';
@@ -569,10 +572,13 @@ export async function getLeechClips(req: Request, res: Response): Promise<void> 
     if (
       !Array.isArray(body.headwords) ||
       !body.headwords.length ||
-      body.headwords.length > 40 ||
+      body.headwords.length > CARD_HEALTH_RESCUE_WORD_BATCH_SIZE ||
       body.headwords.some((word) => typeof word !== 'string' || !word.trim() || word.length > 64)
     ) {
-      res.status(400).json({ code: 'INVALID_REQUEST', detail: 'Expected 1 to 40 headwords.' });
+      res.status(400).json({
+        code: 'INVALID_REQUEST',
+        detail: `Expected 1 to ${CARD_HEALTH_RESCUE_WORD_BATCH_SIZE} headwords.`,
+      });
       return;
     }
     const words = [...new Set<string>(body.headwords)];

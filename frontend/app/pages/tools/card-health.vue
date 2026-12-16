@@ -35,12 +35,13 @@ import {
 } from '@mdi/js';
 import { useMediaQuery } from '@vueuse/core';
 import { POSITION } from 'vue-toastification';
-import { isSmartSearchFilterAllowed } from '@brigadasos/nadeshiko-shared/smartSearchAccess';
+import { CARD_HEALTH_RESCUE_WORD_BATCH_SIZE, isSmartSearchFilterAllowed } from '@brigadasos/nadeshiko-shared/smartSearchAccess';
+import { openExampleCache, type ExampleCache, type ExampleSample } from '~/utils/cardHealthCache';
 import { clearLocalHealth } from '~/utils/cardHealthReset';
 import { type ClearTarget, type ResetMarker, healthSync, originalCardKey, restoreRescues, rescueEvents, type HealthReport } from '~/utils/cardHealthSync';
 import { FALLBACK_LEECH_THRESHOLD, frequentLapses, readLeechThreshold } from '~/utils/leechThreshold';
 import { requestRescueQuota, type RescueQuota } from '~/utils/cardRescueQuota';
-import { type Availability, sentenceKey, ankiSentenceTarget, mappings, summarizeNote, type HealthRow, type ReviewInfo } from '~/utils/cardHealth';
+import { type Availability, sentenceKey, ankiSentenceTarget, mappings, summarizeNote, type HealthOverview, type HealthRow, type ReviewInfo } from '~/utils/cardHealth';
 import CardHealthSetup from '~/components/user/CardHealthSetup.vue';
 import RescueAllowance from '~/components/user/RescueAllowance.vue';
 import DropdownContainer from '~/components/search/dropdown/DropdownContainer.vue';
@@ -50,6 +51,7 @@ import CardHealthComparison from '~/components/user/CardHealthComparison.vue';
 import CardHealthChecks from '~/components/user/CardHealthChecks.vue';
 import { readLeechIndex, readUrgency, saveLeechIndex, scanLeeches, urgencyTier, type LeechIndex, type HealthSession, type QueueScan } from '~/utils/liveLeeches';
 import RescueProgress from '~/components/user/RescueProgress.vue';
+import CardHealthSummary from '~/components/user/CardHealthSummary.vue';
 import { rescueState, afterRescue, type FollowUp, readLastLapses, readLeechMetadata, rescueImpact as summarizeRescues, type LeechMetadata } from '~/utils/leechMetadata';
 import { useVocabulary } from '~/composables/useVocabulary';
 import { ankiStore, getSentenceMappedFields, type AnkiNoteSnapshot } from '~/stores/anki';
@@ -1433,7 +1435,6 @@ const hiddenNotes = new Set<number>();
 let refreshId = 0;
 let disposed = false;
 
-type ExampleSample = { publicId: string; textJa: string };
 type Suggestions = { samples: ExampleSample[]; busy?: boolean };
 function clipSamples(clips: LeechClipItem[]) {
   return clips.map(({ result: { segment } }) => ({ publicId: segment.publicId, textJa: segment.textJa.content }));
@@ -1449,6 +1450,12 @@ const availabilityFilter = computed({
 });
 const attentionRows = shallowRef<HealthRow[]>([]);
 const candidates = shallowRef<HealthRow[]>([]);
+const overview = shallowRef<HealthOverview | null>(null);
+// Keep the last summary while a tab reloads its list; a different profile or deck starts over.
+watch(trackingKey, () => { overview.value = null; });
+function showFromOverview(target: RescueTab | 'all') {
+  selectTab(target);
+}
 // Prioritize the first screen while Anki is still reading the cached queue.
 const priorityCandidates = computed(() => {
   const current = candidates.value.slice().sort((a, b) =>
@@ -1501,63 +1508,103 @@ function seedSuggestions(item: LeechWordItem, sentence = candidateItems.value.ge
   item.clipsExhausted = item.skipSegments.length === cached.samples.length && !cached.busy;
 }
 
-// One batch in flight per page. Share lightweight samples across notes with the same headword.
-// Scope results to this scan, and keep Anki sentences on the device.
+// A few batches in flight per page. Share lightweight samples across notes with the same headword.
+// Scope results to this scan, and keep Anki sentences on the device: only headwords leave it.
 const retryWords = shallowReactive(new Set<string>());
+const pendingWords = new Set<string>();
+const SUGGESTION_WORKERS = 2;
 let availabilityRun = 0;
-let availabilityActive = false;
+let availabilityWorkers = 0;
+// Opened once per account; until it is read, batches simply ask the server.
+let exampleCache: { account: string; cache?: ExampleCache } | null = null;
+function examples() {
+  const id = account.userId ?? '';
+  if (exampleCache?.account !== id) {
+    const entry: { account: string; cache?: ExampleCache } = { account: id };
+    exampleCache = entry;
+    void openExampleCache(id).then(cache => {
+      entry.cache = cache;
+      if (cache) startSuggestions();
+    }, () => {});
+  }
+  return exampleCache.cache;
+}
+// Read it while Anki is still answering, so the first batches can already use it.
+onMounted(() => void examples());
 function resetSuggestions() {
   availabilityRun++;
   retryWords.clear();
   suggestions.clear();
+  pendingWords.clear();
   attentionFilter.value = 'ready';
   cleanupFilter.value = 'ready';
 }
 watch(sessionKey, resetSuggestions);
 async function checkSuggestions() {
-  if (availabilityActive || disposed) return;
-  availabilityActive = true;
+  if (availabilityWorkers >= SUGGESTION_WORKERS || disposed) return;
+  availabilityWorkers++;
   try {
     while (!disposed) {
       const words = new Set<string>();
       for (const row of priorityCandidates.value) {
-        if (!suggestionsFor(row)) words.add(candidateWord(row));
-        if (words.size === 40) break;
+        const word = candidateWord(row);
+        if (!suggestionsFor(row) && !pendingWords.has(word)) words.add(word);
+        if (words.size === CARD_HEALTH_RESCUE_WORD_BATCH_SIZE) break;
       }
       if (!words.size) return;
       const run = availabilityRun;
-      const headwords = [...words].filter(word => word.trim() && word.length <= 64);
-      for (const word of words) {
-        if (headwords.includes(word)) continue;
-        retryWords.delete(word);
-        suggestions.set(word, { samples: [], busy: true });
-      }
-      if (!headwords.length) continue;
-      const results = new Map<string, Suggestions>();
+      for (const word of words) pendingWords.add(word);
       try {
-        const response = await readWithTimeout(signal => $fetch<{ results: (Suggestions & { word: string })[] }>(
-          '/v1/user/vocabulary/leeches/clips', { signal, method: 'POST', retry: 0, body: { headwords } },
-        ), 20000);
-        for (const result of response.results) if (Array.isArray(result.samples)) results.set(result.word, result);
-      } catch {
-        // Do not send every remaining batch while the server is unreachable.
-        if (disposed || run !== availabilityRun) continue;
-        for (const row of priorityCandidates.value) {
-          if (!suggestionsFor(row)) suggestions.set(candidateWord(row), { samples: [], busy: true });
+        const valid = [...words].filter(word => word.trim() && word.length <= 64);
+        for (const word of words) {
+          if (valid.includes(word)) continue;
+          retryWords.delete(word);
+          suggestions.set(word, { samples: [], busy: true });
         }
-        return;
-      }
-      if (disposed || run !== availabilityRun) continue;
-      for (const word of headwords) {
-        retryWords.delete(word);
-        suggestions.set(word, results.get(word) ?? { samples: [], busy: true });
+        // Words seen on an earlier visit answer at once; a retry always asks the server.
+        const cache = examples();
+        const headwords: string[] = [];
+        for (const word of valid) {
+          const cached = retryWords.has(word) ? undefined : cache?.get(word);
+          if (cached) suggestions.set(word, { samples: cached });
+          else headwords.push(word);
+        }
+        if (!headwords.length || disposed || run !== availabilityRun) continue;
+        const results = new Map<string, Suggestions>();
+        try {
+          const response = await readWithTimeout(signal => $fetch<{ results: (Suggestions & { word: string })[] }>(
+            '/v1/user/vocabulary/leeches/clips', { signal, method: 'POST', retry: 0, body: { headwords } },
+          ), 20000);
+          for (const result of response.results) if (Array.isArray(result.samples)) results.set(result.word, result);
+        } catch {
+          // Do not send every remaining batch while the server is unreachable.
+          if (disposed || run !== availabilityRun) continue;
+          for (const row of priorityCandidates.value) {
+            if (!suggestionsFor(row)) suggestions.set(candidateWord(row), { samples: [], busy: true });
+          }
+          return;
+        }
+        if (disposed || run !== availabilityRun) continue;
+        for (const word of headwords) {
+          retryWords.delete(word);
+          const result = results.get(word);
+          suggestions.set(word, result ?? { samples: [], busy: true });
+          if (result && !result.busy) cache?.put(word, result.samples);
+        }
+        void cache?.flush();
+      } finally {
+        for (const word of words) pendingWords.delete(word);
       }
     }
   } finally {
-    availabilityActive = false;
+    availabilityWorkers--;
+    if (!availabilityWorkers) void exampleCache?.cache?.flush({ force: true });
   }
 }
-watch(priorityCandidates, () => void checkSuggestions());
+function startSuggestions() {
+  for (let i = 0; i < SUGGESTION_WORKERS; i++) void checkSuggestions();
+}
+watch(priorityCandidates, startSuggestions);
 // Append ready notes without reordering the active card or changing the back stack.
 function extendSession(ids: number[]) {
   if (!drawerOpen.value || standalone.value || !inAttention.value || allNotes.value ||
@@ -1580,7 +1627,7 @@ function retrySuggestions() {
     suggestions.delete(candidateWord(row));
   }
   availabilityFilter.value = 'ready';
-  void checkSuggestions();
+  startSuggestions();
 }
 
 const resetPreferences = {automatic:false,threshold:3,disabled:['offTarget' as const],autoplay:true,minimumLapses:DEFAULT_LAPSES};
@@ -1891,7 +1938,7 @@ async function checkAnkiConnection(force = false, initialPermission?: Promise<un
     for (const item of items.value) {
       if (!item.clips.length) { item.busy = false; item.clipsExhausted = false; }
     }
-    void checkSuggestions();
+    startSuggestions();
   }
   const id = ++refreshId;
   let key = cacheKey.value;
@@ -2593,6 +2640,7 @@ onBeforeUnmount(() => {
           <UiBaseIcon :path="mdiRefresh" size="14" :class="{ 'animate-spin': accountBusy }" />
         </button>
         <button v-if="!isMobile" type="button" class="nd-btn" data-testid="anki-status"
+          :title="ankiConnected && lastChecked ? t('cardHealth.overview.checked', { when: formatRelativeTime(lastChecked) }) : undefined"
           :disabled="syncing || metadataLoading || locked" @click="checkAnkiConnection(true); if (syncFailed) readAccount()">
           <span class="size-2 shrink-0 rounded-full" :class="ankiConnected ? 'bg-emerald-400' : 'bg-ink-faint'" />
           {{ syncing ? (syncLabel ? 'Anki' : t('vocabulary.ankiDetect.checking')) : ankiConnected ? t('mining.leeches.ankiOnline') : t('mining.leeches.ankiOffline') }}
@@ -2621,6 +2669,8 @@ onBeforeUnmount(() => {
       </div>
     </section>
     <p v-else-if="needsDesktop" class="mb-3 text-sm text-ink-muted" role="status">{{ t('cardHealth.needsDesktop') }}</p>
+
+    <CardHealthSummary v-if="overview && overview.total && rescueTab !== 'settings'" :overview="overview" @select="showFromOverview" />
 
     <!-- Views, then Card Health's own settings at the end of the same row, away from the Anki connection. -->
     <div class="mb-4 flex flex-wrap items-center gap-2">
@@ -2651,9 +2701,9 @@ onBeforeUnmount(() => {
       :view="(rescueTab === 'cards' || (rescueTab === 'due' && dueCount == null)) && !allNotes ? 'attention' : rescueTab" :decks="scope.decks" :account="account.userId" :changed-note="changedNote"
       :vocabulary-revision="vocabOverview?.revision" :can-check-difficulty="unlimited" :known="vocabOverview?.counts?.known ?? 0" :mobile="isMobile"
       :availability="matchesAvailability" :availability-of="availabilityOf" @attention-rows="attentionRows = $event" @candidates="candidates = $event" @sequence="extendSession"
-      :availability-message="availabilityCounts.checking ? t('cardHealth.availability.checking') : t('cardHealth.availability.none')"
+      :availability-pending="availabilityCounts.checking > 0" :availability-message="t('cardHealth.availability.none')"
       :reviews="reviews" :snapshots="noteSnapshotByNoteId" :snapshot-time="lastChecked" :undo-disabled="!ankiConnected || checkingAnki || locked || openingNote"
-      @show-issues="rescueTab = $event" @attention="attentionCount = $event" @due="dueCount = $event" @total="allCardsCount = $event" @issues="issueCount = $event"
+      @show-issues="rescueTab = $event" @overview="$event && (overview = $event)" @attention="attentionCount = $event" @due="dueCount = $event" @total="allCardsCount = $event" @issues="issueCount = $event"
       @open="openInAnki" @review="openEditor" @undo="undoReview"
       @visible="visiblePage" @stop="stopPreview">
       <template #filters>
@@ -2665,16 +2715,14 @@ onBeforeUnmount(() => {
           @update:model-value="rescueTab = $event" />
         <template v-if="((inAttention && !allNotes) || rescueTab === 'issues') && candidates.length">
           <UiSelectMenu v-model="availabilityFilter" test-id="availability-filter" align="end"
-            :icon="mdiCommentSearchOutline" :label="t('cardHealth.availability.label')" :options="availabilityOptions">
+            :icon="mdiCommentSearchOutline" :label="t('cardHealth.availability.label')" :options="availabilityOptions"
+            :loading="availabilityCounts.checking > 0">
             <template #actions>
               <SearchDropdownItem v-if="availabilityCounts.failed" data-testid="retry-suggestions"
                 :icon-path="mdiRefresh" :text="t('searchErrors.retry') + ' · ' + formatNumber(availabilityCounts.failed)"
                 @click="retrySuggestions" />
             </template>
           </UiSelectMenu>
-          <span v-if="availabilityCounts.checking" role="status" class="text-xs text-ink-muted">
-            {{ t('cardHealth.availability.checking') }} · {{ formatNumber(availabilityCounts.checking) }}
-          </span>
         </template>
       </template>
       <template #summary>

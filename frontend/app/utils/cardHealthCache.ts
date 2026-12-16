@@ -44,8 +44,10 @@ export interface AnalysisCache {
 }
 
 const DB = 'nadeshiko-card-health';
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 const STORE = 'analyses';
+/** Which headwords have Nadeshiko scenes, one record per account. Added in version 3. */
+const EXAMPLES_STORE = 'examples';
 /** Version 1 cached per-revision results; it is deleted on upgrade. */
 const LEGACY_STORE = 'assessments';
 const MAX_IDLE_MS = 30 * 86_400_000;
@@ -187,6 +189,7 @@ function openCache(): Promise<IDBDatabase> {
       const db = request.result;
       if (db.objectStoreNames.contains(LEGACY_STORE)) db.deleteObjectStore(LEGACY_STORE);
       if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE);
+      if (!db.objectStoreNames.contains(EXAMPLES_STORE)) db.createObjectStore(EXAMPLES_STORE);
     };
     request.onerror = () => reject(request.error);
     request.onblocked = () => reject(new Error('Cache blocked'));
@@ -202,16 +205,17 @@ function openCache(): Promise<IDBDatabase> {
 async function withCacheStore<T>(
   mode: IDBTransactionMode,
   run: (store: IDBObjectStore) => Promise<T> | void,
+  name = STORE,
 ): Promise<T> {
   const db = await openCache();
   try {
-    const tx = db.transaction(STORE, mode);
+    const tx = db.transaction(name, mode);
     const done = new Promise<void>((resolve, reject) => {
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
       tx.onabort = () => reject(tx.error);
     });
-    const result = await run(tx.objectStore(STORE));
+    const result = await run(tx.objectStore(name));
     await done;
     return result as T;
   } finally {
@@ -241,6 +245,13 @@ function indexedDbStorage(): AnalysisStorage | null {
 
 export async function clearHealthCache(account: string) {
   if (typeof indexedDB === 'undefined') return;
+  await withCacheStore(
+    'readwrite',
+    (store) => {
+      store.delete(examplesScope(account));
+    },
+    EXAMPLES_STORE,
+  ).catch(() => {});
   await withCacheStore('readwrite', (store) => {
     const req = store.openKeyCursor();
     req.onsuccess = () => {
@@ -256,4 +267,128 @@ export async function clearHealthCache(account: string) {
       cursor.continue();
     };
   });
+}
+
+/**
+ * Nadeshiko's example sentences for a headword, kept between visits so a rescue list shows which cards have scenes
+ * without asking the server again. Keyed by a fingerprint of the headword, never the word itself. The sentences are
+ * Nadeshiko's own public segments, not the reader's notes.
+ *
+ * A word with scenes keeps them for `READY_TTL_MS`. A word without any is asked again after `EMPTY_TTL_MS`, so new
+ * episodes reach it the same day. A failed search is never stored.
+ */
+export interface ExampleSample {
+  publicId: string;
+  textJa: string;
+}
+type ExampleEntry = { samples: ExampleSample[]; at: number };
+export interface ExampleStorage {
+  read(scope: string): Promise<Map<string, ExampleEntry> | undefined>;
+  write(scope: string, entries: Map<string, ExampleEntry>): Promise<void>;
+}
+export interface ExampleCache {
+  get(word: string): ExampleSample[] | undefined;
+  put(word: string, samples: ExampleSample[]): void;
+  flush(options?: { force?: boolean }): Promise<void>;
+}
+
+const READY_TTL_MS = 3 * 86_400_000;
+const EMPTY_TTL_MS = 6 * 3_600_000;
+
+function examplesScope(account: string) {
+  return 'nd:health:examples:' + JSON.stringify([account]);
+}
+
+function isSamples(value: unknown): value is ExampleSample[] {
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (sample) =>
+        !!sample && typeof sample.publicId === 'string' && typeof sample.textJa === 'string' && sample.publicId,
+    )
+  );
+}
+
+function fresh(entry: ExampleEntry | undefined, now: number): entry is ExampleEntry {
+  if (!entry || !isSamples(entry.samples) || typeof entry.at !== 'number') return false;
+  const age = now - entry.at;
+  return age >= 0 && age < (entry.samples.length ? READY_TTL_MS : EMPTY_TTL_MS);
+}
+
+/** A 53-bit fingerprint, synchronous so a lookup never delays the first request. */
+export function wordKey(word: string) {
+  let h1 = 0xdeadbeef;
+  let h2 = 0x41c6ce57;
+  for (let i = 0; i < word.length; i++) {
+    const ch = word.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+}
+
+/** Resolves to undefined where storage is unavailable: the list then asks the server, as before. */
+export async function openExampleCache(
+  account: string,
+  storage: ExampleStorage | null = indexedDbExampleStorage(),
+): Promise<ExampleCache | undefined> {
+  if (!storage) return;
+  const scope = examplesScope(account);
+  let entries: Map<string, ExampleEntry>;
+  try {
+    const stored = await storage.read(scope);
+    entries = stored instanceof Map ? stored : new Map();
+  } catch {
+    entries = new Map();
+  }
+  let dirty = false;
+  let lastFlush = Number.NEGATIVE_INFINITY;
+  return {
+    get(word) {
+      const entry = entries.get(wordKey(word));
+      return fresh(entry, Date.now()) ? entry.samples : undefined;
+    },
+    put(word, samples) {
+      entries.set(wordKey(word), { samples, at: Date.now() });
+      dirty = true;
+    },
+    async flush({ force = false } = {}) {
+      if (!dirty || (!force && Date.now() - lastFlush < FLUSH_INTERVAL_MS)) return;
+      lastFlush = Date.now();
+      dirty = false;
+      for (const [hash, entry] of entries) if (!fresh(entry, lastFlush)) entries.delete(hash);
+      try {
+        await storage.write(scope, entries);
+      } catch {
+        /* Storage quota or private mode. This visit still works. */
+      }
+    },
+  };
+}
+
+function indexedDbExampleStorage(): ExampleStorage | null {
+  if (typeof indexedDB === 'undefined') return null;
+  return {
+    read: (scope) =>
+      withCacheStore<Map<string, ExampleEntry> | undefined>(
+        'readonly',
+        (store) =>
+          new Promise((resolve, reject) => {
+            const request = store.get(scope);
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+          }),
+        EXAMPLES_STORE,
+      ),
+    write: (scope, entries) =>
+      withCacheStore<void>(
+        'readwrite',
+        (store) => {
+          store.put(entries, scope);
+        },
+        EXAMPLES_STORE,
+      ),
+  };
 }

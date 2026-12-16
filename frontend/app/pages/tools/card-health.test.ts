@@ -2203,7 +2203,8 @@ describe('/tools/card-health', () => {
   });
 
   test('appends available cards from the next batch without moving the active card', async () => {
-    localQueue(41);
+    // Past two full batches, so word201 waits behind both workers.
+    localQueue(201);
     let finish!: () => void;
     const gate = new Promise<void>((resolve) => {
       finish = resolve;
@@ -2211,8 +2212,8 @@ describe('/tools/card-health', () => {
     const clips = makeLeechResponse().items[0]!.clips;
     fetchMock.mockResolvedValue({ words: [], clips });
     batchClips.mockImplementation(async (words: string[]) => {
-      if (words.includes('word41')) await gate;
-      return { results: words.map((word) => ({ word, samples: ['word1', 'word41'].includes(word) ? samples : [] })) };
+      if (words.includes('word201')) await gate;
+      return { results: words.map((word) => ({ word, samples: ['word1', 'word201'].includes(word) ? samples : [] })) };
     });
     const page = mountPage();
     await flushPromises();
@@ -2223,7 +2224,7 @@ describe('/tools/card-health', () => {
     expect(page.get('[data-testid=leech-word]').text()).toContain('word1');
     await page.get('button[aria-label="mining.leeches.nextWord"]').trigger('click');
     await flushPromises();
-    expect(page.get('[data-testid=leech-word]').text()).toContain('word41');
+    expect(page.get('[data-testid=leech-word]').text()).toContain('word201');
     page.unmount();
   });
 
@@ -2233,13 +2234,14 @@ describe('/tools/card-health', () => {
     const gate = new Promise<void>((resolve) => {
       finish = resolve;
     });
-    batchClips.mockImplementationOnce(async (words: string[]) => {
+    batchClips.mockImplementation(async (words: string[]) => {
       await gate;
       return { results: words.map((word) => ({ word, samples: [] })) };
     });
     const page = mountPage();
     await flushPromises();
-    expect(batchClips).toHaveBeenCalledTimes(1);
+    // At most two batches in flight, however many notes are waiting.
+    expect(batchClips).toHaveBeenCalledTimes(2);
     // Anki publishes the first screen before the rest of the scan.
     expect(batchClips.mock.calls[0]![0]).toHaveLength(20);
     expect(page.find('[data-testid=leech-row--1]').exists()).toBe(false);

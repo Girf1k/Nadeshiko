@@ -1,5 +1,13 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { type AnalysisSnapshot, type AnalysisStorage, openAnalysisCache, saveEditedAnalysis } from './cardHealthCache';
+import {
+  type AnalysisSnapshot,
+  type AnalysisStorage,
+  type ExampleSample,
+  type ExampleStorage,
+  openAnalysisCache,
+  openExampleCache,
+  saveEditedAnalysis,
+} from './cardHealthCache';
 
 function memory() {
   const saved = new Map<string, AnalysisSnapshot>();
@@ -94,4 +102,42 @@ test('storage failures leave the scan working from the server', async () => {
   cache!.put(1, analysis);
   await expect(cache!.flush({ force: true })).resolves.toBeUndefined();
   expect(await openAnalysisCache('scope', 'v1', [], new AbortController().signal, null)).toBeUndefined();
+});
+
+function exampleMemory() {
+  const saved = new Map<string, Map<string, { samples: ExampleSample[]; at: number }>>();
+  const storage: ExampleStorage = {
+    read: vi.fn(async (scope) => structuredClone(saved.get(scope))),
+    write: vi.fn(async (scope, entries) => {
+      saved.set(scope, structuredClone(entries));
+    }),
+  };
+  return { saved, storage };
+}
+const sample = { publicId: 'seg-1', textJa: '勇気を出して。' };
+
+test('scenes are kept per account under a fingerprint of the headword', async () => {
+  const { saved, storage } = exampleMemory();
+  const first = await openExampleCache('user-1', storage);
+  first!.put('勇気', [sample]);
+  await first!.flush({ force: true });
+  expect(JSON.stringify([...saved.values()].flatMap((entries) => [...entries.keys()]))).not.toContain('勇気');
+
+  const next = await openExampleCache('user-1', storage);
+  expect(next!.get('勇気')).toEqual([sample]);
+  expect((await openExampleCache('user-2', storage))!.get('勇気')).toBeUndefined();
+});
+
+test('a word without scenes is asked again sooner than one with scenes', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(0);
+  const { storage } = exampleMemory();
+  const cache = await openExampleCache('user-1', storage);
+  cache!.put('勇気', [sample]);
+  cache!.put('鼓動', []);
+  vi.setSystemTime(7 * 3_600_000);
+  expect(cache!.get('勇気')).toEqual([sample]);
+  expect(cache!.get('鼓動')).toBeUndefined();
+  vi.setSystemTime(4 * 86_400_000);
+  expect(cache!.get('勇気')).toBeUndefined();
 });

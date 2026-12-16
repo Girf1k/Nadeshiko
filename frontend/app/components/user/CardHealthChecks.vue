@@ -9,8 +9,8 @@ import CardHealthTable from './CardHealthTable.vue';
 import type { HealthSession, QueueScan } from '~/utils/liveLeeches';
 import { ankiStore, type AnkiNoteSnapshot } from '~/stores/anki';
 import {
-  contentChecks, createAudit, createHealthCache, mappings,
-  type Availability, type Assessment, type Example, type Check, type HealthNote, summarizeNote, type HealthRow, type ReviewInfo,
+  contentChecks, createAudit, createHealthCache, healthOverview, mappings,
+  type Availability, type HealthOverview, type Assessment, type Example, type Check, type HealthNote, summarizeNote, type HealthRow, type ReviewInfo,
 } from '~/utils/cardHealth';
 
 const props = defineProps<{
@@ -21,6 +21,8 @@ const props = defineProps<{
   vocabularyRevision?: number; decks: string; canCheckDifficulty: boolean; known: number; account: string | null; mobile: boolean; view: string;
   progressFilter?: string | null; reviews?: ReviewInfo[]; snapshots?: Record<number, AnkiNoteSnapshot | null>;
   accountReport?: HealthReport; syncUnavailable?: boolean;
+  /** The page is still asking which cards have scenes: show loading rows instead of an empty message. */
+  availabilityPending?: boolean;
   restoredTable?: HealthSession['table'];
   awaitingSource?: boolean;
   changedNote?: AnkiNoteSnapshot | null; queueScan?: QueueScan | null; offline?: boolean; indexing?: boolean; progressLabel?: string | null; undoDisabled?: boolean; refresh?: number; snapshotTime?: number;
@@ -29,6 +31,7 @@ const emit = defineEmits<{
   attentionRows: [rows: HealthRow[]]; candidates: [rows: HealthRow[]]; sequence: [ids: number[]];
   report: [report: HealthReport]; rescue: [row: HealthRow]; open: [id: number]; showIssues: [view: 'issues' | 'difficult']; attention: [count: number | null]; due: [count: number | null]; difficult: [count: number | null]; total: [count: number | null]; issues: [count: number | null]; review: [wordId: number, sequence: number[]];
   undo: [id: number]; visible: [ids: number[], recent: boolean, historyIds: number[]]; stop: []; progress: [value: string | null];
+  overview: [value: HealthOverview | null];
 }>();
 const { t } = useI18n();
 const localePath = useLocalePath();
@@ -637,6 +640,10 @@ const total = computed(() => {
 });
 watch(total, count => emit('total', count));
 watch(() => hasRows.value ? affected.value.length : null, count => emit('issues', count));
+// The summary above the tabs: the whole collection, whatever tab or page is open.
+watch(() => hasRows.value && total.value != null
+  ? healthOverview(collection.value, new Set(attention.value.map(row => row.id)), total.value) : null,
+count => emit('overview', count), { immediate: true });
 
 const sentenceFilter = computed(() => difficultyView.value || (issueView.value && selectedIssue.value === 'offTarget'));
 const breakdown = computed(() => {
@@ -842,6 +849,10 @@ const showPartialMapping = computed(
     <p v-if="offlineReport?.unverified && sentenceFilter" role="status" class="nd-settings-row-desc">
       {{ t('cardHealth.unchecked', { n: offlineReport.unverified }) }}
     </p>
+    <!-- While the first read loads, the filters sit above its loading rows, where the list will be. -->
+    <div v-if="$slots.filters && !controls && firstRead" class="flex flex-wrap items-center justify-end gap-2">
+      <slot name="filters" />
+    </div>
     <template v-if="controls || collectionView || issueView">
       <div v-if="firstRead" class="nd-settings-group" aria-busy="true" data-testid="health-first-read">
         <!-- The first read of a large collection takes a while: say what is happening and how far it got. -->
@@ -916,10 +927,23 @@ const showPartialMapping = computed(
       </p>
       <p v-if="skipped && issueView" class="nd-settings-row-desc">{{ t('cardHealth.skipped', { n: skipped }) }}</p>
     </template>
-    <div v-if="$slots.filters && !controls && !(displayRows.length || (issueView && !sentenceFilter && rows?.length && affected.length) || view === 'rescued')" class="flex flex-wrap items-center justify-end gap-2">
+    <div v-if="$slots.filters && !controls && !firstRead && !(displayRows.length || (issueView && !sentenceFilter && rows?.length && affected.length) || view === 'rescued')" class="flex flex-wrap items-center justify-end gap-2">
       <slot name="filters" />
     </div>
-    <p v-if="!issueView && rescueRows?.length && !displayRows.length && availabilityMessage" role="status"
+    <!-- One list at a time: while the first read shows its loading rows, nothing else stands in for the list. -->
+    <div v-if="!firstRead && !issueView && rescueRows?.length && !displayRows.length && availabilityPending"
+      class="nd-settings-group" aria-busy="true" data-testid="availability-pending">
+      <div v-for="n in 5" :key="n" aria-hidden="true" class="nd-settings-item flex items-center gap-5 motion-safe:animate-pulse">
+        <div class="w-1/4 space-y-2">
+          <div class="h-3 w-2/3 rounded bg-surface-lift" />
+          <div class="h-2 w-1/2 rounded bg-surface-lift" />
+        </div>
+        <div class="h-[4.5rem] w-32 shrink-0 rounded-lg bg-surface-lift" />
+        <div class="h-3 flex-1 rounded bg-surface-lift" />
+        <div class="size-7 rounded-lg bg-surface-lift" />
+      </div>
+    </div>
+    <p v-else-if="!firstRead && !issueView && rescueRows?.length && !displayRows.length && availabilityMessage" role="status"
       class="nd-settings-group p-6 text-center text-sm text-ink-muted">{{ availabilityMessage }}</p>
     <p v-else-if="((issueView && !affected.length && !sentenceFilter) || ((view === 'attention' || view === 'due') && collection.length && !displayRows.length) || (difficultyView && offlineReport?.checked != null && !offlineReport.unverified && !difficult.length)) && hasRows && !error && !busy && !indexing" class="nd-settings-group p-6 text-center text-sm text-ink-muted" role="status">
       {{ t('cardHealth.noIssues') }}

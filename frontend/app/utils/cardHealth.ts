@@ -229,6 +229,39 @@ export interface ReviewInfo {
 
 export type Availability = 'ready' | 'empty' | 'checking' | 'failed';
 
+/** Every card counted once, in the first group that applies: attention, rescued, cleanup, healthy. */
+export interface HealthOverview {
+  total: number;
+  attention: number;
+  rescued: number;
+  cleanup: number;
+  healthy: number;
+  /** Cleanup issues by how many cards have them, most first. */
+  issues: [Check, number][];
+}
+
+export function healthOverview(rows: HealthRow[], attentionIds: Set<number>, total: number): HealthOverview {
+  let attention = 0;
+  let rescued = 0;
+  let cleanup = 0;
+  const issues = new Map<Check, number>();
+  for (const row of rows) {
+    for (const { key } of row.issues) issues.set(key, (issues.get(key) ?? 0) + 1);
+    if (attentionIds.has(row.id)) attention++;
+    else if (row.review?.updatedAt) rescued++;
+    else if (row.issues.length) cleanup++;
+  }
+  total = Math.max(total, attention + rescued + cleanup);
+  return {
+    total,
+    attention,
+    rescued,
+    cleanup,
+    healthy: total - attention - rescued - cleanup,
+    issues: [...issues].sort((a, b) => b[1] - a[1]),
+  };
+}
+
 /** Sentence text without spacing, punctuation or furigana, to tell whether a clip repeats the card. */
 export function sentenceKey(text: string) {
   return text
