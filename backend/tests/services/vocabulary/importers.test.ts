@@ -4,6 +4,7 @@ import { buildWordAttributionLookup } from '@app/services/search/segmentDocument
 import {
   buildWaniKaniImportItems,
   cleanAnkiFieldValue,
+  countUnmatchedByReason,
   mapJpdbCardState,
   matchAnkiItems,
   parseJitenExportJson,
@@ -283,5 +284,19 @@ describe('vocabulary importers', () => {
     expect(buildWaniKaniImportItems(assignments, subjects, { minKnownStage: 5, includeLearning: false })).toHaveLength(
       1,
     );
+  });
+});
+
+describe('countUnmatchedByReason', () => {
+  it('counts unmatched notes per reason', () => {
+    expect(
+      countUnmatchedByReason([
+        { noteId: 1, raw: '家に帰る。', reason: 'sentence' },
+        { noteId: 2, raw: '大きなお世話だ', reason: 'not_in_dict' },
+        { noteId: 3, raw: 'それが俺の夢だった', reason: 'not_in_dict' },
+        { noteId: 4, raw: '', reason: 'empty' },
+      ]),
+    ).toEqual({ sentence: 1, not_in_dict: 2, empty: 1 });
+    expect(countUnmatchedByReason([])).toEqual({});
   });
 });

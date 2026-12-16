@@ -212,6 +212,8 @@ export interface VocabularyImportJobInput {
   matched?: number;
   ambiguous?: number;
   unmatched?: number;
+  /** Unmatched notes per reason (`sentence`, `not_in_dict`, `non_word`, `empty`). */
+  unmatchedByReason?: Partial<Record<string, number>>;
   skipped?: number;
   newCount?: number;
   /** Bounded error class, never the message text (it can carry note contents). */
@@ -268,6 +270,9 @@ export function captureVocabularyImportJob(input: VocabularyImportJobInput): voi
         ...(input.matched !== undefined ? { matched: input.matched } : {}),
         ...(input.ambiguous !== undefined ? { ambiguous: input.ambiguous } : {}),
         ...(input.unmatched !== undefined ? { unmatched: input.unmatched } : {}),
+        ...Object.fromEntries(
+          Object.entries(input.unmatchedByReason ?? {}).map(([reason, n]) => [`unmatched_${reason}`, n]),
+        ),
         ...(input.skipped !== undefined ? { skipped: input.skipped } : {}),
         ...(input.newCount !== undefined ? { new_count: input.newCount } : {}),
         ...(input.errorKind ? { error_kind: input.errorKind } : {}),
