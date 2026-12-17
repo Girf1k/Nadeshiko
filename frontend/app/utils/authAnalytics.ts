@@ -207,7 +207,7 @@ export function consumeAuthReturnTo(storage: IntentStorage | undefined, now = Da
 }
 
 export function isAuthCallbackPath(path: string): boolean {
-  return /^\/(?:en|es|ja|zh|zh-hant|id|pt-BR)?\/?auth\/callback\/?$/.test(path);
+  return /^\/(?:en|es|ja|zh|zh-hant|id|pt-BR|ru)?\/?auth\/callback\/?$/.test(path);
 }
 
 /**

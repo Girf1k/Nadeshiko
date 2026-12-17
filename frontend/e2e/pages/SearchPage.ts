@@ -60,7 +60,7 @@ export class SearchPage {
 
   // Locale prefixes select anonymous translation defaults: pt-BR uses EN+ES, es uses ES,
   // and other locales use EN until the reader saves an override. See defaultTranslationLanguages.
-  async goto(query?: string, options: { locale?: 'en' | 'es' | 'ja' | 'zh' | 'zh-hant' | 'id' | 'pt-BR' } = {}) {
+  async goto(query?: string, options: { locale?: 'en' | 'es' | 'ja' | 'zh' | 'zh-hant' | 'id' | 'pt-BR' | 'ru' } = {}) {
     const prefix = options.locale ? `/${options.locale}` : '';
     const path = query ? `${prefix}/search/${encodeURIComponent(query)}` : `${prefix}/search`;
     const response = await this.page.goto(path);

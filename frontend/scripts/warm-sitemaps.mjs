@@ -1,7 +1,7 @@
 import http from 'node:http';
 import https from 'node:https';
 
-const locales = ['en', 'es', 'zh', 'zh-hant', 'id', 'pt-BR'];
+const locales = ['en', 'es', 'zh', 'zh-hant', 'id', 'pt-BR', 'ru'];
 const baseUrl = process.env.SITEMAP_WARM_BASE_URL ?? 'http://127.0.0.1:3000';
 
 function warmSitemap(locale) {

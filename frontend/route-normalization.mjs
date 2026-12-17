@@ -4,7 +4,7 @@ const COMPOSITE_ID_PATTERN = /^[0-9]+(?:[_-][0-9]+)+$/;
 
 // Keep locale codes in sync with nuxt.config.ts; missing prefixes collapse that locale's page telemetry
 // into /__other. routeNormalization.test.ts checks parity.
-export const LOCALES = new Set(['en', 'es', 'ja', 'zh', 'zh-hant', 'id', 'pt-BR']);
+export const LOCALES = new Set(['en', 'es', 'ja', 'zh', 'zh-hant', 'id', 'pt-BR', 'ru']);
 
 const STATIC_PAGES = new Set([
   '/',

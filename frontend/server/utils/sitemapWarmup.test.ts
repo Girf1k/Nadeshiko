@@ -35,8 +35,8 @@ describe('production sitemap warmup', () => {
       });
       res.end('<urlset/>');
     });
-    expect(requests).toHaveLength(12);
-    for (const locale of ['en', 'es', 'zh', 'zh-hant', 'id', 'pt-BR']) {
+    expect(requests).toHaveLength(14);
+    for (const locale of ['en', 'es', 'zh', 'zh-hant', 'id', 'pt-BR', 'ru']) {
       expect(requests.filter((request) => request.path === `/__sitemap__/${locale}.xml`)).toHaveLength(2);
     }
     for (const request of requests) {

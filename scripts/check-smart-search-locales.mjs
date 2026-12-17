@@ -14,7 +14,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
-const LOCALES = ['en', 'es', 'ja', 'id', 'pt-BR', 'zh-CN', 'zh-Hant'];
+const LOCALES = ['en', 'es', 'ja', 'id', 'pt-BR', 'zh-CN', 'zh-Hant', 'ru'];
 const LATIN_WORD = /[A-Za-z]{3,}/;
 
 /**

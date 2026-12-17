@@ -9,7 +9,7 @@ export const test = base.extend({
       // Standalone documents/auth endpoints do not carry Nuxt's hydration marker.
       const pathname = new URL(page.url()).pathname.replace(/\/$/, '');
       if (
-        /^(?:\/(?:en|es|ja|zh|zh-hant|id|pt-BR))?\/api$/.test(pathname) ||
+        /^(?:\/(?:en|es|ja|zh|zh-hant|id|pt-BR|ru))?\/api$/.test(pathname) ||
         pathname === '/api/v1/docs' ||
         pathname === '/docs/api/index.html' ||
         pathname === '/v1/auth/verify-email'

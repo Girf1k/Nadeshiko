@@ -41,6 +41,7 @@ export const INDEXED_LOCALES = [
   'zh-hant',
   'id',
   'pt-BR',
+  'ru',
 ] as const satisfies readonly SupportedLocale[];
 
 export type IndexedLocale = (typeof INDEXED_LOCALES)[number];

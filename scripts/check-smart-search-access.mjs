@@ -157,7 +157,7 @@ export function findAccessDrift(root) {
   for (const needle of ['Seed', 'Flower', 'Nadeshiko', '/plus']) {
     if (!menuTest.includes(needle)) errors.push(`ComprehensionFilterMenu.test.ts does not cover ${needle}.`);
   }
-  for (const locale of ['en', 'es', 'ja', 'id', 'pt-BR', 'zh-CN', 'zh-Hant']) {
+  for (const locale of ['en', 'es', 'ja', 'id', 'pt-BR', 'zh-CN', 'zh-Hant', 'ru']) {
     const data = JSON.parse(readFileSync(join(root, `frontend/i18n/locales/${locale}.json`), 'utf8'));
     for (const key of ['startTrial', 'trialDaysLeft']) {
       if (data.vocabulary?.[key] !== undefined) {

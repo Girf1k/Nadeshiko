@@ -5,7 +5,7 @@ import http from 'node:http';
 import { spawn } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
-export const locales = ['en', 'es', 'zh', 'zh-hant', 'id', 'pt-BR'];
+export const locales = ['en', 'es', 'zh', 'zh-hant', 'id', 'pt-BR', 'ru'];
 const files = ['sitemap.xml', 'sitemap_index.xml', ...locales.map((locale) => `${locale}.xml`)];
 
 export async function readPublished(dir) {

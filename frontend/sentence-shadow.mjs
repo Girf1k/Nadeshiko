@@ -5,7 +5,7 @@ import { isIP } from 'node:net';
 
 const WINDOW = 3_600_000;
 const TOPIC = 'nadeshiko.sentence.shadow.v1';
-const route = /^\/(en|es|ja|zh|zh-hant|pt-BR|id)\/(sentence|search|kanji)\/[^/]+\/?$/;
+const route = /^\/(en|es|ja|zh|zh-hant|pt-BR|id|ru)\/(sentence|search|kanji)\/[^/]+\/?$/;
 
 // One store per container. A global FIFO bounds both distinct keys and repeated paths.
 // Count repeats so 30 distinct pages out of 100 requests cannot trigger a match.

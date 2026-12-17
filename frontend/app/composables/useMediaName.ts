@@ -16,6 +16,7 @@ const localeToLanguage: Record<string, MediaNameLanguage> = {
   'zh-hant': 'JAPANESE',
   id: 'ROMAJI',
   'pt-BR': 'ROMAJI',
+  ru: 'ROMAJI',
 };
 
 export function useMediaName() {

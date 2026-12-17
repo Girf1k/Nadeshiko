@@ -181,6 +181,7 @@ describe('the hreflang set', () => {
       'zh-Hant',
       'id',
       'pt-BR',
+      'ru',
       'x-default',
     ]);
   });
@@ -235,6 +236,7 @@ describe('the hreflang set', () => {
       'i18n-alt-zh-hant',
       'i18n-alt-id',
       'i18n-alt-pt-BR',
+      'i18n-alt-ru',
       'i18n-xd',
     ]);
   });
@@ -282,6 +284,6 @@ describe('grammar lessons, English only for now', () => {
 
     const { canonical, alternates } = await render();
     expect(canonical).toBe('https://nadeshiko.moe/es/grammar/n4');
-    expect(alternates).toHaveLength(7);
+    expect(alternates).toHaveLength(8);
   });
 });

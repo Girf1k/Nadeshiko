@@ -12,6 +12,6 @@ export const PRIVATE_PATH_SEGMENTS = [
 
 // Match segment boundaries: /en/users-guide is not the private /en/user area.
 export function isPrivatePath(path: string): boolean {
-  const withoutLocale = path.replace(/^\/(en|es|ja|zh|zh-hant|id|pt-BR)(?=\/|$)/, '') || '/';
+  const withoutLocale = path.replace(/^\/(en|es|ja|zh|zh-hant|id|pt-BR|ru)(?=\/|$)/, '') || '/';
   return PRIVATE_PATH_SEGMENTS.some((segment) => withoutLocale === segment || withoutLocale.startsWith(`${segment}/`));
 }

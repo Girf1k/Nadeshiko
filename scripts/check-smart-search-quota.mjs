@@ -18,7 +18,7 @@ const SEARCH = 'backend/app/controllers/smartSearchController.ts';
 const OVERVIEW = 'backend/app/controllers/vocabularyController.ts';
 const FETCH = 'frontend/app/composables/useSearchFetch.ts';
 const MENU = 'frontend/app/components/search/ComprehensionFilterMenu.vue';
-const LOCALES = ['en', 'es', 'ja', 'id', 'pt-BR', 'zh-CN', 'zh-Hant'];
+const LOCALES = ['en', 'es', 'ja', 'id', 'pt-BR', 'zh-CN', 'zh-Hant', 'ru'];
 
 /**
  * @param {string} search
