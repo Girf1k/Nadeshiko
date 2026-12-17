@@ -4,7 +4,7 @@ description: "Узнайте о Nadeshiko, его команде и участн
 ---
 
 # О проекте
-## Вклад и Авторство
+## Вклад и авторство
 
 <div data-testid="contributors-grid" class="about-contributors-grid grid grid-cols-1 md:grid-cols-2 gap-4">
   <div data-testid="contributor-card" class="about-contributor-card border dark:bg-neutral-800 dark:border-neutral-700 overflow-hidden">
@@ -25,7 +25,7 @@ description: "Узнайте о Nadeshiko, его команде и участн
       </div>
     </div>
     <div class="px-4 pt-2 pb-2">
-      <p class="text-xs text-gray-500 dark:text-neutral-400">Разработчик, отвечающий за визуальную часть, бекэнд и поддержку проекта.</p>
+      <p class="text-xs text-gray-500 dark:text-neutral-400">Разработчик, отвечающий за визуальную часть, бэкенд и поддержку проекта.</p>
     </div>
   </div>
   <div data-testid="contributor-card" class="about-contributor-card border dark:bg-neutral-800 dark:border-neutral-700 overflow-hidden">
@@ -53,7 +53,7 @@ description: "Узнайте о Nadeshiko, его команде и участн
 
 <br/>
 
-## Источники Данных
+## Источники данных
 
 На сайте используются материалы и справочные источники, являющиеся интеллектуальной собственностью их авторов и правообладателей. Список используемых материалов и их авторов можно посмотреть [здесь](https://nadeshiko.co/media).
 <br/><br/>
