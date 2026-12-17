@@ -168,6 +168,22 @@ function captureVocabEvent(event: string, properties: Record<string, unknown> = 
 }
 
 /**
+ * An FSRS backup carries every card's review logs, which can push it past the API's body limit. The import reads only
+ * the word, its state and its schedule, so send just those.
+ */
+export function slimBackupPayload(parsed: Record<string, unknown>): Record<string, unknown> {
+  if (!Array.isArray(parsed?.cards)) return parsed;
+  return {
+    cards: (parsed.cards as Array<Record<string, unknown>>).map((card) => ({
+      w: card?.w,
+      s: card?.s,
+      du: card?.du,
+      lr: card?.lr,
+    })),
+  };
+}
+
+/**
  * The overview request in flight in this browser, shared by every component that asks for it while it is on its way.
  * Browser only: on the server, module state is shared by every reader's request.
  */
@@ -508,7 +524,7 @@ export function useVocabulary() {
       const parsed = JSON.parse(text) as Record<string, unknown>;
       const res = await $fetch<{ matched: number }>('/v1/user/vocabulary/import/jiten', {
         method: 'POST',
-        body: parsed,
+        body: slimBackupPayload(parsed),
       });
       captureVocabEvent('vocabulary_import_completed', { source: 'jiten', matched: res.matched, unmatched: 0 });
       await loadOverview(true);

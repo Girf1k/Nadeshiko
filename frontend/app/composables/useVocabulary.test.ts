@@ -198,6 +198,18 @@ describe('useVocabulary', () => {
     const jitenRes = await vocab.importJitenFile(jitenFile);
     expect(jitenRes).toEqual({ matched: 12 });
 
+    // An FSRS backup is sent without its review logs.
+    const backupFile = {
+      text: async () =>
+        JSON.stringify({ userId: 'u', cards: [{ w: 1, r: 0, s: 2, du: 9, lr: 1, ca: 1, l: [{ ra: 3 }] }] }),
+    } as unknown as File;
+    fetchMock.mockResolvedValueOnce({ matched: 1 }).mockResolvedValueOnce(ov);
+    await vocab.importJitenFile(backupFile);
+    expect(fetchMock).toHaveBeenCalledWith('/v1/user/vocabulary/import/jiten', {
+      method: 'POST',
+      body: { cards: [{ w: 1, s: 2, du: 9, lr: 1 }] },
+    });
+
     // saveAlias
     fetchMock.mockResolvedValueOnce({}).mockResolvedValueOnce({ items: [] }).mockResolvedValueOnce(ov);
     await vocab.saveAlias('ねこ', 1001);

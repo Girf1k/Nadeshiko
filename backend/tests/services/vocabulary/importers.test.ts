@@ -61,6 +61,59 @@ describe('vocabulary importers', () => {
     ]);
   });
 
+  it('parses an FSRS backup by card state and interval', () => {
+    const day = 24 * 60 * 60;
+    const lr = 1_765_000_000;
+    const entries = parseJitenExportJson(
+      {
+        exportDate: '2026-12-16T00:00:00Z',
+        userId: 'u',
+        totalCards: 8,
+        totalReviews: 3,
+        cards: [
+          { w: 1000010, r: 0, s: 5, du: lr, ca: lr },
+          { w: 1000020, r: 0, s: 4, du: lr, ca: lr },
+          { w: 1000030, r: 0, s: 2, du: lr + 30 * day, lr, ca: lr, l: [{ ra: 3, dt: lr }] },
+          { w: 1000040, r: 0, s: 2, du: lr + 3 * day, lr, ca: lr },
+          { w: 1000050, r: 0, s: 1, du: lr, lr, ca: lr },
+          { w: 1000060, r: 0, s: 0, du: lr, ca: lr },
+          // Second reading of a word: the stronger state wins.
+          { w: 1000040, r: 1, s: 3, du: lr + 40 * day, lr, ca: lr },
+          { w: 1000070, r: 0, s: 6, du: lr + 25 * day, lr, ca: lr },
+        ],
+        archive: [{ w: 1000080, r: 0, s: 5, du: lr }],
+      },
+      10_000,
+    );
+
+    expect(entries).toEqual([
+      { wordId: 1000010, state: VOCAB_STATE.KNOWN, observedAtMs: 10_000 },
+      { wordId: 1000020, state: VOCAB_STATE.IGNORED, observedAtMs: 10_000 },
+      { wordId: 1000030, state: VOCAB_STATE.KNOWN, observedAtMs: lr * 1000 },
+      { wordId: 1000040, state: VOCAB_STATE.KNOWN, observedAtMs: lr * 1000 },
+      { wordId: 1000050, state: VOCAB_STATE.LEARNING, observedAtMs: lr * 1000 },
+      { wordId: 1000070, state: VOCAB_STATE.KNOWN, observedAtMs: lr * 1000 },
+    ]);
+  });
+
+  it('parses a Nadeshiko JSON backup', () => {
+    expect(
+      parseJitenExportJson(
+        {
+          version: 1,
+          words: [
+            { wordId: 1000010, state: 'known', source: 'manual' },
+            { wordId: 1000020, state: 'ignored' },
+          ],
+        },
+        10_000,
+      ),
+    ).toEqual([
+      { wordId: 1000010, state: VOCAB_STATE.KNOWN, observedAtMs: 10_000 },
+      { wordId: 1000020, state: VOCAB_STATE.IGNORED, observedAtMs: 10_000 },
+    ]);
+  });
+
   it('cleans Anki furigana brackets, ruby HTML, and extracts bold/cloze targets from sentences', () => {
     expect(cleanAnkiFieldValue('食[た]べる')).toEqual({ cleaned: '食べる', extractedFromSentence: false });
     expect(cleanAnkiFieldValue('<ruby>矛盾<rt>むじゅん</rt></ruby>')).toEqual({

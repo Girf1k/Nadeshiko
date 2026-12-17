@@ -67,19 +67,86 @@ function mapJitenState(item: JitenExportItem): VocabStateCode | null {
   return null;
 }
 
+/** A card from an FSRS vocabulary backup (`{ cards: [...] }`), with the backup's one-letter keys. */
+export interface FsrsBackupCard {
+  /** JMdict ent_seq. */
+  w?: number;
+  /** FsrsState: 0 New, 1 Learning, 2 Review, 3 Relearning, 4 Blacklisted, 5 Mastered, 6 Suspended. */
+  s?: number;
+  /** Due date, Unix seconds. */
+  du?: number;
+  /** Last review, Unix seconds. */
+  lr?: number | null;
+}
+
+/** A reviewed card counts as known ("mature") once its interval reaches 21 days. */
+const MATURE_INTERVAL_SECONDS = 21 * 24 * 60 * 60;
+
+function mapFsrsBackupCard(card: FsrsBackupCard): VocabStateCode | null {
+  switch (card.s) {
+    case 5:
+      return VOCAB_STATE.KNOWN;
+    case 4:
+      return VOCAB_STATE.IGNORED;
+    case 1:
+      return VOCAB_STATE.LEARNING;
+    case 2:
+    case 3:
+    case 6: {
+      const due = Number(card.du);
+      const lastReview = Number(card.lr);
+      const mature =
+        card.lr != null &&
+        Number.isFinite(due) &&
+        Number.isFinite(lastReview) &&
+        due - lastReview >= MATURE_INTERVAL_SECONDS;
+      return mature ? VOCAB_STATE.KNOWN : VOCAB_STATE.LEARNING;
+    }
+    default:
+      // 0 New: never studied, so it says nothing about what the user knows.
+      return null;
+  }
+}
+
+function isFsrsBackup(payload: unknown): payload is { cards: unknown[] } {
+  return !!payload && typeof payload === 'object' && Array.isArray((payload as Record<string, unknown>).cards);
+}
+
+function keepStrongest(byWordId: Map<number, ParsedImportEntry>, entry: ParsedImportEntry): void {
+  const prev = byWordId.get(entry.wordId);
+  if (!prev || STATE_PRIORITY[entry.state] > STATE_PRIORITY[prev.state]) byWordId.set(entry.wordId, entry);
+}
+
 /**
- * Parses Jiten's `/api/user/vocabulary/export` JSON payload into deduplicated JMdict `ent_seq` entries.
- * Because Jiten keys by `(wordId, readingIndex)` and we key by `wordId`, multiple readings of the same word
- * merge by keeping the strongest state (`known` > `learning` > `ignored`).
+ * Parses an FSRS vocabulary backup ( `{ cards: [{ w, r, s, du, lr }] }`) or a
+ * Nadeshiko JSON backup (`{ words: [{ wordId, state }] }`, or a bare array of those) into deduplicated JMdict
+ * `ent_seq` entries. Because the backup keys by `(wordId, readingIndex)` and we key by `wordId`, multiple readings of
+ * the same word merge by keeping the strongest state (`known` > `learning` > `ignored`).
  */
 export function parseJitenExportJson(payload: unknown, nowMs: number = Date.now()): ParsedImportEntry[] {
+  const byWordId = new Map<number, ParsedImportEntry>();
+
+  if (isFsrsBackup(payload)) {
+    for (const raw of payload.cards) {
+      if (!raw || typeof raw !== 'object') continue;
+      const card = raw as FsrsBackupCard;
+      const wordId = Number(card.w);
+      if (!Number.isInteger(wordId) || wordId <= 0) continue;
+      const state = mapFsrsBackupCard(card);
+      if (state === null) continue;
+      const lastReview = Number(card.lr);
+      const observedAtMs = card.lr != null && Number.isFinite(lastReview) ? lastReview * 1000 : nowMs;
+      keepStrongest(byWordId, { wordId, state, observedAtMs });
+      if (byWordId.size >= MAX_IMPORT_WORDS) break;
+    }
+    return [...byWordId.values()].sort((a, b) => a.wordId - b.wordId);
+  }
+
   const rawList: unknown[] = Array.isArray(payload)
     ? payload
     : payload && typeof payload === 'object' && Array.isArray((payload as Record<string, unknown>).words)
       ? ((payload as Record<string, unknown>).words as unknown[])
       : [];
-
-  const byWordId = new Map<number, ParsedImportEntry>();
 
   for (const raw of rawList) {
     if (!raw || typeof raw !== 'object') continue;
@@ -98,10 +165,7 @@ export function parseJitenExportJson(payload: unknown, nowMs: number = Date.now(
       if (Number.isFinite(parsed)) observedAtMs = parsed;
     }
 
-    const prev = byWordId.get(wordId);
-    if (!prev || STATE_PRIORITY[state] > STATE_PRIORITY[prev.state]) {
-      byWordId.set(wordId, { wordId, state, observedAtMs });
-    }
+    keepStrongest(byWordId, { wordId, state, observedAtMs });
     if (byWordId.size >= MAX_IMPORT_WORDS) break;
   }
 
