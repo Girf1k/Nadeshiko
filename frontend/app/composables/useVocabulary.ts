@@ -168,6 +168,36 @@ function captureVocabEvent(event: string, properties: Record<string, unknown> = 
 }
 
 /**
+ * Set while the page is being left. Leaving cancels the requests in flight, which then fail with "Failed to fetch"
+ * even though the server already took them: a background Anki refresh caught that way was applied all the same.
+ */
+let pageLeaving = false;
+let pageLeaveHooked = false;
+
+function hookPageLeave(): void {
+  if (pageLeaveHooked || typeof window === 'undefined') return;
+  pageLeaveHooked = true;
+  window.addEventListener('beforeunload', () => {
+    pageLeaving = true;
+    // The page may stay after all (a cancelled navigation, a download link).
+    setTimeout(() => {
+      pageLeaving = false;
+    }, 5_000);
+  });
+  window.addEventListener('pagehide', () => {
+    pageLeaving = true;
+  });
+  window.addEventListener('pageshow', () => {
+    pageLeaving = false;
+  });
+}
+
+/** For tests. */
+export function setPageLeavingForTest(value: boolean): void {
+  pageLeaving = value;
+}
+
+/**
  * An FSRS backup carries every card's review logs, which can push it past the API's body limit. The import reads only
  * the word, its state and its schedule, so send just those.
  */
@@ -645,6 +675,7 @@ export function useVocabulary() {
     let noteCount = 0;
     let chunkCount = 0;
     let failedChunk: number | null = null;
+    if (silent) hookPageLeave();
     if (!silent) {
       working.value = true;
       ankiProgress.value = { phase: 'reading', done: 0, total: 0 };
@@ -897,6 +928,9 @@ export function useVocabulary() {
       }
       return { matched: outcome.matched, ambiguous: outcome.ambiguous, unmatched: outcome.unmatched };
     } catch (error) {
+      // A background refresh cut off by leaving the page got no answer, not an error; the next visit refreshes again.
+      const gotResponse = typeof (error as { status?: unknown } | null)?.status === 'number';
+      if (silent && pageLeaving && !gotResponse && !(error instanceof AnkiImportFailedError)) return null;
       // Silent (background) refreshes report too, so a sync that breaks for readers who never open the page shows up.
       captureVocabEvent('vocabulary_import_failed', {
         source: 'anki',

@@ -33,7 +33,7 @@ vi.stubGlobal('useFeatureNudges', () => ({ afterVocabImport }));
 const fetchMock = vi.fn();
 vi.stubGlobal('$fetch', fetchMock);
 
-import { useVocabulary, type VocabularyOverview } from './useVocabulary';
+import { setPageLeavingForTest, useVocabulary, type VocabularyOverview } from './useVocabulary';
 
 function makeOverview(overrides: Partial<VocabularyOverview> = {}): VocabularyOverview {
   return {
@@ -569,6 +569,42 @@ describe('useVocabulary', () => {
       expect.anything(),
       expect.objectContaining({ toastKey: false }),
     );
+  });
+
+  test('does not report a silent Anki refresh cut off by leaving the page', async () => {
+    const vocab = useVocabulary();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(async (_url: string, init?: { body?: string }) => {
+        const req = JSON.parse(init?.body ?? '{}') as { action: string };
+        if (req.action === 'findCards') return { ok: true, json: async () => ({ result: [1], error: null }) };
+        return {
+          ok: true,
+          json: async () => ({
+            result: [{ cardId: 1, note: 1, interval: 3, reps: 2, queue: 2, fields: { Expression: { value: '猫' } } }],
+            error: null,
+          }),
+        };
+      }),
+    );
+    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    setPageLeavingForTest(true);
+
+    try {
+      const res = await vocab.importFromAnkiConnect({
+        serverAddress: 'http://127.0.0.1:8765',
+        decksQuery: 'deck:Mining',
+        wordField: 'Expression',
+        matureIntervalDays: 21,
+        silent: true,
+        incremental: true,
+      });
+      expect(res).toBeNull();
+      expect(posthogCapture).not.toHaveBeenCalledWith('vocabulary_import_failed', expect.anything());
+      expect(handleApiError).not.toHaveBeenCalled();
+    } finally {
+      setPageLeavingForTest(false);
+    }
   });
 
   test('supports text, JPDB, WaniKani imports, bulk marks, dismissing non-words, and clearing a source', async () => {
