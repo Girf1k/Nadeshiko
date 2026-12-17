@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { mount } from '@vue/test-utils';
 import { expect, test, vi } from 'vitest';
-import { reactive } from 'vue';
+import { reactive, shallowRef } from 'vue';
 import Tools from './tools.vue';
 
 test('Tools renders the child page without repeating the site navigation', () => {
@@ -19,6 +19,7 @@ test('Tools renders the child page without repeating the site navigation', () =>
   vi.stubGlobal('useLoginModal', () => ({ openLoginModal }));
   vi.stubGlobal('useLocalePath', () => (p: string) => `/es${p}`);
   vi.stubGlobal('navigateTo', navigate);
+  vi.stubGlobal('useCardHealthSession', () => shallowRef(null));
   const page = mount(Tools, { global: { stubs: { NuxtPage: true } } });
   expect(meta.mock.calls[0]?.[0].layout).toBeUndefined();
   expect(page.find('nuxt-page-stub').exists()).toBe(true);

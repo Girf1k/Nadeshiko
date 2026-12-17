@@ -6,7 +6,7 @@ afterEach(() => {
 });
 
 test('requestRescueQuota sends GET without operation and POST with operation', async () => {
-  const quota = { unlimited: false, allowed: true, remaining: 3, limit: 5, resetAtUtc: '2026-12-20T00:00:00Z' };
+  const quota = { unlimited: false, allowed: true, remaining: 3, limit: 10, resetAtUtc: '2026-12-20T00:00:00Z' };
   const fetchMock = vi.fn().mockResolvedValue(quota);
   vi.stubGlobal('$fetch', fetchMock);
 

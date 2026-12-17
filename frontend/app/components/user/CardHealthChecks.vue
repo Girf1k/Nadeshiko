@@ -2,28 +2,36 @@
 import { CARD_HEALTH_EXAMPLE_BATCH_SIZE } from '@brigadasos/nadeshiko-shared/smartSearchAccess';
 import type { HealthPreferences, HealthReport } from '~/utils/cardHealthSync';
 import { rescueState } from '~/utils/leechMetadata';
-import { exampleCache, saveEditedExample } from '~/utils/cardHealthCache';
+import { openAnalysisCache, saveEditedAnalysis, type AnalysisCache, type ExampleAnalysis } from '~/utils/cardHealthCache';
+import { assessAnalysis, loadCardHealthVocabulary, type CardHealthVocabulary } from '~/utils/cardHealthVocabulary';
 import CardHealthSetup from './CardHealthSetup.vue';
 import CardHealthTable from './CardHealthTable.vue';
 import type { HealthSession, QueueScan } from '~/utils/liveLeeches';
 import { ankiStore, type AnkiNoteSnapshot } from '~/stores/anki';
 import {
-  contentChecks, createAudit, createHealthCache, mappings,
-  type Assessment, type Example, type Check, type HealthNote, summarizeNote, type HealthRow, type ReviewInfo,
+  contentChecks, createAudit, createHealthCache, healthOverview, mappings,
+  type Availability, type HealthOverview, type Assessment, type Example, type Check, type HealthNote, summarizeNote, type HealthRow, type ReviewInfo,
 } from '~/utils/cardHealth';
 
 const props = defineProps<{
   initialNote?: string;
+  availability?: (row: HealthRow) => boolean;
+  availabilityMessage?: string;
+  availabilityOf?: (row: HealthRow) => Availability;
   vocabularyRevision?: number; decks: string; canCheckDifficulty: boolean; known: number; account: string | null; mobile: boolean; view: string;
   progressFilter?: string | null; reviews?: ReviewInfo[]; snapshots?: Record<number, AnkiNoteSnapshot | null>;
   accountReport?: HealthReport; syncUnavailable?: boolean;
+  /** The page is still asking which cards have scenes: show loading rows instead of an empty message. */
+  availabilityPending?: boolean;
   restoredTable?: HealthSession['table'];
   awaitingSource?: boolean;
-  changedNote?: AnkiNoteSnapshot | null; queueScan?: QueueScan | null; offline?: boolean; indexing?: boolean; undoDisabled?: boolean; refresh?: number; snapshotTime?: number;
+  changedNote?: AnkiNoteSnapshot | null; queueScan?: QueueScan | null; offline?: boolean; indexing?: boolean; progressLabel?: string | null; undoDisabled?: boolean; refresh?: number; snapshotTime?: number;
 }>();
 const emit = defineEmits<{
-  report: [report: HealthReport]; rescue: [row: HealthRow]; open: [id: number]; showIssues: [view: 'issues' | 'difficult']; attention: [count: number | null]; difficult: [count: number | null]; total: [count: number | null]; issues: [count: number | null]; review: [wordId: number, sequence: number[]];
+  attentionRows: [rows: HealthRow[]]; candidates: [rows: HealthRow[]]; sequence: [ids: number[]];
+  report: [report: HealthReport]; rescue: [row: HealthRow]; open: [id: number]; showIssues: [view: 'issues' | 'difficult']; attention: [count: number | null]; due: [count: number | null]; difficult: [count: number | null]; total: [count: number | null]; issues: [count: number | null]; review: [wordId: number, sequence: number[]];
   undo: [id: number]; visible: [ids: number[], recent: boolean, historyIds: number[]]; stop: []; progress: [value: string | null];
+  overview: [value: HealthOverview | null];
 }>();
 const { t } = useI18n();
 const localePath = useLocalePath();
@@ -62,7 +70,8 @@ const disabled = ref<Check[]>([]);
 const checks: Check[] = ['word', ...contentChecks];
 const languageChecks: Check[] = ['difficult', 'offTarget'];
 // In memory we can compare exact inputs directly. Across sessions use fingerprints.
-type CheckedExample = { word: string; sentence: string; result: NonNullable<Assessment> };
+// `analysis` does not depend on the vocabulary, so a new vocabulary revision only recomputes `result` from it.
+type CheckedExample = { word: string; sentence: string; result: NonNullable<Assessment>; analysis?: ExampleAnalysis };
 let assessments: Map<number, CheckedExample> | null = null;
 const checked = ref<number | null>(null);
 const unverified = ref(0);
@@ -132,9 +141,19 @@ watch(storageKey, key => {
     if (Array.isArray(saved?.disabled)) disabled.value = contentChecks.filter(k => saved.disabled.includes(k));
   } catch { /* Storage unavailable. */ }
 }, { immediate: true });
-watch([() => props.decks, () => profile.value?.serverAddress, fields, () => props.vocabularyRevision], () => {
+watch([() => props.decks, () => profile.value?.serverAddress, fields], () => {
   clearAssessments();
   reset();
+});
+// Sentence analyses stay valid when the vocabulary changes: recount unknown words from them, keeping the table up.
+watch(() => props.vocabularyRevision, () => {
+  if (!assessments || !rows.value) return;
+  // A result without its analysis (from a synced report) was counted against the old vocabulary.
+  for (const [id, hit] of assessments) if (!hit.analysis) assessments.delete(id);
+  scan?.abort();
+  scan = null;
+  busy.value = false;
+  void run();
 });
 // A quota response may arrive when opening the drawer. Local checks don't depend
 // on that response. Discard language results only if access or vocabulary is lost.
@@ -205,14 +224,21 @@ function publishReport() {
   emit('report', report);
 }
 watch([rows, busy], () => { if (props.account) publishReport(); }, { flush: 'post' });
+type ExampleResult = { present: boolean; unknown: string[]; tokens?: ExampleAnalysis['tokens'] } | null;
+// The vocabulary-independent part of a result. Without `tokens` a difficulty count cannot be redone, so a Plus
+// result that lacks them (an older server) is kept only as a result for this vocabulary revision.
+function analysisOf(result: NonNullable<ExampleResult>): ExampleAnalysis | undefined {
+  if (!props.canCheckDifficulty) return { present: result.present };
+  return Array.isArray(result.tokens) ? { present: result.present, tokens: result.tokens } : undefined;
+}
 async function requestExamples(batch: Example[], signal: AbortSignal) {
-  const { results } = await $fetch<{ results: Assessment[] }>('/v1/user/vocabulary/card-health/examples', {
+  const response = await $fetch<{ analysis?: string; results: ExampleResult[] }>('/v1/user/vocabulary/card-health/examples', {
     method: 'POST', body: { examples: batch.map(({ word, sentence }) => ({ word, sentence })) },
     signal: AbortSignal.any([signal, AbortSignal.timeout(35000)]), retry: 0,
   });
   signal.throwIfAborted();
-  if (results.length !== batch.length) throw new Error('examples');
-  return results;
+  if (response.results?.length !== batch.length) throw new Error('examples');
+  return response;
 }
 
 async function run(manual = false) {
@@ -221,7 +247,9 @@ async function run(manual = false) {
   const queue = !manual ? props.queueScan : null;
   if ((props.indexing && !queue) || busy.value || !current?.model || !fields.value?.word) return;
   cancelEdits();
-  if (manual || (queue && !queue.session?.table)) pageCache.value = createHealthCache();
+  // An automatic refresh (e.g. returning to the tab) keeps the loaded thumbnails: media file names
+  // do not change between scans, and dropping them blanks every row while they reload.
+  if (manual) pageCache.value = createHealthCache();
   // Keep the previous complete table usable while refreshing the same collection.
   error.value = false;
   pending.value = [];
@@ -232,7 +260,7 @@ async function run(manual = false) {
   // Manual mode may display previous results, but only an explicit check may submit new examples.
   const reuse = reusable.value;
   const selected = new Set<Check>(enabled.value.filter(key => includeExamples || reuse || assessments !== null || !languageChecks.includes(key)));
-  if (available('difficult') && (reuse || autoEnabled.value || (manual && props.view === 'difficult') || difficultyRequested.value)) selected.add('difficult');
+  if (available('difficult') && (reuse || autoEnabled.value || (manual && difficultyView.value) || difficultyRequested.value)) selected.add('difficult');
   if ((includeExamples || reuse) && selected.has('difficult')) difficultyRequested.value = true;
   checkingSentences.value = includeExamples;
   if (includeExamples) sentenceError.value = null;
@@ -318,7 +346,8 @@ async function run(manual = false) {
       try {
         const names = await invoke<string[]>('getMediaFilesNames', { pattern: '*' });
         if (!Array.isArray(names)) throw new Error('media');
-        files = new Set(names.map(name => name.normalize('NFC')));
+        // Lower case too: see hasMediaFile.
+        files = new Set(names.flatMap(name => [name.normalize('NFC'), name.normalize('NFC').toLowerCase()]));
       } catch {
         signal.throwIfAborted();
         pending.value.push('missing');
@@ -383,49 +412,83 @@ async function run(manual = false) {
     if (includeExamples || assessments || reuse) {
       const next = new Map<number, CheckedExample>();
       const scope = assessmentScope.value;
-      const cache = includeExamples && props.account && props.vocabularyRevision != null && !assessments
-        ? await exampleCache(scope, props.vocabularyRevision, audit.examples, signal) : undefined;
-      signal.throwIfAborted();
-      const remote = reuse ? new Map(reuse.rows.map(row => [row.id, row])) : undefined;
-      const missing = audit.examples.filter(example => {
-        const hit = assessments?.get(example.id);
-        const row = remote?.get(example.id);
-        const shared = row?.present != null && row.unknown && row.word.replace(/\s/g, '') === example.word && row.sentence === example.sentence
-          ? { present: row.present, unknown: row.unknown } : undefined;
-        const result = hit && hit.word === example.word && hit.sentence === example.sentence ? hit.result : cache?.get(example.id) ?? shared;
-        if (!result) return true;
-        next.set(example.id, { word: example.word, sentence: example.sentence, result });
-        audit.assess(example, result);
-        return false;
-      });
-      // Reuse matching examples and retry only missing batches.
-      if (includeExamples) {
-        for (let start = 0; start < missing.length; start += CARD_HEALTH_EXAMPLE_BATCH_SIZE) {
+      let vocabulary: CardHealthVocabulary | null = null;
+      let cache: AnalysisCache | undefined;
+      if (props.account) {
+        try {
+          vocabulary = await loadCardHealthVocabulary(signal);
+          // Fingerprinting the deck is the costly part: skip it when every example is already in memory.
+          const unseen = audit.examples.some(example => {
+            const hit = assessments?.get(example.id);
+            return !hit || hit.word !== example.word || hit.sentence !== example.sentence;
+          });
+          if (unseen) cache = await openAnalysisCache(scope, vocabulary.analysis, audit.examples, signal);
+        } catch {
+          // Without the version or the sets, fall back to asking the server for every example.
           signal.throwIfAborted();
-          const batch = missing.slice(start, start + CARD_HEALTH_EXAMPLE_BATCH_SIZE);
-          progress.value = t('cardHealth.sentences') + ' · ' + (start + batch.length) + ' / ' + missing.length;
-          try {
-            const results = await requestExamples(batch, signal);
-            batch.forEach((example, i) => {
-              const result = results[i];
-              if (!result) return;
-              next.set(example.id, { word: example.word, sentence: example.sentence, result });
-              audit.assess(example, result);
-            });
-          } catch (err) {
-            signal.throwIfAborted();
-            sentenceError.value = (err as { status?: number } | null)?.status ?? 0;
-            break;
-          }
+          vocabulary = null;
         }
       }
-      signal.throwIfAborted();
-      if (cache) void cache.save(next);
-      else if (includeExamples && props.account && props.vocabularyRevision != null &&
-        (missing.length || assessments?.size !== next.size)) {
-        void exampleCache(scope, props.vocabularyRevision, audit.examples, signal)
-          .then(current => current?.save(next)).catch(() => {});
+      const sets = vocabulary?.sets ?? null;
+      // A difficulty count needs the words of the sentence and the reader's vocabulary to count them against.
+      const usable = (analysis: ExampleAnalysis | undefined) =>
+        analysis && vocabulary && (!props.canCheckDifficulty || (!!analysis.tokens && !!sets)) ? analysis : undefined;
+      const remember = (example: Example, result: NonNullable<Assessment>, analysis?: ExampleAnalysis) => {
+        next.set(example.id, { word: example.word, sentence: example.sentence, result, analysis });
+        audit.assess(example, result);
+      };
+      try {
+        const remote = reuse ? new Map(reuse.rows.map(row => [row.id, row])) : undefined;
+        const missing = audit.examples.filter(example => {
+          const hit = assessments?.get(example.id);
+          if (hit && hit.word === example.word && hit.sentence === example.sentence) {
+            const analysis = usable(hit.analysis);
+            // An analysis that cannot be recounted (no sets this time) may be stale: analyze it again.
+            if (hit.analysis && !analysis) return true;
+            remember(example, analysis ? assessAnalysis(analysis, sets) : hit.result, hit.analysis);
+            return false;
+          }
+          const cached = usable(cache?.get(example.id));
+          if (cached) {
+            remember(example, assessAnalysis(cached, sets), cached);
+            return false;
+          }
+          const row = remote?.get(example.id);
+          if (row?.present != null && row.unknown && row.word.replace(/\s/g, '') === example.word && row.sentence === example.sentence) {
+            remember(example, { present: row.present, unknown: row.unknown });
+            return false;
+          }
+          return true;
+        });
+        // Only new or edited examples reach the server. Each batch is kept as it arrives, so leaving the page
+        // part way loses nothing already analyzed.
+        if (includeExamples) {
+          for (let start = 0; start < missing.length; start += CARD_HEALTH_EXAMPLE_BATCH_SIZE) {
+            signal.throwIfAborted();
+            const batch = missing.slice(start, start + CARD_HEALTH_EXAMPLE_BATCH_SIZE);
+            progress.value = t('cardHealth.sentences') + ' · ' + (start + batch.length) + ' / ' + missing.length;
+            try {
+              const response = await requestExamples(batch, signal);
+              if (response.analysis) cache?.adopt(response.analysis);
+              batch.forEach((example, i) => {
+                const result = response.results[i];
+                if (!result) return;
+                const analysis = analysisOf(result);
+                if (analysis) cache?.put(example.id, analysis);
+                remember(example, { present: result.present, unknown: result.unknown }, analysis);
+              });
+              void cache?.flush();
+            } catch (err) {
+              signal.throwIfAborted();
+              sentenceError.value = (err as { status?: number } | null)?.status ?? 0;
+              break;
+            }
+          }
+        }
+      } finally {
+        void cache?.flush({ force: true });
       }
+      signal.throwIfAborted();
       if (selected.has('difficult')) {
         for (const [id, hit] of next) {
           const row = summaries.get(id);
@@ -535,13 +598,31 @@ function rowFor(noteId: number): HealthRow | undefined {
   return collection.value.find(row => row.id === noteId);
 }
 defineExpose({ unknownFor, rowFor, preferences, applyPreferences, clearAnalysis });
-const difficultyView = computed(() => props.view === 'difficult');
-const collectionView = computed(() => ['attention', 'cards', 'difficult'].includes(props.view));
+const issueView = computed(() => props.view === 'issues');
+const selectedIssue = ref<Check | null>(null);
+// Difficult sentences live in Cleanup as one more filter. A card only needs
+// attention when it is failed in review, whatever its other issues.
+const difficultyView = computed(() => props.view === 'difficult' || (issueView.value && selectedIssue.value === 'difficult'));
+const collectionView = computed(() => ['attention', 'due', 'cards', 'difficult'].includes(props.view));
 const difficult = computed(() => collection.value.filter(row => row.issues.some(issue => issue.key === 'difficult')));
-const affected = computed(() => collection.value.filter(row => row.issues.some(issue => issue.key !== 'difficult')));
-const attention = computed(() => collection.value.filter(row => row.issues.length ||
-  (row.review && (row.review.queued || row.review.status !== 'rescued' || rescueState(row.review.followUp) === 'attention'))));
-watch(() => hasRows.value ? attention.value.length : null, count => emit('attention', count), { immediate: true });
+const affected = computed(() => collection.value.filter(row => row.issues.length));
+// A rescued card leaves the list until it fails again: its lapse count never goes down.
+const attention = computed(() => collection.value.filter(row =>
+  row.review && (!row.review.updatedAt || rescueState(row.review.followUp) === 'attention')));
+const due = computed(() => attention.value.filter(row => row.review?.urgency === 0 || row.review?.urgency === 1));
+watch(attention, rows => emit('attentionRows', rows), { immediate: true });
+watch(() => {
+  if (!hasRows.value) return null;
+  if (!props.availabilityOf) return attention.value.length;
+  let count = 0;
+  for (const row of attention.value) {
+    const state = props.availabilityOf(row);
+    if (state === 'checking') return null;
+    if (state === 'ready') count++;
+  }
+  return count;
+}, count => emit('attention', count), { immediate: true });
+watch(() => hasRows.value && attention.value.some(row => row.review?.urgency != null) ? due.value.length : null, count => emit('due', count), { immediate: true });
 watch(() => offlineReport.value?.checked != null || (difficultyRequested.value && checked.value !== null && rows.value && (!unverified.value || difficult.value.length))
   ? difficult.value.length : null, count => emit('difficult', count), { immediate: true });
 // Count the same union as All, independently of pagination or the active tab.
@@ -559,9 +640,11 @@ const total = computed(() => {
 });
 watch(total, count => emit('total', count));
 watch(() => hasRows.value ? affected.value.length : null, count => emit('issues', count));
+// The summary above the tabs: the whole collection, whatever tab or page is open.
+watch(() => hasRows.value && total.value != null
+  ? healthOverview(collection.value, new Set(attention.value.map(row => row.id)), total.value) : null,
+count => emit('overview', count), { immediate: true });
 
-const issueView = computed(() => props.view === 'issues');
-const selectedIssue = ref<Check | null>(null);
 const sentenceFilter = computed(() => difficultyView.value || (issueView.value && selectedIssue.value === 'offTarget'));
 const breakdown = computed(() => {
   const totals = new Map<Check, number>();
@@ -569,7 +652,7 @@ const breakdown = computed(() => {
     for (const { key } of row.issues) totals.set(key, (totals.get(key) ?? 0) + 1);
   }
   // Opted-in sentence filters remain discoverable before a scan and at zero.
-  const filters = languageChecks.filter(key => key !== 'difficult' && enabled.value.includes(key));
+  const filters = languageChecks.filter(key => key === 'difficult' ? !!fields.value?.sentence.length && !!fields.value.word : enabled.value.includes(key));
   const local = [...totals].filter(([key]) => !languageChecks.includes(key)).sort((a, b) => b[1] - a[1]);
   return [...filters.map(key => [key, totals.get(key) ?? 0] as const), ...local];
 });
@@ -577,14 +660,20 @@ watch(() => props.view, view => { if (view !== 'issues') selectedIssue.value = n
 watch(() => selectedIssue.value && breakdown.value.some(([key]) => key === selectedIssue.value), exists => {
   if (exists === false) selectedIssue.value = null;
 });
-const displayRows = computed(() => {
+const unfilteredRows = computed(() => {
   if (props.view === 'attention') return attention.value;
+  if (props.view === 'due') return due.value;
   if (difficultyView.value) return difficult.value;
   if (props.view === 'cards') return collection.value;
   if (!issueView.value) return collection.value.filter(row => row.review?.status === props.view);
   if (!selectedIssue.value) return affected.value;
   return affected.value.filter(row => row.issues.some(issue => issue.key === selectedIssue.value));
 });
+
+const rescueRows = computed(() => ['attention', 'due', 'leeches', 'risk', 'issues'].includes(props.view) ? unfilteredRows.value : null);
+watch(rescueRows, rows => emit('candidates', rows ?? []), { immediate: true });
+const displayRows = computed(() => rescueRows.value && props.availability
+  ? rescueRows.value.filter(props.availability) : unfilteredRows.value);
 
 function cancelCheck() {
   if (autoEnabled.value) paused.value = true;
@@ -651,9 +740,12 @@ async function checkEdit(snap: AnkiNoteSnapshot) {
   editsInFlight.set(snap.noteId, controller);
   const { signal } = controller;
   try {
-    const [result] = await requestExamples([example], signal);
-    if (!result || !rows.value || !assessments || !autoEnabled.value || busy.value) return;
-    assessments.set(example.id, { word: example.word, sentence: example.sentence, result });
+    const response = await requestExamples([example], signal);
+    const [answer] = response.results;
+    if (!answer || !rows.value || !assessments || !autoEnabled.value || busy.value) return;
+    const result = { present: answer.present, unknown: answer.unknown };
+    const analysis = analysisOf(answer);
+    assessments.set(example.id, { word: example.word, sentence: example.sentence, result, analysis });
     checked.value = assessments.size;
     unverified.value = Math.max(0, unverified.value - 1);
     if (!unverified.value) sentenceError.value = null;
@@ -664,8 +756,8 @@ async function checkEdit(snap: AnkiNoteSnapshot) {
     }
     const next = { ...updated, issues, unknown: result.present ? result.unknown : undefined };
     rows.value = rows.value.map(row => row.id === next.id ? next : row);
-    if (props.account && props.vocabularyRevision != null) {
-      void saveEditedExample(assessmentScope.value, props.vocabularyRevision, example, result);
+    if (props.account && response.analysis && analysis) {
+      void saveEditedAnalysis(assessmentScope.value, response.analysis, example, analysis);
     }
   } catch (err) {
     if (!signal.aborted) sentenceError.value = (err as { status?: number } | null)?.status ?? 0;
@@ -718,12 +810,12 @@ const showPartialMapping = computed(
   <section class="space-y-5" data-testid="health-checks">
     <fieldset v-if="issueView && breakdown.length" :aria-label="t('cardHealth.checks')"
       class="issue-breakdown flex flex-wrap gap-2" data-testid="issue-breakdown">
-      <button type="button" class="nd-btn !h-8 !rounded-full !px-3 !text-xs" :aria-pressed="!selectedIssue"
+      <button type="button" class="nd-btn !h-8 !px-3 !text-xs" :aria-pressed="!selectedIssue"
         data-testid="issue-all" @click="selectedIssue = null">
         {{ t('cardHealth.allIssues') }}
       </button>
       <button v-for="[key, count] in breakdown" :key="key" type="button" :data-testid="'issue-' + key"
-        class="nd-btn !h-auto min-h-8 max-w-full !whitespace-normal !rounded-full !px-3 !py-1 !text-xs"
+        class="nd-btn !h-auto min-h-8 max-w-full !whitespace-normal !px-3 !py-1 !text-xs"
         :aria-pressed="selectedIssue === key" @click="selectedIssue = selectedIssue === key ? null : key">
         {{ label(key) }}
         <span v-if="!languageChecks.includes(key) || count || (checked !== null && !unverified)" class="tabular-nums text-ink-muted">{{ count }}</span>
@@ -757,10 +849,17 @@ const showPartialMapping = computed(
     <p v-if="offlineReport?.unverified && sentenceFilter" role="status" class="nd-settings-row-desc">
       {{ t('cardHealth.unchecked', { n: offlineReport.unverified }) }}
     </p>
+    <!-- While the first read loads, the filters sit above its loading rows, where the list will be. -->
+    <div v-if="$slots.filters && !controls && firstRead" class="flex flex-wrap items-center justify-end gap-2">
+      <slot name="filters" />
+    </div>
     <template v-if="controls || collectionView || issueView">
       <div v-if="firstRead" class="nd-settings-group" aria-busy="true" data-testid="health-first-read">
-        <div class="nd-settings-item flex items-center gap-2 text-sm text-ink-muted">
+        <!-- The first read of a large collection takes a while: say what is happening and how far it got. -->
+        <div class="nd-settings-item flex items-center gap-2 text-sm text-ink-muted" role="status">
+          <span class="size-2 shrink-0 rounded-full bg-emerald-400 motion-safe:animate-pulse" aria-hidden="true" />
           {{ t(indexing && !queueScan ? 'vocabulary.ankiDetect.checking' : 'cardHealth.readingCards') }}
+          <span v-if="progressLabel" class="ms-auto tabular-nums text-ink" data-testid="first-read-progress">{{ progressLabel }}</span>
         </div>
         <div v-for="n in 5" :key="n" aria-hidden="true" class="nd-settings-item flex items-center gap-5 motion-safe:animate-pulse">
           <div class="w-1/4 space-y-2">
@@ -786,7 +885,7 @@ const showPartialMapping = computed(
           <NuxtLink class="nd-btn shrink-0" :to="localePath('/tools/anki')">{{ t('mining.leeches.openAnkiSetup') }}</NuxtLink>
         </template>
       </UiCallout>
-      <CardHealthSetup v-else-if="(view === 'cards' || view === 'attention') && !collection.length && !offline && !mobile && !busy && !indexing && !error && rows && !displayRows.length" step="empty" />
+      <CardHealthSetup v-else-if="(view === 'cards' || view === 'attention' || view === 'due') && !collection.length && !offline && !mobile && !busy && !indexing && !error && rows && !displayRows.length" step="empty" />
       <UiCallout
         v-if="showPartialMapping"
         variant="warning"
@@ -814,6 +913,8 @@ const showPartialMapping = computed(
         v-if="error && !firstRead && !offline && !indexing"
         variant="danger"
         role="alert"
+        :title="t('cardHealth.failedTitle')"
+        data-testid="health-scan-failed"
         class="mb-4"
       >
         <p>{{ t('cardHealth.failed') }}</p>
@@ -824,17 +925,32 @@ const showPartialMapping = computed(
       <p v-if="pending.length" role="status" class="nd-settings-row-desc">
         {{ t('cardHealth.unavailable') }} · {{ pending.filter(key => enabled.includes(key)).map(label).join(', ') }}
       </p>
-      <p v-if="skipped" class="nd-settings-row-desc">{{ t('cardHealth.skipped', { n: skipped }) }}</p>
+      <p v-if="skipped && issueView" class="nd-settings-row-desc">{{ t('cardHealth.skipped', { n: skipped }) }}</p>
     </template>
-    <div v-if="$slots.filters && !controls && !(displayRows.length || (issueView && !sentenceFilter && rows?.length && affected.length) || view === 'rescued')" class="flex flex-wrap items-center justify-end gap-2">
+    <div v-if="$slots.filters && !controls && !firstRead && !(displayRows.length || (issueView && !sentenceFilter && rows?.length && affected.length) || view === 'rescued')" class="flex flex-wrap items-center justify-end gap-2">
       <slot name="filters" />
     </div>
-    <p v-if="((issueView && !affected.length && !sentenceFilter) || (view === 'attention' && collection.length && !attention.length) || (difficultyView && offlineReport?.checked != null && !offlineReport.unverified && !difficult.length)) && hasRows && !error && !busy && !indexing" class="nd-settings-group p-6 text-center text-sm text-ink-muted" role="status">
+    <!-- One list at a time: while the first read shows its loading rows, nothing else stands in for the list. -->
+    <div v-if="!firstRead && !issueView && rescueRows?.length && !displayRows.length && availabilityPending"
+      class="nd-settings-group" aria-busy="true" data-testid="availability-pending">
+      <div v-for="n in 5" :key="n" aria-hidden="true" class="nd-settings-item flex items-center gap-5 motion-safe:animate-pulse">
+        <div class="w-1/4 space-y-2">
+          <div class="h-3 w-2/3 rounded bg-surface-lift" />
+          <div class="h-2 w-1/2 rounded bg-surface-lift" />
+        </div>
+        <div class="h-[4.5rem] w-32 shrink-0 rounded-lg bg-surface-lift" />
+        <div class="h-3 flex-1 rounded bg-surface-lift" />
+        <div class="size-7 rounded-lg bg-surface-lift" />
+      </div>
+    </div>
+    <p v-else-if="!firstRead && !issueView && rescueRows?.length && !displayRows.length && availabilityMessage" role="status"
+      class="nd-settings-group p-6 text-center text-sm text-ink-muted">{{ availabilityMessage }}</p>
+    <p v-else-if="((issueView && !affected.length && !sentenceFilter) || ((view === 'attention' || view === 'due') && collection.length && !displayRows.length) || (difficultyView && offlineReport?.checked != null && !offlineReport.unverified && !difficult.length)) && hasRows && !error && !busy && !indexing" class="nd-settings-group p-6 text-center text-sm text-ink-muted" role="status">
       {{ t('cardHealth.noIssues') }}
     </p>
     <CardHealthTable :initial-note="initialNote" v-else-if="!controls && (displayRows.length || (issueView && !sentenceFilter && rows?.length && affected.length) || view === 'rescued')" :key="view"
-      :offline="offline || mobile" :progress-filter="progressFilter" @rescue="$emit('rescue', $event)" :preference-key="storageKey + ':' + view" :cache="pageCache" :indexing="indexing" :view="view" :rows="displayRows" :model="profile?.model ?? ''" :selected-issue="selectedIssue" :undo-disabled="undoDisabled"
-      @open="$emit('open', $event)" @review="(id, sequence) => $emit('review', id, sequence)"
+      :availability-of="issueView ? availabilityOf : undefined" :offline="offline || mobile" :progress-filter="progressFilter" @rescue="$emit('rescue', $event)" :preference-key="storageKey + ':' + view" :cache="pageCache" :indexing="indexing" :view="view" :rows="displayRows" :model="profile?.model ?? ''" :selected-issue="selectedIssue" :undo-disabled="undoDisabled"
+      @sequence="$emit('sequence', $event)" @open="$emit('open', $event)" @review="(id, sequence) => $emit('review', id, sequence)"
       @undo="$emit('undo', $event)" @page="visibleNotes = $event" @visible="(ids, recent, historyIds) => $emit('visible', ids, recent, historyIds)" @stop="$emit('stop')">
       <template #summary><slot name="summary" /></template>
       <template #filters><slot name="filters" /></template>

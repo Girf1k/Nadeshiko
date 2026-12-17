@@ -200,6 +200,15 @@ interface IField {
   value: string;
 }
 
+/** Which kana placeholder the profile's fields use for the word's reading, for analytics. */
+function readingScriptOf(fields: IField[]): 'hiragana' | 'katakana' | 'source' | null {
+  const values = fields.map((field) => field.value ?? '').join(' ');
+  if (values.includes('{word-reading-hiragana}')) return 'hiragana';
+  if (values.includes('{word-reading-katakana}')) return 'katakana';
+  if (values.includes('{word-reading}')) return 'source';
+  return null;
+}
+
 export interface AnkiProfile {
   id: string;
   name: string;
@@ -692,7 +701,15 @@ export const ankiStore = defineStore('anki', {
      */
     async addResultToAnki(
       sentence: SearchResult,
-      options: { noteId?: number; method?: string; word?: MinedWord; create?: boolean; wordFields?: boolean } = {},
+      options: {
+        noteId?: number;
+        method?: string;
+        word?: MinedWord;
+        create?: boolean;
+        wordFields?: boolean;
+        /** Batch sends report their own progress: no "adding" and "added" toasts per card. Errors still show. */
+        quiet?: boolean;
+      } = {},
     ): Promise<boolean> {
       const { noteId: id, method, word: minedWord } = options;
       /**
@@ -752,7 +769,7 @@ export const ankiStore = defineStore('anki', {
       }
 
       try {
-        useToastInfo($i18n.t('anki.toast.miningCard'));
+        if (!options.quiet) useToastInfo($i18n.t('anki.toast.miningCard'));
 
         let cardID = id;
 
@@ -1207,9 +1224,13 @@ export const ankiStore = defineStore('anki', {
           // sentence's own form. Null when no word fields were written.
           word_form: withWordFields ? (minedWord?.form ?? null) : null,
           has_pitch_audio: Boolean(mediaResults.wordAudio?.result),
+          // Profile options from 3.1.0, read at export time so adoption shows where it matters.
+          custom_tag_count: profile.tags?.length ?? 0,
+          export_volume: profile.exportVolume ?? 100,
+          reading_script: readingScriptOf(profile.fields),
         });
 
-        useToastSuccess($i18n.t('anki.toast.cardAdded'));
+        if (!options.quiet) useToastSuccess($i18n.t('anki.toast.cardAdded'));
         // After the toast, not instead of it. A throw here must not report the export as failed.
         try {
           useFeatureNudges().afterAnkiExport();
@@ -1342,6 +1363,8 @@ export const ankiStore = defineStore('anki', {
       allowedFieldKeys?: readonly string[];
       removeLeechTag?: boolean;
       unsuspendCards?: boolean;
+      /** Replace the word's audio too: the field mapped to `{word-audio}` gets this recording. */
+      wordAudio?: { fieldKey: string; url: string; filename: string };
     }): Promise<LeechUndoRecord | null> {
       const profile = this.activeProfile;
       if (!profile) return null;
@@ -1355,7 +1378,8 @@ export const ankiStore = defineStore('anki', {
       const targetFields = sentenceFields.filter(
         (f) => f.key in snapshot.fields && (!allowedSet || allowedSet.has(f.key)),
       );
-      if (targetFields.length === 0) return null;
+      const wordAudio = options.wordAudio && options.wordAudio.fieldKey in snapshot.fields ? options.wordAudio : null;
+      if (targetFields.length === 0 && !wordAudio) return null;
 
       const needsImage = targetFields.some((f) => f.value.includes('{image}'));
       const needsAudio = targetFields.some((f) => f.value.includes('{sentence-audio}'));
@@ -1383,6 +1407,19 @@ export const ankiStore = defineStore('anki', {
         audio: null,
       };
       const mediaRequests: Promise<void>[] = [];
+      let storedWordAudio: string | null = null;
+      if (wordAudio) {
+        // By URL, like an export: AnkiConnect fetches the public recording itself.
+        mediaRequests.push(
+          this.executeAction('storeMediaFile', { filename: wordAudio.filename, url: wordAudio.url })
+            .then((r) => {
+              storedWordAudio = (r as StoreMediaResult)?.result ?? null;
+            })
+            .catch((error: unknown) => {
+              reportError('anki:store-word-audio-failed', error, { headword: options.headword });
+            }),
+        );
+      }
 
       if (needsImage && options.sentence.segment.urls.imageUrl) {
         mediaRequests.push(
@@ -1446,6 +1483,10 @@ export const ankiStore = defineStore('anki', {
         mediaResults,
         options.mediaTitle,
       );
+      if (wordAudio && storedWordAudio) {
+        fieldsNew[wordAudio.fieldKey] = `[sound:${storedWordAudio}]`;
+        previousFields[wordAudio.fieldKey] = snapshot.fields[wordAudio.fieldKey] ?? '';
+      }
       if (Object.keys(fieldsNew).length === 0) return null;
       const expectedDigest = globalThis.crypto?.subtle ? await fieldDigest(fieldsNew) : undefined;
 
@@ -1512,6 +1553,34 @@ export const ankiStore = defineStore('anki', {
         if (!suspended?.result || suspended.error) return false;
       }
       return true;
+    },
+
+    /**
+     * Put back the fields a note had before its first rescue. Leaves tags and suspension alone, and
+     * reports how many media files the original uses that Anki no longer has.
+     */
+    async restoreOriginalNote(noteId: number, fields: Record<string, string>): Promise<{ missing: number } | null> {
+      const profile = this.activeProfile;
+      const current = await this.getNoteSnapshot(noteId);
+      const keys = Object.keys(fields);
+      if (!profile || profile !== this.activeProfile || current?.noteId !== noteId || !keys.length) return null;
+      if (!keys.every((key) => Object.hasOwn(current.fields, key))) return null;
+      const write = await this.executeAction('updateNoteFields', { note: { id: noteId, fields } });
+      if (!write || write.error) return null;
+      const files = new Set<string>();
+      for (const value of Object.values(fields)) {
+        for (const match of value.matchAll(/\[sound:([^\]]+)\]/g)) files.add(match[1]!);
+        for (const match of value.matchAll(/<img[^>]*\ssrc=["']?([^"'\s>]+)/gi)) files.add(match[1]!);
+      }
+      let missing = 0;
+      for (const file of files) {
+        // getMediaFilesNames misses files Anki has not indexed yet; retrieveMediaFile answers false only when it is gone.
+        const found = await this.executeAction('retrieveMediaFile', { filename: file }, { silent: true }).catch(
+          () => null,
+        );
+        if (found && !found.error && found.result === false) missing++;
+      }
+      return { missing };
     },
 
     async migrateFromLocalStorage() {

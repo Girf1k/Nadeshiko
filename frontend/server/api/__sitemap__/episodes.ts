@@ -1,6 +1,6 @@
 import type { SitemapUrlInput } from '#sitemap/types';
 import { env } from '~~/config/env';
-import { buildMediaPath } from '~/utils/routes';
+import { buildMediaPath, episodeListPath, mediaEpisodePrepPath } from '~/utils/routes';
 import { getSitemapLocale, localizeSitemapPath } from './utils';
 
 // Episode pages expose corpus permalinks at catalogue-sized cost. Read actual episode numbers: movies/specials
@@ -33,12 +33,19 @@ export default defineSitemapEventHandler(async (event) => {
           // In reader-serving workers, one unreachable title must not empty the whole sitemap.
           return [];
         }
-        return episodes.map((episodeNumber) => ({
-          loc: localizeSitemapPath(buildMediaPath(title.slug, episodeNumber), locale),
-          // Use real modification times only; invented lastmod values undermine the hint.
-          ...(title.updatedAt ? { lastmod: title.updatedAt } : {}),
+        // Use real modification times only; invented lastmod values undermine the hint.
+        const lastmod = title.updatedAt ? { lastmod: title.updatedAt } : {};
+        const url = (path: string) => ({
+          loc: localizeSitemapPath(path, locale),
+          ...lastmod,
           changefreq: 'weekly' as const,
-        }));
+        });
+        return [
+          ...episodes.map((episodeNumber) => url(buildMediaPath(title.slug, episodeNumber))),
+          // The episode list and each episode's vocabulary page (task 72).
+          url(episodeListPath(title.slug)),
+          ...episodes.map((episodeNumber) => url(mediaEpisodePrepPath(title.slug, episodeNumber))),
+        ];
       }),
     );
     urls.push(...results.flat());

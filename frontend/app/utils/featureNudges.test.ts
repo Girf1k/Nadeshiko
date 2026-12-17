@@ -16,7 +16,7 @@ import {
   readExportCount,
   readFeatureNudge,
   recordFeatureNudgeShown,
-  rescuedThisWeek,
+  rescuedToday,
   shouldOfferCardHealthNudge,
   shouldOfferSmartSearchNudge,
   smartSearchAlreadyUsed,
@@ -188,9 +188,9 @@ describe('inline Plus panels', () => {
   });
 
   it('counts rescues from the quota, and leaves the count unknown when the payload is incomplete', () => {
-    expect(rescuedThisWeek({ remaining: 0, limit: 5 })).toBe(5);
-    expect(rescuedThisWeek({ remaining: 2, limit: 5 })).toBe(3);
-    expect(rescuedThisWeek({ remaining: null, limit: 5 })).toBeNull();
-    expect(rescuedThisWeek(null)).toBeNull();
+    expect(rescuedToday({ remaining: 0, limit: 10 })).toBe(10);
+    expect(rescuedToday({ remaining: 2, limit: 10 })).toBe(8);
+    expect(rescuedToday({ remaining: null, limit: 10 })).toBeNull();
+    expect(rescuedToday(null)).toBeNull();
   });
 });

@@ -23,4 +23,6 @@ export const serverOnlyRoutes: ServerOnlyRoute[] = [
   { method: 'GET', path: '/v1/grammar' },
   { method: 'GET', path: '/v1/grammar/searchable' },
   { method: 'GET', path: '/v1/grammar/{slug}' },
+  { method: 'GET', path: '/v1/media/{mediaPublicId}/episode-stats' },
+  { method: 'GET', path: '/v1/media/{mediaPublicId}/episodes/{episodeNumber}/words' },
 ];

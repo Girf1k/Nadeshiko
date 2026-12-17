@@ -26,6 +26,8 @@ export const AUTH_GATES = [
   'smart_search',
   // Mining hub landing page CTA for signed-out readers.
   'mining',
+  // Saving a word as known from an episode's prep panel.
+  'episode_prep',
 ] as const;
 
 export type AuthGate = (typeof AUTH_GATES)[number];

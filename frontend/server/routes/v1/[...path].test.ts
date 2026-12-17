@@ -1,15 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { proxyToBackend, enforceIpRateLimit } = vi.hoisted(() => ({
+const { proxyToBackend, enforceV1RateLimit } = vi.hoisted(() => ({
   proxyToBackend: vi.fn(),
-  enforceIpRateLimit: vi.fn(),
+  enforceV1RateLimit: vi.fn(),
 }));
 
 vi.mock('~~/server/utils/backendProxy', () => ({ proxyToBackend }));
 vi.mock('~~/server/utils/v1ProxyPolicy', async (importOriginal) => ({
   // Keep the real bucket choice and path checks; only the limiter itself is observed.
   ...(await importOriginal<typeof import('~~/server/utils/v1ProxyPolicy')>()),
-  enforceIpRateLimit,
+  enforceV1RateLimit,
 }));
 vi.mock('h3', async (importOriginal) => {
   const actual = await importOriginal<typeof import('h3')>();
@@ -25,7 +25,13 @@ function request(path: string, method: string) {
   return handler({ url: new URL(`https://nadeshiko.co${path}`), node: { req: { method, url: path } } });
 }
 
-const { v1ApiLimit, v1AuthLimit, v1FeedbackLimit } = await import('~~/server/utils/v1ProxyPolicy');
+const { v1ApiLimit, v1AuthLimit, v1FeedbackLimit, v1LimitFor } = await import('~~/server/utils/v1ProxyPolicy');
+
+/** The bucket the route charged: the real choice for the method and path it handed the limiter. */
+function charged() {
+  const [, method, path] = enforceV1RateLimit.mock.calls.at(-1) as [unknown, string, string];
+  return v1LimitFor(method, path);
+}
 
 describe('the browser /v1 proxy server-only boundary', () => {
   it.each([
@@ -45,7 +51,7 @@ describe('the browser /v1 proxy server-only boundary', () => {
 
 describe('the browser /v1 proxy rate-limit bucket', () => {
   beforeEach(() => {
-    enforceIpRateLimit.mockReset();
+    enforceV1RateLimit.mockReset();
     proxyToBackend.mockReset();
   });
 
@@ -54,23 +60,23 @@ describe('the browser /v1 proxy rate-limit bucket', () => {
     'charges POST %s to the feedback bucket',
     async (path) => {
       await request(path, 'POST');
-      expect(enforceIpRateLimit).toHaveBeenCalledWith(expect.anything(), v1FeedbackLimit);
+      expect(charged()).toBe(v1FeedbackLimit);
     },
   );
 
   it('charges a feedback-token read to the general bucket', async () => {
     await request('/v1/feedback/', 'GET');
-    expect(enforceIpRateLimit).toHaveBeenCalledWith(expect.anything(), v1ApiLimit);
+    expect(charged()).toBe(v1ApiLimit);
   });
 
   it('charges a case-varied auth path to the auth bucket', async () => {
     await request('/v1/Auth/sign-in/magic-link', 'POST');
-    expect(enforceIpRateLimit).toHaveBeenCalledWith(expect.anything(), v1AuthLimit);
+    expect(charged()).toBe(v1AuthLimit);
   });
 
   it('charges a path that resolves to feedback to the feedback bucket before refusing it', async () => {
     await expect(request('/v1/x/%2e%2e/feedback', 'POST')).rejects.toMatchObject({ statusCode: 400 });
-    expect(enforceIpRateLimit).toHaveBeenCalledWith(expect.anything(), v1FeedbackLimit);
+    expect(charged()).toBe(v1FeedbackLimit);
   });
 
   it.each(['/v1/%2e%2e/feedback', '/v1/auth/.%2E/feedback', '/v1/search/%2E', '/v1/a/%2e%2e%2ffeedback'])(

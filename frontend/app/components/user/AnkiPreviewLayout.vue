@@ -22,15 +22,16 @@ const modalProps = computed(() => expanded.value ? {
 <template>
   <component :is="expanded ? BaseModal : 'div'" v-bind="modalProps">
     <div class="flex shrink-0 flex-wrap items-center gap-2" data-testid="anki-preview-controls">
-      <div class="nd-settings-segments nd-settings-inset me-auto">
+      <!-- Every control is 36px: the side switch, the caller's tools, theme and full screen. -->
+      <div class="nd-settings-segments nd-settings-inset me-auto [&>button]:min-h-[1.875rem]">
         <button v-for="side in [false, true]" :key="String(side)" type="button" :aria-pressed="back === side"
           @click="back = side">{{ side ? t('accountSettings.anki.cardBack') : t('accountSettings.anki.cardFront') }}</button>
       </div>
       <slot name="templates" />
-      <button type="button" class="nd-btn !size-8 !p-0" :title="themeLabel" :aria-label="themeLabel" @click="night = !night">
+      <button type="button" class="nd-btn nd-btn-icon" :title="themeLabel" :aria-label="themeLabel" @click="night = !night">
         <UiBaseIcon :path="night ? mdiWhiteBalanceSunny : mdiWeatherNight" size="16" />
       </button>
-      <button type="button" class="nd-btn !size-8 !p-0" :title="expandLabel" :aria-label="expandLabel" @click="expanded = !expanded">
+      <button type="button" class="nd-btn nd-btn-icon" :title="expandLabel" :aria-label="expandLabel" @click="expanded = !expanded">
         <UiBaseIcon :path="expanded ? mdiFullscreenExit : mdiFullscreen" size="18" />
       </button>
     </div>

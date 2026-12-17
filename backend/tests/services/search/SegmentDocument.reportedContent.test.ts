@@ -1,6 +1,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import type { estypes } from '@elastic/elasticsearch';
 import { SegmentDocument } from '@app/services/search/SegmentDocument';
+import { DEFAULT_FILTERS } from '@app/services/search/segmentDocument/searchInputs';
 import { client } from '@config/elasticsearch';
 import { Media } from '@app/models';
 
@@ -67,10 +68,48 @@ async function searchQuery({ mediaWeights = [], segmentIds = [], preferMedia, ..
 
 afterEach(() => {
   vi.spyOn(client, 'search').mockRestore();
+  vi.spyOn(client, 'msearch').mockRestore();
   vi.spyOn(Media, 'getMediaInfoMap').mockRestore();
 });
 
 describe('search, unhandled reports and preferences', () => {
+  it('samples rescue sentences in a single msearch, preserves exclusions and distinguishes failures', async () => {
+    reported.segmentIds = new Set([123]);
+    vi.spyOn(Media, 'getMediaInfoMap').mockResolvedValue({ results: new Map([[1, {}]]) } as unknown as MediaInfoMap);
+    const source = { publicId: 'seg', textJa: '空を見る', mediaId: 1 };
+    const es = vi.spyOn(client, 'msearch').mockResolvedValue({
+      responses: [
+        { status: 200, hits: { hits: [{ _source: source }] } },
+        { status: 503, error: {} },
+        { status: 200, hits: { hits: [] } },
+        { status: 200, timed_out: true, hits: { hits: [] } },
+      ],
+    } as unknown as estypes.MsearchResponse);
+    const spoiler = { term: { mediaId: 8 } };
+    expect(await SegmentDocument.rescueExamples(['空', '雨', '水', '雪'], DEFAULT_FILTERS, [spoiler])).toEqual([
+      [{ publicId: 'seg', textJa: '空を見る' }],
+      null,
+      [],
+      null,
+    ]);
+    expect(es).toHaveBeenCalledTimes(1);
+    const params = es.mock.calls[0]?.[0] as estypes.MsearchRequest;
+    expect(params.searches).toHaveLength(8);
+    expect(params.searches?.[1]).toMatchObject({
+      track_total_hits: false,
+      _source: ['publicId', 'textJa', 'mediaId'],
+      query: {
+        bool: {
+          must_not: expect.arrayContaining([
+            spoiler,
+            HIDE_REPEATS,
+            expect.objectContaining({ ids: expect.anything() }),
+          ]),
+        },
+      },
+    });
+  });
+
   it('leaves the query alone when nothing is reported or preferred', async () => {
     const query = await searchQuery({});
 

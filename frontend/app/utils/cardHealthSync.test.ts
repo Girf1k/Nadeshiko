@@ -30,6 +30,9 @@ test('rescueEvents and restoreRescues round-trip chained undo snapshots and drop
 
   const events = rescueEvents({ 10: now - 1000, 11: now - 500 }, { 10: latest });
   expect(events).toHaveLength(3);
+  // Each rescue carries the fields it replaced; the server keeps the earliest as the original card.
+  expect(events.filter((e) => e.noteId === 10).map((e) => e.original)).toEqual([{ Sentence: 'b' }, { Sentence: 'a' }]);
+  expect(events.find((e) => e.noteId === 11)?.original).toBeUndefined();
 
   const restored = restoreRescues([...events, { noteId: 12, updatedAt: now, headword: '飲', reverted: true }], 's');
   expect(restored.dates[10]).toBe(now - 1000);
@@ -82,4 +85,22 @@ test('healthSync reads, coalesces writes, sends events and resets state on clear
   expect(reset.epoch).toBe(2);
   expect(sync.data.settings).toBeUndefined();
   expect(failed).not.toHaveBeenCalled();
+});
+
+test('clearing history keeps restore available and clearing originals removes it even after a replay', async () => {
+  const fetchMock = vi
+    .fn()
+    .mockResolvedValueOnce({ events: [], states: [], originals: [7] })
+    .mockResolvedValueOnce({ reset: { epoch: 1, history: 1, analysis: 0, all: 0 } })
+    .mockResolvedValueOnce({ reset: { epoch: 2, history: 1, analysis: 0, all: 0 } })
+    .mockResolvedValueOnce({ saved: true });
+  vi.stubGlobal('$fetch', fetchMock);
+  const sync = healthSync('42', 'p1', () => true, vi.fn());
+  await sync.read();
+  await sync.clear('history');
+  expect(sync.originals.has(7)).toBe(true);
+  await sync.clear('originals');
+  expect(sync.originals.size).toBe(0);
+  await sync.events([{ noteId: 7, updatedAt: 100, headword: '水', original: { Sentence: 'old' } }]);
+  expect(sync.originals.size).toBe(0);
 });

@@ -95,14 +95,15 @@ function safeSetHeader(event: H3Event, name: string, value: string): void {
   setResponseHeader(event, name, value);
 }
 
-// Returns an error for the caller to throw and stamps rate-limit headers.
+// Returns an error for the caller to throw and stamps rate-limit headers. `subject` replaces the client address as
+// the bucket key: a signed-in reader's own budget (`user:<id>`), so readers sharing an address do not share one.
 export async function ipRateLimit(
   event: H3Event,
   opts: IpRateLimitOptions,
+  subject?: string,
 ): Promise<null | ReturnType<typeof createError>> {
   const now = Date.now();
-  const ip = clientKey(event);
-  const key = `${opts.route ?? '_'}|${ip}`;
+  const key = `${opts.route ?? '_'}|${subject ?? clientKey(event)}`;
   const bucket = getOrCreate(key, opts.windowMs, now);
   bucket.count += 1;
 
@@ -119,7 +120,7 @@ export async function ipRateLimit(
     const error = createError({
       statusCode: 429,
       statusMessage: 'Too Many Requests',
-      data: { reason: 'ip_rate_limit', route: opts.route ?? null },
+      data: { reason: subject ? 'session_rate_limit' : 'ip_rate_limit', route: opts.route ?? null },
     });
     // Expose `status` alongside h3's `statusCode` for ergonomic callers/tests.
     (error as { status?: number }).status = 429;

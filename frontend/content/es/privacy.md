@@ -4,7 +4,7 @@ description: "Lee la política de privacidad de Nadeshiko para entender cómo re
 ---
 
 # Política de Privacidad
-**Última actualización: 24 de octubre de 2026**
+**Última actualización: 15 de diciembre de 2026**
 
 Esta Política de Privacidad describe nuestras políticas y procedimientos sobre la recopilación, uso y divulgación de su información cuando utiliza nuestro servicio y le informa sobre sus derechos de privacidad y cómo la ley lo protege.
 
@@ -24,6 +24,12 @@ Los datos de uso se recopilan automáticamente al usar el servicio. Estos datos 
 Cuando accede al servicio desde un dispositivo móvil, podemos recopilar cierta información automáticamente, que incluye, entre otros, el tipo de dispositivo móvil que utiliza, su ID único de dispositivo móvil, la dirección IP de su dispositivo móvil, su sistema operativo móvil, el tipo de navegador de Internet móvil que utiliza, identificadores únicos de dispositivos y otros datos de diagnóstico.
 
 También podemos recopilar información que su navegador envía cada vez que visita nuestro servicio o cuando accede al servicio desde un dispositivo móvil.
+
+### Salud de tarjetas (Anki)
+
+Cuando rescatas una tarjeta de Anki, guardamos en tu cuenta los valores originales de los campos que reemplazas para que puedas restaurarlos después. Pueden incluir frases, traducciones, lecturas y nombres de archivos multimedia. Esta copia no incluye el audio ni las imágenes.
+
+Puedes deshacer un rescate durante 7 días. Los campos originales se conservan sin límite de tiempo, incluso si eliminas la nota en Anki. Los eliminamos cuando borras los originales guardados, todos los datos de Card Health o tu cuenta.
 
 ### Información de Servicios de Redes Sociales de Terceros
 Nadeshiko le permite crear una cuenta e iniciar sesión para utilizar el servicio a través de los siguientes servicios de redes sociales de terceros:

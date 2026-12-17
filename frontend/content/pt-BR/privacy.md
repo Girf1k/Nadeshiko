@@ -7,7 +7,7 @@ description: "Leia a política de privacidade do Nadeshiko para entender como co
 
 > Esta tradução é fornecida para facilitar a leitura. A versão original em inglês prevalece em caso de conflito ou divergência de interpretação. Esta tradução não foi revisada por um profissional do direito.
 
-**Última atualização: 24 de outubro de 2026**
+**Última atualização: 15 de dezembro de 2026**
 
 Esta Política de Privacidade descreve nossas políticas e procedimentos para a coleta, o uso e a divulgação das suas informações quando você utiliza nosso serviço. Ela também informa sobre seus direitos de privacidade e como a lei protege você.
 
@@ -29,6 +29,12 @@ Os dados de uso são coletados automaticamente durante a utilização do serviç
 Quando você acessa o serviço por meio de um dispositivo móvel, podemos coletar automaticamente determinadas informações, incluindo, entre outras, o tipo de dispositivo móvel utilizado, o identificador exclusivo do dispositivo, seu endereço IP, o sistema operacional móvel, o tipo de navegador de internet móvel utilizado, identificadores exclusivos de dispositivo e outros dados de diagnóstico.
 
 Também podemos coletar informações que seu navegador envia sempre que você visita nosso serviço ou quando acessa o serviço por meio de um dispositivo móvel.
+
+### Saúde dos cartões (Anki)
+
+Quando você resgata um cartão do Anki, salvamos na sua conta os valores originais dos campos substituídos para que você possa restaurá-los. Essa cópia pode incluir frases, traduções, leituras e nomes de arquivos de mídia, mas não inclui o áudio nem as imagens.
+
+Você pode desfazer um resgate por 7 dias. Os valores originais ficam salvos por tempo indeterminado, mesmo se você excluir a nota no Anki. Nós os excluímos quando você apaga os originais salvos, todos os dados do Card Health ou sua conta.
 
 ### Informações de serviços de redes sociais de terceiros
 

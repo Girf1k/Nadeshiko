@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { contentChecks, createAudit, type Check, type HealthNote } from './cardHealth';
+import { contentChecks, createAudit, hasMediaFile, type Check, type HealthNote } from './cardHealth';
 
 const profile = {
   id: '1',
@@ -82,4 +82,9 @@ test('uses the Anki key and ignores optional fields outside the profile', () => 
   const { report } = audit.finish();
   expect(report.word).toEqual([{ id: 7, word: '', detail: 'Word', field: 'Word' }]);
   expect(report.missing).toEqual([]);
+});
+
+test('finds media Anki lists in lower case, as on Windows and macOS disks', () => {
+  expect(hasMediaFile(new Set(['qx_qo95yl4_o.webp']), 'qX_qo95yL4_O.webp')).toBe(true);
+  expect(hasMediaFile(new Set(['other.webp']), 'qX_qo95yL4_O.webp')).toBe(false);
 });

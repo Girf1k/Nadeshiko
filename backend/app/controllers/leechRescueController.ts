@@ -1,6 +1,9 @@
 import type { estypes } from '@elastic/elasticsearch';
 import type { Request, Response } from 'express';
-import { isSmartSearchFilterAllowed } from '@brigadasos/nadeshiko-shared/smartSearchAccess';
+import {
+  CARD_HEALTH_RESCUE_WORD_BATCH_SIZE,
+  isSmartSearchFilterAllowed,
+} from '@brigadasos/nadeshiko-shared/smartSearchAccess';
 import { readBoundedInt, readPositiveInt } from '@app/controllers/readRequestInt';
 import { toSearchResponseDTO } from '@app/controllers/mappers/searchMapper';
 import { AppDataSource } from '@config/database';
@@ -47,6 +50,7 @@ export interface LeechWordItem {
   suspendedCount: number;
   ankiNoteId: number | null;
   clips: LeechClipItem[];
+  samples?: Array<{ publicId: string; textJa: string }>;
   busy: boolean;
 }
 
@@ -377,6 +381,7 @@ export async function listLeechRescue(req: Request, res: Response): Promise<void
   const filter: LeechFilterMode = rawFilter === 'leech_tag' || rawFilter === 'high_lapses' ? rawFilter : 'all';
   const minLapses = readBoundedInt(req.query.minLapses, { fallback: 4, min: 1, max: 50 }) ?? 4;
   const watchedOnly = req.query.watchedOnly === 'true';
+  const availabilityOnly = !watchedOnly && req.query.availabilityOnly === 'true';
   const limit = readBoundedInt(req.query.limit, { fallback: 10, min: 1, max: 20 }) ?? 10;
   const offset = readBoundedInt(req.query.offset, { fallback: 0, min: 0, max: 5000 }) ?? 0;
   const clipsPerWord = readBoundedInt(req.query.clipsPerWord, { fallback: 4, min: 1, max: 8 }) ?? 4;
@@ -388,7 +393,7 @@ export async function listLeechRescue(req: Request, res: Response): Promise<void
     resolveUserSmartSearchAccess(user),
   ]);
 
-  const cacheKey = `${user.id}:${vocab.revision}:${filter}:${minLapses}:${watchedOnly ? 1 : 0}:${limit}:${offset}:${clipsPerWord}:${unlimited}:${watched.signature}`;
+  const cacheKey = `${user.id}:${vocab.revision}:${filter}:${minLapses}:${watchedOnly ? 1 : 0}:${limit}:${offset}:${availabilityOnly ? 'samples' : clipsPerWord}:${unlimited}:${watched.signature}`;
   const cached = getCachedLeechPage(cacheKey);
   if (cached) {
     res.json(cached);
@@ -478,7 +483,15 @@ export async function listLeechRescue(req: Request, res: Response): Promise<void
     [pageIds],
   );
 
-  // Resolve clips with bounded concurrency (2 at a time) so a leech page never saturates the CX33.
+  // Card Health only needs samples until a note is opened. Keep the ranked response for other callers.
+  const words = [...new Set(rows.flatMap((row) => (row.headword ? [row.headword] : [])))];
+  const samples = new Map<string, NonNullable<LeechWordItem['samples']> | null>();
+  if (availabilityOnly) {
+    const matches = await SegmentDocument.rescueExamples(words, DEFAULT_FILTERS, watched.spoilerMustNot);
+    words.forEach((word, i) => {
+      samples.set(word, matches[i] ?? null);
+    });
+  }
   const ctx: SearchHydrationCtx = { vocab, watched, unlimited };
   const items: LeechWordItem[] = new Array(rows.length);
   let anyBusy = false;
@@ -491,10 +504,9 @@ export async function listLeechRescue(req: Request, res: Response): Promise<void
       if (!row) continue;
       const entry = detailed.get(row.word_id);
       const headword = row.headword ?? '';
-      const { clips, busy } = await fetchReplacementClipsForWord(headword, ctx, {
-        watchedOnly,
-        limit: clipsPerWord,
-      });
+      const { clips, busy } = availabilityOnly
+        ? { clips: [], busy: samples.get(headword) === null }
+        : await fetchReplacementClipsForWord(headword, ctx, { watchedOnly, limit: clipsPerWord });
       if (busy) anyBusy = true;
 
       items[idx] = {
@@ -511,6 +523,7 @@ export async function listLeechRescue(req: Request, res: Response): Promise<void
         suspendedCount: entry?.suspendedCount ?? 0,
         ankiNoteId: entry?.ankiNoteId ?? null,
         clips,
+        ...(availabilityOnly ? { samples: samples.get(headword) ?? [] } : {}),
         busy,
       };
     }
@@ -548,10 +561,33 @@ export async function getLeechClips(req: Request, res: Response): Promise<void> 
   const body = (req.body ?? {}) as {
     wordId?: unknown;
     headword?: unknown;
+    headwords?: unknown;
     watchedOnly?: unknown;
     limit?: unknown;
     excludeSegmentIds?: unknown;
   };
+
+  // The rescue list sends only headwords. The browser compares examples to private Anki fields.
+  if (body.headwords !== undefined) {
+    if (
+      !Array.isArray(body.headwords) ||
+      !body.headwords.length ||
+      body.headwords.length > CARD_HEALTH_RESCUE_WORD_BATCH_SIZE ||
+      body.headwords.some((word) => typeof word !== 'string' || !word.trim() || word.length > 64)
+    ) {
+      res.status(400).json({
+        code: 'INVALID_REQUEST',
+        detail: `Expected 1 to ${CARD_HEALTH_RESCUE_WORD_BATCH_SIZE} headwords.`,
+      });
+      return;
+    }
+    const words = [...new Set<string>(body.headwords)];
+    const { spoilerMustNot } = await loadWatchedMediaContext(user.id);
+    const matches = await SegmentDocument.rescueExamples(words, DEFAULT_FILTERS, spoilerMustNot);
+    const results = words.map((word, i) => ({ word, samples: matches[i] ?? [], busy: matches[i] == null }));
+    res.json({ results });
+    return;
+  }
 
   const wordId = readPositiveInt(body.wordId);
   let headword = typeof body.headword === 'string' ? body.headword.trim().slice(0, 64) : '';

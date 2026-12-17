@@ -599,7 +599,16 @@ describe('useVocabulary', () => {
     await vocab.markWordsBulk([10, 11], 'known');
     expect(vocab.sessionOverrides.value[10]).toBe('known');
     fetchMock.mockRejectedValueOnce(new Error('fail'));
-    await vocab.markWordsBulk([12], 'ignored');
+    await vocab.markWordsBulk([10, 12], 'ignored');
+    // A rejected write (a 429, say) never leaves a mark on the page that the server did not save.
+    expect(vocab.sessionOverrides.value[10]).toBe('known');
+    expect(12 in vocab.sessionOverrides.value).toBe(false);
+    fetchMock.mockRejectedValueOnce(Object.assign(new Error('Too Many Requests'), { status: 429 }));
+    await vocab.markWord(10, 'learning');
+    expect(vocab.sessionOverrides.value[10]).toBe('known');
+    fetchMock.mockRejectedValueOnce(new Error('fail'));
+    await vocab.markWord(13, 'known');
+    expect(13 in vocab.sessionOverrides.value).toBe(false);
 
     // dismissNonWordUnmatched (ok + error)
     fetchMock.mockResolvedValueOnce({ dismissed: 3 }).mockResolvedValueOnce({ items: [] }).mockResolvedValueOnce(ov);

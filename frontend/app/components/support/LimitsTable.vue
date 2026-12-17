@@ -9,7 +9,7 @@ import {
   mdiRocketLaunchOutline,
   mdiThumbUpOutline,
 } from '@mdi/js';
-import { FREE_WEEKLY_CARD_RESCUES } from '@brigadasos/nadeshiko-shared/smartSearchAccess';
+import { FREE_DAILY_CARD_RESCUES } from '@brigadasos/nadeshiko-shared/smartSearchAccess';
 import { FREE_MONTHLY_API_REQUESTS, PATRON_LIMITS, SUPPORT_TIERS, type SupportTier } from '~/utils/supportTiers';
 
 /**
@@ -57,7 +57,7 @@ const rows = computed(() => [
     key: 'cardHealth',
     icon: mdiCardsOutline,
     label: t('cardHealth.rescues'),
-    free: t('cardHealth.weekly', { count: FREE_WEEKLY_CARD_RESCUES }),
+    free: t('cardHealth.daily', { count: FREE_DAILY_CARD_RESCUES }),
     tiers: null,
     shared: t('support.limits.unlimited'),
     detail: t('cardHealth.plusRescues'),

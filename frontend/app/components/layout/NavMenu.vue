@@ -54,6 +54,7 @@ function groupHasDot(group: NavMenuGroup) {
               <span class="min-w-0">
                 <span class="flex items-center gap-1.5 text-sm font-semibold text-ink">
                   {{ t(`navbar.buttons.${item.key}`) }}
+                  <span v-if="item.beta" class="nd-beta">Beta</span>
                 </span>
                 <span class="block text-xs text-ink-muted">{{ t(`navbar.descriptions.${item.key}`) }}</span>
               </span>
@@ -68,6 +69,7 @@ function groupHasDot(group: NavMenuGroup) {
               <span class="min-w-0">
                 <span class="flex items-center gap-1.5 text-sm font-semibold text-ink">
                   {{ t(`navbar.buttons.${item.key}`) }}
+                  <span v-if="item.beta" class="nd-beta">Beta</span>
                   <ClientOnly>
                     <span v-if="item.pollDot && hasPendingPoll" class="size-1.5 rounded-full bg-brand" />
                   </ClientOnly>

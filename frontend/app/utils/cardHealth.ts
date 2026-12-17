@@ -74,6 +74,14 @@ function media(value: string) {
   return { audio, image };
 }
 
+/**
+ * Anki's media folder lives on a case-insensitive disk on Windows and macOS, where it may list
+ * `qx_qo95yl4_o.webp` for a note that says `qX_qo95yL4_O.webp`. Anki finds that file, so we must too.
+ */
+export function hasMediaFile(files: Set<string>, name: string) {
+  return files.has(name) || files.has(name.toLowerCase());
+}
+
 function localFile(src: string) {
   if (/^(?:[a-z]+:|\/|#)/i.test(src)) return null;
   try {
@@ -126,7 +134,7 @@ export function createAudit(profile: AnkiProfile, enabled: Set<Check>, files: Se
         const { audio, image } = mediaFor(field);
         for (const src of [...audio, ...image]) {
           const file = localFile(src);
-          if (file && !files.has(file) && !files.has(src)) {
+          if (file && !hasMediaFile(files, file) && !hasMediaFile(files, src)) {
             absent.add(file);
             brokenFields.add(field);
           }
@@ -211,12 +219,56 @@ export interface ReviewInfo {
   decks?: string[];
   lapses?: number;
   lastLapse?: number | null;
+  /** Lower is more urgent. Unknown while Anki is closed. */
+  urgency?: number;
   queued?: boolean;
   canUndo?: boolean;
   updatedAt?: number;
   followUp?: LeechMetadata['followUp'];
 }
 
+export type Availability = 'ready' | 'empty' | 'checking' | 'failed';
+
+/** Every card counted once, in the first group that applies: attention, rescued, cleanup, healthy. */
+export interface HealthOverview {
+  total: number;
+  attention: number;
+  rescued: number;
+  cleanup: number;
+  healthy: number;
+  /** Cleanup issues by how many cards have them, most first. */
+  issues: [Check, number][];
+}
+
+export function healthOverview(rows: HealthRow[], attentionIds: Set<number>, total: number): HealthOverview {
+  let attention = 0;
+  let rescued = 0;
+  let cleanup = 0;
+  const issues = new Map<Check, number>();
+  for (const row of rows) {
+    for (const { key } of row.issues) issues.set(key, (issues.get(key) ?? 0) + 1);
+    if (attentionIds.has(row.id)) attention++;
+    else if (row.review?.updatedAt) rescued++;
+    else if (row.issues.length) cleanup++;
+  }
+  total = Math.max(total, attention + rescued + cleanup);
+  return {
+    total,
+    attention,
+    rescued,
+    cleanup,
+    healthy: total - attention - rescued - cleanup,
+    issues: [...issues].sort((a, b) => b[1] - a[1]),
+  };
+}
+
+/** Sentence text without spacing, punctuation or furigana, to tell whether a clip repeats the card. */
+export function sentenceKey(text: string) {
+  return text
+    .normalize('NFKC')
+    .replace(/\[[^\]]*\]/g, '')
+    .replace(/[\s\p{P}]/gu, '');
+}
 export interface HealthRow {
   unknown?: string[];
   cards?: number[];
@@ -244,7 +296,7 @@ export function summarizeNote(
     for (const key of keys) {
       for (const ref of media(raw(key))[kind]) {
         const file = localFile(ref);
-        if (file && !/[\\/]/.test(file) && (!files || files.has(file))) return file;
+        if (file && !/[\\/]/.test(file) && (!files || hasMediaFile(files, file))) return file;
       }
     }
     return undefined;

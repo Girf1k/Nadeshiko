@@ -1,0 +1,141 @@
+get:
+  tags:
+    - Media
+  x-internal: true
+  # Server-only: the frontend proxy blocks browsers and the controller re-checks the internal secret.
+  x-server-only: true
+  operationId: getEpisodeWords
+  summary: One episode's words with where they are said, for our own server only
+  description: |
+    Preparing an episode before watching it (task 72): every word of the episode
+    with its usual spelling, reading, furigana, a short meaning, its rank in our
+    corpus, how many segments say it and when, up to three segments that show it
+    best, and where else in the title it is said. Most frequent in the episode
+    first. The same for every reader; the frontend server caches it.
+
+  security: []
+  parameters:
+    - name: mediaPublicId
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: '^[A-Za-z0-9_-]{12}$'
+      description: Media public ID
+      example: V1StGXR8_Z5d
+    - name: episodeNumber
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 0
+      description: Episode number (0 for movies/specials)
+      example: 1
+    - name: locale
+      in: query
+      schema:
+        type: string
+        enum: [en, es]
+        default: en
+      description: Language of the meanings; English where there is none in it.
+  responses:
+    "200":
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [episode, segments, durationMs, words, unlisted]
+            properties:
+              episode:
+                type: integer
+              segments:
+                type: integer
+              durationMs:
+                type: integer
+              words:
+                type: array
+                items:
+                  type: object
+                  required:
+                    - id
+                    - headword
+                    - reading
+                    - furigana
+                    - gloss
+                    - frequency
+                    - name
+                    - kana
+                    - count
+                    - times
+                    - segments
+                    - firstEpisode
+                    - seriesEpisodes
+                  properties:
+                    id:
+                      type: integer
+                      description: Dictionary word id, the id the reader's vocabulary uses.
+                    headword:
+                      type: string
+                    reading:
+                      type: string
+                      nullable: true
+                    furigana:
+                      type: array
+                      nullable: true
+                      items:
+                        type: object
+                        required: [text]
+                        properties:
+                          text:
+                            type: string
+                          ruby:
+                            type: string
+                    gloss:
+                      type: string
+                      nullable: true
+                    frequency:
+                      type: integer
+                      nullable: true
+                      description: Rank in our corpus, 1 being the most frequent word.
+                    name:
+                      type: boolean
+                      description: A person's or place's name.
+                    kana:
+                      type: boolean
+                      description: Written in kana only.
+                    count:
+                      type: integer
+                      description: Segments of the episode that say it.
+                    times:
+                      type: array
+                      description: Start (ms) of each of those segments, in order.
+                      items:
+                        type: integer
+                    segments:
+                      type: array
+                      description: Public ids of up to three segments that show it best, in order.
+                      items:
+                        type: string
+                    firstEpisode:
+                      type: integer
+                    seriesEpisodes:
+                      type: integer
+                      description: Episodes of the title that say it.
+              unlisted:
+                type: array
+                description: Words the dictionary no longer lists; they still count in coverage.
+                items:
+                  type: object
+                  required: [id, count]
+                  properties:
+                    id:
+                      type: integer
+                    count:
+                      type: integer
+    "403":
+      $ref: "../../components/responses/Forbidden.yaml"
+    "404":
+      $ref: "../../components/responses/NotFound.yaml"
+    "503":
+      $ref: "../../components/responses/ServiceUnavailable.yaml"

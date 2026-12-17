@@ -249,7 +249,7 @@ const faq = computed(() => [
               "
               @click="trackTierClick(tier)"
             >
-              {{ t('support.chooseTier', { tier: tierName(tier) }) }}
+              {{ t(isFeatured(tier) && !activeSupportTier ? 'support.tryTierFree' : 'support.chooseTier', { tier: tierName(tier) }) }}
             </a>
           </div>
         </li>

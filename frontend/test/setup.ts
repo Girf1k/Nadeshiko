@@ -2,12 +2,18 @@ import { config } from '@vue/test-utils';
 import { beforeEach } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import * as vue from 'vue';
+import UiAudioButton from '~/components/ui/AudioButton.vue';
 import UiCallout from '~/components/ui/Callout.vue';
+import UiSwitchButton from '~/components/ui/SwitchButton.vue';
+import UiSwitchKnob from '~/components/ui/SwitchKnob.vue';
 
-// Presentational callout wrapper used across components; register once so tests do not need boilerplate stubs.
+// Presentational wrappers used across components; register once so tests do not need boilerplate stubs.
 config.global.components = {
   ...config.global.components,
+  UiAudioButton,
   UiCallout,
+  UiSwitchButton,
+  UiSwitchKnob,
 };
 
 // Supply only globals reached at import time; tests stub behavior they care about themselves.

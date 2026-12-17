@@ -79,11 +79,16 @@ const report = z.object({
   ),
 });
 const date = id.refine((v) => v <= Date.now() + 300000);
+// What the rescue replaced, kept as the note's original. Text and file names only, never media.
+const original = z
+  .record(z.string().min(1).max(256), z.string().max(32768))
+  .refine((fields) => Object.keys(fields).length > 0 && JSON.stringify(fields).length <= 65536);
 const event = z.object({
   noteId: id,
   updatedAt: date,
   headword: text,
   reverted: z.boolean().optional(),
+  original: original.optional(),
   undo: z
     .object({
       wordId: z.int(),
@@ -103,11 +108,13 @@ const request = z.object({
   operation: z.discriminatedUnion('kind', [
     z.object({
       kind: z.literal('clear'),
-      target: z.enum(['analysis', 'history', 'all']),
+      target: z.enum(['analysis', 'history', 'originals', 'all']),
       confirm: z.string().optional(),
     }),
     z.object({ kind: z.literal('read'), versions: z.record(z.string(), count.max(2147483647)).optional() }),
     z.object({ kind: z.literal('events'), events: z.array(event).min(1).max(500) }),
+    z.object({ kind: z.literal('original'), noteId: id }),
+    z.object({ kind: z.literal('restore'), noteId: id }),
     z.object({
       kind: z.literal('write'),
       section: z.enum(['settings', 'index', 'report', 'progress']),
@@ -163,10 +170,10 @@ export async function syncCardHealth(req: Request, res: Response) {
         await db.query(`UPDATE "KanjiStudy" SET archive=NULL,synced_at=NULL,version=version+1 WHERE user_id=$1`, [
           user.id,
         ]);
-      if (target !== 'history')
+      if (target === 'analysis' || target === 'all')
         await db.query(`DELETE FROM "StudioDaily" WHERE user_id=$1 AND kind='kanji'`, [user.id]);
       if (target === 'all') await db.query(`DELETE FROM "StudioDaily" WHERE user_id=$1 AND kind='health'`, [user.id]);
-      else
+      else if (target !== 'originals')
         await db.query(`UPDATE "StudioDaily" SET metrics=metrics-$2::text[] WHERE user_id=$1 AND kind='health'`, [
           user.id,
           target === 'history' ? ['states'] : ['atRisk', 'leeches', 'risk', 'difficult', 'issues'],
@@ -174,18 +181,26 @@ export async function syncCardHealth(req: Request, res: Response) {
       const next = epoch + 1;
       const updated = {
         epoch: next,
-        analysis: target === 'history' ? reset.analysis : next,
-        history: target === 'analysis' ? reset.history : next,
+        analysis: target === 'analysis' || target === 'all' ? next : reset.analysis,
+        history: target === 'history' || target === 'all' ? next : reset.history,
+        originalsClearedAt: target === 'originals' || target === 'all' ? Date.now() : reset.originalsClearedAt,
         all: target === 'all' ? next : reset.all,
       };
-      if (target !== 'analysis') await db.query('DELETE FROM "CardHealthRescue" WHERE user_id=$1', [user.id]);
+      if (target === 'history' || target === 'all') {
+        await db.query('DELETE FROM "CardHealthRescue" WHERE user_id=$1', [user.id]);
+      }
+      if (target === 'originals' || target === 'all') {
+        await db.query('DELETE FROM "CardHealthOriginal" WHERE user_id=$1', [user.id]);
+      }
       const remove =
         target === 'analysis'
           ? ['index', 'report']
           : target === 'history'
             ? ['progress']
             : ['index', 'report', 'progress', 'settings'];
-      await db.query('DELETE FROM "CardHealthState" WHERE user_id=$1 AND section=ANY($2::text[])', [user.id, remove]);
+      if (target !== 'originals') {
+        await db.query('DELETE FROM "CardHealthState" WHERE user_id=$1 AND section=ANY($2::text[])', [user.id, remove]);
+      }
       // Only counters survive a full reset. Older clients cannot republish deleted data.
       await db.query(
         `INSERT INTO "CardHealthState"(user_id,profile,section,payload) VALUES ($1,'','reset',$2::jsonb)
@@ -210,7 +225,27 @@ export async function syncCardHealth(req: Request, res: Response) {
        ORDER BY note_id, rescued_at`,
         [...keys, cutoff],
       );
-      return { states, events, reset };
+      const kept = await db.query(
+        'SELECT note_id::float8 AS "noteId" FROM "CardHealthOriginal" WHERE user_id=$1 AND profile=$2',
+        keys,
+      );
+      return { states, events, reset, originals: kept.map((row: { noteId: number }) => row.noteId) };
+    }
+    if (operation.kind === 'original') {
+      const [row] = await db.query(
+        `SELECT captured_at::float8 AS "capturedAt", fields FROM "CardHealthOriginal"
+         WHERE user_id=$1 AND profile=$2 AND note_id=$3`,
+        [...keys, operation.noteId],
+      );
+      return { original: row ?? null };
+    }
+    if (operation.kind === 'restore') {
+      // The note is back to its original: none of its rescues is tracked or undoable any more.
+      await db.query(
+        'UPDATE "CardHealthRescue" SET reverted=true, undo=NULL WHERE user_id=$1 AND profile=$2 AND note_id=$3',
+        [...keys, operation.noteId],
+      );
+      return { restored: true };
     }
     if (operation.kind === 'events') {
       // Reverts are tombstones. Re-importing an old browser must never resurrect them.
@@ -228,6 +263,31 @@ export async function syncCardHealth(req: Request, res: Response) {
            headword = coalesce(nullif(old.headword,''),excluded.headword)`,
         [...keys, JSON.stringify(batch)],
       );
+      // The earliest rescue's value wins for each field, so events arriving out of order keep the true original.
+      const originals = operation.events
+        // A later rescue may resend the entire undo chain, including copies the user deleted.
+        .filter((e) => e.original && e.updatedAt > (reset.originalsClearedAt ?? 0))
+        .map((e) => ({ noteId: e.noteId, updatedAt: e.updatedAt, fields: e.original }));
+      if (originals.length) {
+        const kept = await db.query(
+          `INSERT INTO "CardHealthOriginal" AS old (user_id,profile,note_id,captured_at,fields)
+         SELECT DISTINCT ON ("noteId") $1,$2,"noteId","updatedAt",fields
+         FROM jsonb_to_recordset($3::jsonb) AS e("noteId" bigint,"updatedAt" bigint,fields jsonb)
+         -- After a kept rescue, the fields replaced are that rescue's, not the mined card: no original to keep.
+         WHERE NOT EXISTS (SELECT 1 FROM "CardHealthRescue" r WHERE r.user_id=$1 AND r.profile=$2
+                           AND r.note_id=e."noteId" AND r.rescued_at < e."updatedAt" AND NOT r.reverted)
+            OR EXISTS (SELECT 1 FROM "CardHealthOriginal" o WHERE o.user_id=$1 AND o.profile=$2 AND o.note_id=e."noteId")
+         ORDER BY "noteId","updatedAt"
+         ON CONFLICT(user_id,profile,note_id) DO UPDATE
+         SET fields = CASE WHEN excluded.captured_at < old.captured_at
+                           THEN old.fields || excluded.fields ELSE excluded.fields || old.fields END,
+             captured_at = least(old.captured_at, excluded.captured_at)
+         WHERE pg_column_size(old.fields || excluded.fields) <= 65536
+         RETURNING note_id::float8 AS "noteId"`,
+          [...keys, JSON.stringify(originals)],
+        );
+        return { saved: true, originals: kept.map((row: { noteId: number }) => row.noteId) };
+      }
       return { saved: true };
     }
     const { section, version } = operation;

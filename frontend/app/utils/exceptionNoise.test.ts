@@ -86,6 +86,32 @@ describe('isUnactionableException', () => {
     ).toBe(false);
   });
 
+  it('drops a stack overflow whose every frame sits on a page URL', () => {
+    // The production shape: Chrome iOS, frames filed under two earlier search pages.
+    const frames = [
+      { filename: 'https://nadeshiko.co/en/search/%E3%82%8D%E3%81%8F%E3%81%AB', function: 'Ck', lineno: 236 },
+      { filename: 'https://nadeshiko.co/en/search/%E5%84%AA%E4%BD%8D', function: '?', lineno: 206 },
+    ];
+    expect(
+      isUnactionableException({
+        $exception_list: [{ type: 'RangeError', value: 'Maximum call stack size exceeded.', stacktrace: { frames } }],
+      }),
+    ).toBe(true);
+  });
+
+  it('keeps a stack overflow with any frame in a script file', () => {
+    const frames = [
+      { filename: 'https://nadeshiko.co/en/search/x', function: 'a' },
+      { filename: 'https://nadeshiko.co/_nuxt/entry.Bx1.js', function: 'b' },
+    ];
+    expect(
+      isUnactionableException({
+        $exception_list: [{ type: 'RangeError', value: 'Maximum call stack size exceeded.', stacktrace: { frames } }],
+      }),
+    ).toBe(false);
+    expect(isUnactionableException(event('RangeError', 'Maximum call stack size exceeded.'))).toBe(false);
+  });
+
   it('passes through events it cannot read', () => {
     expect(isUnactionableException(undefined)).toBe(false);
     expect(isUnactionableException({})).toBe(false);

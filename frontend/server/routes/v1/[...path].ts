@@ -1,5 +1,5 @@
 import { createError, getRequestURL } from 'h3';
-import { enforceIpRateLimit, hasDotSegment, v1LimitFor } from '~~/server/utils/v1ProxyPolicy';
+import { enforceV1RateLimit, hasDotSegment } from '~~/server/utils/v1ProxyPolicy';
 import { proxyToBackend } from '~~/server/utils/backendProxy';
 import { isServerOnlyProxyRoute } from '~~/server/utils/serverOnlyProxyRoute';
 
@@ -8,7 +8,7 @@ import { isServerOnlyProxyRoute } from '~~/server/utils/serverOnlyProxyRoute';
 export default defineEventHandler(async (event) => {
   const method = event.node.req.method || 'GET';
   const { pathname } = getRequestURL(event);
-  await enforceIpRateLimit(event, v1LimitFor(method, pathname));
+  await enforceV1RateLimit(event, method, pathname);
 
   if (hasDotSegment(event.node.req.originalUrl || event.node.req.url || '')) {
     throw createError({ statusCode: 400, statusMessage: 'Invalid path' });

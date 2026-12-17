@@ -4,7 +4,7 @@ description: "Read Nadeshiko's privacy policy to understand how we collect, use,
 ---
 
 # Privacy Policy
-**Last updated: October 24, 2026**
+**Last updated: December 15, 2026**
 
 This Privacy Policy describes our policies and procedures on the collection, use, and disclosure of your information when you use our service and tells you about your privacy rights and how the law protects you.
 
@@ -24,6 +24,12 @@ Usage data is collected automatically when using the service. Usage data may inc
 When you access the service by or through a mobile device, we may collect certain information automatically, including, but not limited to, the type of mobile device you use, your mobile device unique ID, the IP address of your mobile device, your mobile operating system, the type of mobile Internet browser you use, unique device identifiers, and other diagnostic data.
 
 We may also collect information that your browser sends whenever you visit our service or when you access the service by or through a mobile device.
+
+### Card Health (Anki)
+
+When you rescue an Anki card, we save the original values of the fields you replace in your account so you can restore them later. These can include sentences, translations, reading guides and media file names. We do not store the audio or images in this copy.
+
+You can undo a rescue for 7 days. The original fields have no expiration date, even if you delete the note in Anki. We delete them when you delete your saved originals, clear all Card Health data or delete your account.
 
 ### Information from Third-Party Social Media Services
 Nadeshiko allows you to create an account and log in to use the service through the following third-party social media services:

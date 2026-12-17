@@ -542,7 +542,7 @@ const sharedMediaName = computed(() =>
   <UiButtonPrimaryAction v-if="!hideContextButton" data-testid="open-context" :aria-label="$t('searchpage.main.buttons.context')" segment-hover-border class="mr-2 text-xs py-2.5 px-3"
     @click="openContextModal">
     <UiBaseIcon :path="mdiPlusBoxOutline" />
-    <span :class="picking ? 'ms-1 hidden min-[360px]:inline' : 'hidden min-[1250px]:inline'">{{ $t('searchpage.main.buttons.context') }}</span>
+    <span :class="picking ? 'sr-only' : 'hidden min-[1250px]:inline'">{{ $t('searchpage.main.buttons.context') }}</span>
   </UiButtonPrimaryAction>
 
   <UiButtonPrimaryAction

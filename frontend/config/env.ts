@@ -44,6 +44,9 @@ const envSchema = z.object({
   NUXT_ASSET_ARCHIVE_DAYS: z.coerce.number().int().positive().default(30),
   NUXT_RATE_LIMIT_V1_AUTH_MAX: z.coerce.number().int().positive().default(30),
   NUXT_RATE_LIMIT_V1_API_MAX: z.coerce.number().int().positive().default(120),
+  // A signed-in reader's own /v1 budget, and what one address may send in total while presenting session cookies.
+  NUXT_RATE_LIMIT_V1_SESSION_MAX: z.coerce.number().int().positive().default(300),
+  NUXT_RATE_LIMIT_V1_SESSION_IP_MAX: z.coerce.number().int().positive().default(900),
   // Separate low budget for unauthenticated feedback writes, which each queue an email.
   NUXT_RATE_LIMIT_V1_FEEDBACK_MAX: z.coerce.number().int().positive().default(5),
   // Word-card and kanji lookups by readers; hovering through a long page stays well below this.

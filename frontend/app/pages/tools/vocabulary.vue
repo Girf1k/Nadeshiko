@@ -30,6 +30,7 @@ import AdminUiEmpty from '~/components/admin/ui/Empty.vue';
 import AdminUiPagination from '~/components/admin/ui/Pagination.vue';
 import SearchDropdownContainer from '~/components/search/dropdown/DropdownContainer.vue';
 import { useVocabulary, type VocabStateName, type WordSetItem } from '~/composables/useVocabulary';
+import { lowMatchPercent, pickWordField, sampleFieldNames } from '~/utils/ankiVocabField';
 
 const { t } = useI18n();
 const { formatNumber } = useFormat();
@@ -311,6 +312,10 @@ const ankiExcludeNew = ref(true);
 const ankiExcludeSuspended = ref(true);
 const ankiDeckCardCount = ref<number | null>(null);
 const ankiSampleValues = ref<string[]>([]);
+/** Match percentage of the last import when it matched so little that the word field is probably wrong. */
+const ankiLowMatch = ref<number | null>(null);
+/** Notes read to guess the word field, spread across the selection so every note type shows up. */
+const ANKI_SAMPLE_SIZE = 30;
 
 const PREFERRED_WORD_FIELDS = ['Expression', 'Word', 'Vocab', 'VocabKanji', 'TargetWord', 'Front'];
 const PREFERRED_READING_FIELDS = ['Reading', 'ExpressionReading', 'VocabFurigana', 'ExpressionFurigana'];
@@ -328,6 +333,16 @@ function buildAnkiQuery(): string {
   if (ankiExcludeSuspended.value) parts.push('-is:suspended');
   return parts.join(' ') || 'deck:*';
 }
+
+// A changed selection or field is a new attempt: the warning was about the last one.
+watch([ankiWordField, selectedDecks, ankiCustomQuery, selectedModel], () => {
+  ankiLowMatch.value = null;
+});
+
+/** No deck, note type or query picked: the query would read every deck in the collection. */
+const ankiSelectionEmpty = computed(
+  () => !ankiCustomQuery.value.trim() && selectedDecks.value.length === 0 && !selectedModel.value,
+);
 
 function toggleDeck(name: string) {
   selectedDecks.value = selectedDecks.value.includes(name)
@@ -349,6 +364,11 @@ async function ankiInvoke<T>(action: string, params: Record<string, unknown> = {
 
 async function previewSelectedDeck() {
   if (ankiStatus.value !== 'connected') return;
+  if (ankiSelectionEmpty.value) {
+    ankiDeckCardCount.value = null;
+    ankiSampleValues.value = [];
+    return;
+  }
   try {
     const cardIds = await ankiInvoke<number[]>('findCards', { query: buildAnkiQuery() });
     ankiDeckCardCount.value = cardIds.length;
@@ -356,17 +376,20 @@ async function previewSelectedDeck() {
       ankiSampleValues.value = [];
       return;
     }
+    const step = Math.max(1, Math.floor(cardIds.length / ANKI_SAMPLE_SIZE));
+    const sampleIds = cardIds.filter((_, i) => i % step === 0).slice(0, ANKI_SAMPLE_SIZE);
     const sample = await ankiInvoke<Array<{ modelName: string; fields: Record<string, { value: string }> }>>(
       'cardsInfo',
-      { cards: cardIds.slice(0, 5) },
+      { cards: sampleIds },
     );
-    const first = sample[0];
-    if (first && !selectedModel.value) {
-      const fieldNames = Object.keys(first.fields ?? {});
+    const sampleFields = sample.map((c) => c.fields ?? {});
+    if (sample.length > 0 && !selectedModel.value) {
+      const fieldNames = sampleFieldNames(sampleFields);
       if (fieldNames.length > 0) {
+        const fieldsChanged = fieldNames.join('\n') !== ankiFields.value.join('\n');
         ankiFields.value = fieldNames;
-        if (!fieldNames.includes(ankiWordField.value)) {
-          ankiWordField.value = PREFERRED_WORD_FIELDS.find((f) => fieldNames.includes(f)) ?? fieldNames[0]!;
+        if (fieldsChanged || !fieldNames.includes(ankiWordField.value)) {
+          ankiWordField.value = pickWordField(fieldNames, sampleFields, PREFERRED_WORD_FIELDS);
         }
         if (ankiReadingField.value && !fieldNames.includes(ankiReadingField.value)) {
           ankiReadingField.value = PREFERRED_READING_FIELDS.find((f) => fieldNames.includes(f)) ?? '';
@@ -375,7 +398,8 @@ async function previewSelectedDeck() {
     }
     ankiSampleValues.value = sample
       .map((c) => (c.fields?.[ankiWordField.value]?.value ?? '').replace(/<[^>]+>/g, '').trim())
-      .filter(Boolean);
+      .filter(Boolean)
+      .slice(0, 5);
   } catch {
     ankiDeckCardCount.value = null;
     ankiSampleValues.value = [];
@@ -427,7 +451,16 @@ async function loadModelFields(modelName: string) {
   try {
     const fields = await ankiInvoke<string[]>('modelFieldNames', { modelName });
     ankiFields.value = fields;
-    ankiWordField.value = PREFERRED_WORD_FIELDS.find((f) => fields.includes(f)) ?? fields[0] ?? 'Expression';
+    const cardIds = await ankiInvoke<number[]>('findCards', { query: `note:"${modelName}"` });
+    const sample = await ankiInvoke<Array<{ fields: Record<string, { value: string }> }>>('cardsInfo', {
+      cards: cardIds.slice(0, ANKI_SAMPLE_SIZE),
+    });
+    ankiWordField.value =
+      pickWordField(
+        fields,
+        sample.map((c) => c.fields ?? {}),
+        PREFERRED_WORD_FIELDS,
+      ) || 'Expression';
     ankiReadingField.value = PREFERRED_READING_FIELDS.find((f) => fields.includes(f)) ?? '';
   } catch {
     ankiFields.value = [];
@@ -437,6 +470,7 @@ async function loadModelFields(modelName: string) {
 
 async function runAnkiImport() {
   banner.value = null;
+  ankiLowMatch.value = null;
   const res = await importFromAnkiConnect({
     serverAddress: ankiServer.value,
     decksQuery: buildAnkiQuery(),
@@ -445,6 +479,12 @@ async function runAnkiImport() {
     matureIntervalDays: ankiMatureDays.value,
   });
   if (res) {
+    const lowMatch = lowMatchPercent(res);
+    if (lowMatch !== null) {
+      // Keep the modal open on the field picker: the word field is the usual cause.
+      ankiLowMatch.value = lowMatch;
+      return;
+    }
     if (res.matched > 0) {
       activeImport.value = null;
       activeTab.value = 'words';
@@ -1077,7 +1117,7 @@ onMounted(async () => {
     <!-- ============================================================ -->
     <header class="mb-6 flex flex-wrap items-center justify-between gap-3">
       <h1 class="text-balance text-2xl font-semibold tracking-tight text-ink">
-        {{ pageTitle }}
+        {{ pageTitle }} <span class="nd-beta ms-1">Beta</span>
       </h1>
 
       <button v-if="showOnboarding" type="button" class="nd-btn" @click="activeTab = 'preferences'">
@@ -2398,6 +2438,10 @@ onMounted(async () => {
                 </div>
               </div>
 
+              <UiCallout v-if="ankiLowMatch !== null" variant="danger">
+                {{ t('vocabulary.ankiDetect.lowMatch', { pct: ankiLowMatch }) }}
+              </UiCallout>
+
               <div class="grid gap-3 sm:grid-cols-2">
                 <label class="flex flex-col gap-1 text-xs text-ink-muted">
                   {{ t('vocabulary.imports.wordField') }}
@@ -2684,7 +2728,7 @@ onMounted(async () => {
             <button
               v-if="activeImport === 'anki'"
               type="button"
-              :disabled="working || ankiStatus !== 'connected'"
+              :disabled="working || ankiStatus !== 'connected' || ankiSelectionEmpty"
               class="nd-btn-accent !h-8 text-xs"
               @click="runAnkiImport()"
             >

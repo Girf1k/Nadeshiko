@@ -16,6 +16,7 @@ import {
   exportUserVocabulary,
   getVocabularyOverview,
   getVocabularyWordStates,
+  lookupVocabularyWordStates,
   getWordSetWords,
   getAnkiImport,
   importAnkiChunk,
@@ -743,5 +744,42 @@ describe('getVocabularyWordStates', () => {
     const { state, res } = makeRes();
     await getVocabularyWordStates(makeReq({ query: { ids } as never }), res);
     expect(state.statusCode).toBe(400);
+  });
+});
+
+describe('lookupVocabularyWordStates', () => {
+  it('splits words into known (covered ones too), ignored and on an Anki card, leaving the rest out', async () => {
+    vi.spyOn(repoSvc, 'loadUserDetailedVocabulary').mockResolvedValue(
+      new Map([
+        [3, { state: VOCAB_STATE.LEARNING, contributors: [{ source: 'anki' }] }],
+        [4, { state: VOCAB_STATE.NEW, contributors: [{ source: 'anki' }] }],
+        [5, { state: VOCAB_STATE.UNKNOWN, contributors: [{ source: 'manual' }] }],
+      ]) as never,
+    );
+    vi.spyOn(repoSvc, 'getCachedUserVocabulary').mockResolvedValue({
+      revision: 9,
+      knownSet: new Set([1, 6]),
+      ignoredSet: new Set([2]),
+    } as never);
+
+    const { state, res } = makeRes();
+    await lookupVocabularyWordStates(makeReq({ body: { ids: [1, 2, 3, 4, 5, 6, 7, 1] } }), res);
+    expect(state.statusCode).toBe(200);
+    expect(state.body).toEqual({ known: [1, 6], ignored: [2], learning: [3, 4], revision: 9 });
+  });
+
+  it.each([undefined, [], ['1'], [0], [1.5], Array.from({ length: 5001 }, (_, i) => i + 1)])(
+    'rejects ids %#',
+    async (ids) => {
+      const { state, res } = makeRes();
+      await lookupVocabularyWordStates(makeReq({ body: { ids } }), res);
+      expect(state.statusCode).toBe(400);
+    },
+  );
+
+  it('asks for a session', async () => {
+    const { state, res } = makeRes();
+    await lookupVocabularyWordStates(makeReq({ user: undefined, body: { ids: [1] } }), res);
+    expect(state.statusCode).toBe(401);
   });
 });

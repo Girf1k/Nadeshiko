@@ -14,7 +14,7 @@ import { captureVocabularyImportJob } from '@app/services/analytics/posthog';
 import { loadWordAttributionLookup } from '@app/services/search/segmentDocument/wordAttributionLookup';
 import { getOptionalPgBoss } from '@app/workers/pgBossClient';
 import { VOCABULARY_ANKI_IMPORT_QUEUE } from '@app/workers/queueNames';
-import { matchAnkiItems, type AnkiMatchResult, type AnkiNoteItem } from './importers';
+import { countUnmatchedByReason, matchAnkiItems, type AnkiMatchResult, type AnkiNoteItem } from './importers';
 import { replaceSourceVocabulary } from './repository';
 import { VOCAB_STATE, type MergedVocabularyProfile, type VocabStateCode } from './types';
 
@@ -581,6 +581,7 @@ export async function processAnkiImportJob(
       matched: result.matched.length,
       ambiguous: result.ambiguous.length,
       unmatched: result.unmatched.length,
+      unmatchedByReason: countUnmatchedByReason(result.unmatched),
       skipped: result.skipped,
       newCount: merged.newCount,
     });

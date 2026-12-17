@@ -1,3 +1,4 @@
+import type { InjectionKey, Ref } from 'vue';
 import type { Check, HealthRow } from './cardHealth';
 import type { LeechIndex } from './liveLeeches';
 import type { LeechMetadata } from './leechMetadata';
@@ -28,18 +29,28 @@ interface Sections {
 type Section = keyof Sections;
 type Event = Pick<LeechUndoRecord, 'noteId' | 'headword' | 'updatedAt'> & {
   reverted?: boolean;
+  /** The fields this rescue replaced. The server keeps the earliest per note as the original card. */
+  original?: Record<string, string>;
   undo?: Pick<
     LeechUndoRecord,
     'wordId' | 'expectedDigest' | 'previousFields' | 'removedLeechTag' | 'unsuspendedCardIds' | 'segmentPublicId'
   > | null;
 };
-export type ClearTarget = 'analysis' | 'history' | 'all';
-export type ResetMarker = Record<ClearTarget | 'epoch', number>;
+export type ClearTarget = 'analysis' | 'history' | 'originals' | 'all';
+export type ResetMarker = Record<'analysis' | 'history' | 'all' | 'epoch', number>;
 type ReadResult = {
   reset?: ResetMarker;
   states: { section: Section; version: number; payload: Sections[Section] }[];
   events: Event[];
+  originals?: number[];
 };
+export type OriginalCard = { capturedAt: number; fields: Record<string, string> };
+/** What the Card Health page gives the preview panel to restore a note's original card. */
+export const originalCardKey: InjectionKey<{
+  ids: Ref<Set<number>>;
+  busy: Ref<number | null>;
+  restore: (noteId: number) => Promise<boolean>;
+}> = Symbol('originalCard');
 
 export function rescueEvents(dates: Record<number, number>, undos: Record<number, LeechUndoRecord>) {
   const events = new Map<string, Event>();
@@ -65,6 +76,7 @@ export function rescueEvents(dates: Record<number, number>, undos: Record<number
         noteId,
         updatedAt,
         headword,
+        ...(Object.keys(previousFields).length ? { original: previousFields } : {}),
         undo: { wordId, expectedDigest, previousFields, removedLeechTag, unsuspendedCardIds, segmentPublicId },
       });
       current = current.previousUndo;
@@ -121,6 +133,8 @@ export function healthSync(account: string, profile: string, active: () => boole
     marker = reset;
   }
   const versions: Partial<Record<Section, number>> = {};
+  /** Notes whose original card the account keeps. */
+  const originals = new Set<number>();
   const data: Partial<Sections> = {};
   let tail = Promise.resolve();
   const pending = new Map<Section, Sections[Section]>();
@@ -145,6 +159,7 @@ export function healthSync(account: string, profile: string, active: () => boole
   }
   return {
     data,
+    originals,
     get marker() {
       return marker;
     },
@@ -152,23 +167,35 @@ export function healthSync(account: string, profile: string, active: () => boole
       enqueue(async () => {
         const { reset } = await call<{ reset: ResetMarker }>({ kind: 'clear', target, confirm });
         accept(reset);
+        if (target === 'originals' || target === 'all') originals.clear();
         return reset;
       }),
     read: () =>
       enqueue(async () => {
-        const { states, events, reset } = await call<ReadResult>({ kind: 'read', versions });
+        const { states, events, reset, originals: kept } = await call<ReadResult>({ kind: 'read', versions });
         accept(reset);
+        originals.clear();
+        for (const noteId of kept ?? []) originals.add(noteId);
         for (const { section, payload, version } of states) {
           Object.assign(data, { [section]: payload });
           versions[section] = version;
         }
         return events;
       }),
+    original: (noteId: number) =>
+      enqueue(async () => (await call<{ original: OriginalCard | null }>({ kind: 'original', noteId })).original),
+    restore: (noteId: number) =>
+      enqueue(async () => {
+        await call({ kind: 'restore', noteId });
+      }),
     events: (events: Event[]) => {
       const epoch = marker.epoch;
       return enqueue(async () => {
         if (epoch !== marker.epoch) throw new Error('Account reset');
-        for (let i = 0; i < events.length; i += 100) await call({ kind: 'events', events: events.slice(i, i + 100) });
+        for (let i = 0; i < events.length; i += 100) {
+          const result = await call<{ originals?: number[] }>({ kind: 'events', events: events.slice(i, i + 100) });
+          for (const noteId of result.originals ?? []) originals.add(noteId);
+        }
       });
     },
     write<K extends Section>(section: K, value: Sections[K]) {

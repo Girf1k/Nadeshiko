@@ -1,9 +1,12 @@
 import { PatreonConnection, User } from '@app/models';
+import { capturePatreonAutoLinked } from '@app/services/analytics/posthog';
 import { invalidatePatreonQuotaCache } from '@app/services/quota/effectiveQuota';
 import { config } from '@config/config';
 import { logger } from '@config/log';
 import { type CampaignMemberRecord, fetchCampaignMembers, isPatreonCreatorConfigured } from './campaign';
 import { warnOnUnmatchedTiers } from './connection';
+
+type AutoLinkVia = 'webhook' | 'campaign_refresh';
 
 export interface PatreonMemberSyncInput {
   patreonUserId: string;
@@ -47,7 +50,10 @@ function applyMembershipFields(connection: PatreonConnection, input: PatreonMemb
  * Applies a Patreon member update (from a webhook or campaign sync) to an existing `PatreonConnection`,
  * or auto-links an active patron to a verified Nadeshiko account with the same email.
  */
-export async function syncPatreonMember(input: PatreonMemberSyncInput): Promise<PatreonSyncResult> {
+export async function syncPatreonMember(
+  input: PatreonMemberSyncInput,
+  via: AutoLinkVia = 'webhook',
+): Promise<PatreonSyncResult> {
   if (config.PATREON_CAMPAIGN_ID && input.campaignId && input.campaignId !== config.PATREON_CAMPAIGN_ID) {
     return { action: 'ignored_campaign' };
   }
@@ -116,6 +122,12 @@ export async function syncPatreonMember(input: PatreonMemberSyncInput): Promise<
       { userId: saved.userId, patreonUserId: saved.patreonUserId },
       'Auto-linked Patreon account by verified email',
     );
+    capturePatreonAutoLinked({
+      userId: saved.userId,
+      via,
+      patronStatus: saved.patronStatus ?? null,
+      entitledAmountCents: saved.entitledAmountCents,
+    });
     return { action: 'auto_linked', userId: saved.userId };
   } catch (err) {
     if (!isUniqueViolation(err)) throw err;
@@ -130,6 +142,22 @@ export async function syncPatreonMember(input: PatreonMemberSyncInput): Promise<
     }
     return { action: 'conflict_existing_link', userId: user.id };
   }
+}
+
+/** Turns a campaign member record into the input `syncPatreonMember` takes. */
+export function campaignMemberToSyncInput(
+  member: CampaignMemberRecord & { patreonUserId: string },
+): PatreonMemberSyncInput {
+  return {
+    patreonUserId: member.patreonUserId,
+    memberId: member.memberId,
+    campaignId: config.PATREON_CAMPAIGN_ID || null,
+    fullName: member.fullName,
+    email: member.email,
+    patronStatus: member.patronStatus,
+    entitledAmountCents: member.entitledAmountCents,
+    entitledTierIds: member.entitledTierIds,
+  };
 }
 
 /**
@@ -205,6 +233,12 @@ export async function tryAutoLinkPatreonByEmail(userId: number, email: string): 
       { userId: saved.userId, patreonUserId: saved.patreonUserId },
       'Auto-linked Patreon account on user email verification',
     );
+    capturePatreonAutoLinked({
+      userId: saved.userId,
+      via: 'email_verification',
+      patronStatus: saved.patronStatus ?? null,
+      entitledAmountCents: saved.entitledAmountCents,
+    });
     return saved;
   } catch (err) {
     if (isUniqueViolation(err)) return null;

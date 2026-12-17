@@ -2,6 +2,7 @@ import { computed } from 'vue';
 import { userStore } from '~/stores/auth';
 import { apiErrorFields, handleApiError } from '~/utils/apiError';
 import { authIntentStorage } from '~/utils/authAnalytics';
+import { guessWordValue } from '~/utils/ankiVocabField';
 import { markSmartSearchUsed } from '~/utils/featureNudges';
 
 export type ComprehensionLevel = 0 | 1 | 2 | 3;
@@ -129,6 +130,9 @@ export interface EpisodeComprehensionStats {
   i1Count: number;
   i2Count: number;
   totalRated: number;
+  /** Distinct words the episode says (ignored ones left out), and how many the reader knows. */
+  uniqueWords: number;
+  uniqueKnown: number;
 }
 
 /** A background Anki import's status (`GET /v1/user/vocabulary/import/anki/:id`). */
@@ -338,6 +342,24 @@ export function useVocabulary() {
   }
 
   /**
+   * Puts back the overrides a failed write set, so the page never shows a mark the server did not save. A word marked
+   * again since then keeps that newer mark.
+   */
+  function revertOverrides(
+    ids: readonly number[],
+    set: VocabStateName | null,
+    previous: Record<number, VocabStateName | null>,
+  ) {
+    const next = { ...sessionOverrides.value };
+    for (const id of ids) {
+      if (next[id] !== set) continue;
+      if (id in previous) next[id] = previous[id] ?? null;
+      else delete next[id];
+    }
+    sessionOverrides.value = next;
+  }
+
+  /**
    * Sets the reader's mark for a word. `onlyIfUnknown` (mining) asks the server to leave a word that already has a
    * state alone, so exporting a card never downgrades a known or learning word to `new`.
    */
@@ -348,15 +370,22 @@ export function useVocabulary() {
     options: { onlyIfUnknown?: boolean } = {},
   ): Promise<void> {
     const conditional = Boolean(options.onlyIfUnknown && state);
+    const previous = wordId in sessionOverrides.value ? { [wordId]: sessionOverrides.value[wordId] ?? null } : {};
     // Optimistically update in-session overrides so badges & blue highlights update in 0 ms across all cards. A
     // conditional mark waits for the server, which knows whether the word already has a state.
     if (!conditional) sessionOverrides.value = { ...sessionOverrides.value, [wordId]: state };
     working.value = true;
     try {
-      const res = await $fetch<{ applied?: boolean; state?: WordStateInfo['state'] | null }>(
-        `/v1/user/vocabulary/marks/${wordId}`,
-        { method: 'PUT', body: conditional ? { state, onlyIfUnknown: true } : { state } },
-      );
+      let res: { applied?: boolean; state?: WordStateInfo['state'] | null };
+      try {
+        res = await $fetch(`/v1/user/vocabulary/marks/${wordId}`, {
+          method: 'PUT',
+          body: conditional ? { state, onlyIfUnknown: true } : { state },
+        });
+      } catch (error) {
+        if (!conditional) revertOverrides([wordId], state, previous);
+        throw error;
+      }
       if (conditional && res?.applied === false) {
         // Already learning, known, ignored or `new`: nothing changed.
         await loadWordState(wordId, true);
@@ -387,11 +416,20 @@ export function useVocabulary() {
   ): Promise<boolean> {
     if (wordIds.length === 0) return false;
     const nextOverrides = { ...sessionOverrides.value };
-    for (const id of wordIds) nextOverrides[id] = state;
+    const previous: Record<number, VocabStateName | null> = {};
+    for (const id of wordIds) {
+      if (id in nextOverrides) previous[id] = nextOverrides[id] ?? null;
+      nextOverrides[id] = state;
+    }
     sessionOverrides.value = nextOverrides;
     working.value = true;
     try {
-      await $fetch('/v1/user/vocabulary/marks/bulk', { method: 'PUT', body: { wordIds: [...wordIds], state } });
+      try {
+        await $fetch('/v1/user/vocabulary/marks/bulk', { method: 'PUT', body: { wordIds: [...wordIds], state } });
+      } catch (error) {
+        revertOverrides(wordIds, state, previous);
+        throw error;
+      }
       captureVocabEvent('vocabulary_state_changed', { to: state ?? 'cleared', where, count: wordIds.length });
       await loadOverview(true);
       return true;
@@ -664,14 +702,9 @@ export function useVocabulary() {
         for (const name of fallbacks) {
           if (fields[name]?.value?.trim()) return fields[name]!.value;
         }
-        // Last resort when note type uses a custom field name: pick the first non-empty field with Japanese text.
-        if (fallbacks === FALLBACK_WORD_FIELDS) {
-          for (const entry of Object.values(fields)) {
-            const v = entry?.value?.trim() ?? '';
-            if (v && /[\u3040-\u30ff\u3400-\u9fff]/.test(v)) return v;
-          }
-        }
-        return '';
+        // Last resort when the note type uses custom field names: the Japanese value that looks most like a word,
+        // so a leading sentence field is not read as the word.
+        return fallbacks === FALLBACK_WORD_FIELDS ? guessWordValue(fields) : '';
       };
 
       const BATCH = 500;

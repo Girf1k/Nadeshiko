@@ -24,6 +24,7 @@ export interface NavMenuItem {
   testId: string;
   /** Marked with a dot while an open poll waits for the reader's vote. */
   pollDot?: boolean;
+  beta?: boolean;
   /** Opens the login modal in place for signed-out readers instead of navigating away. */
   requiresAuth?: boolean;
 }
@@ -92,6 +93,7 @@ const tools: NavMenuGroup = {
       items: [
         {
           key: 'myVocabulary',
+          beta: true,
           icon: mdiBookCheckOutline,
           to: '/tools/vocabulary',
           testId: 'nav-tools-vocabulary',
@@ -120,6 +122,7 @@ const tools: NavMenuGroup = {
         { key: 'anki', icon: mdiSync, to: '/tools/anki', testId: 'nav-anki', requiresAuth: true },
         {
           key: 'cardHealth',
+          beta: true,
           icon: mdiHeartPulse,
           to: '/tools/card-health',
           testId: 'nav-tools-health',

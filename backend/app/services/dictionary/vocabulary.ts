@@ -39,24 +39,19 @@ export function glossSummary(glosses: Array<{ text: string }> | null): string | 
   return texts.length > 0 ? texts.slice(0, GLOSSES_PER_WORD).join('; ') : null;
 }
 
-/** Every word of a JLPT level (5 is N5), the most frequent in our corpus first, then the rest in kana order. */
-export async function jlptVocabulary(
-  dataSource: DataSource,
-  level: number,
-  locale: 'en' | 'es',
-): Promise<VocabularyWord[]> {
-  const rows: VocabularyRow[] = await dataSource.query(
-    `WITH words AS (
-       SELECT j.word_id,
-              (SELECT f.text FROM dict.form f WHERE f.word_id = j.word_id AND NOT f.kana AND f.active
+/** The spelling, reading, furigana, meaning and rank query shared by the JLPT lists and the episode word lists.
+ * `wordsCte` selects the `word_id`s to describe; `$2` is the sense language. Names keep their kana-only spellings. */
+function summarySql(wordsCte: string, orderBy: string): string {
+  return `WITH picked AS (${wordsCte}), words AS (
+       SELECT p.word_id, w.source,
+              (SELECT f.text FROM dict.form f WHERE f.word_id = p.word_id AND NOT f.kana AND f.active
                 ORDER BY f.common DESC, f.idx LIMIT 1) AS kanji_form,
               EXISTS (SELECT 1 FROM dict.sense s
-                       WHERE s.word_id = j.word_id AND s.lang = 'eng' AND s.idx = 0 AND 'uk' = ANY (s.misc)) AS usually_kana
-         FROM dict.jlpt j
-         JOIN dict.word w ON w.id = j.word_id AND w.active AND w.source = 'jmdict'
-        WHERE j.level = $1
+                       WHERE s.word_id = p.word_id AND s.lang = 'eng' AND s.idx = 0 AND 'uk' = ANY (s.misc)) AS usually_kana
+         FROM picked p
+         JOIN dict.word w ON w.id = p.word_id AND w.active
      ), spelled AS (
-       SELECT x.word_id, x.kanji_form, x.usually_kana,
+       SELECT x.word_id, x.source, x.kanji_form, x.usually_kana,
               (SELECT k.text FROM dict.form k
                 WHERE k.word_id = x.word_id AND k.kana AND k.active
                 -- The reading of the shown spelling first (a kana form can apply to some kanji forms only).
@@ -65,13 +60,13 @@ export async function jlptVocabulary(
                          k.common DESC, k.idx LIMIT 1) AS kana
          FROM words x
      ), shown AS (
-       SELECT s.word_id, s.kana,
+       SELECT s.word_id, s.source, s.kana,
               CASE WHEN s.kanji_form IS NULL OR s.usually_kana THEN s.kana ELSE s.kanji_form END AS headword,
               (s.kanji_form IS NOT NULL AND NOT s.usually_kana) AS has_kanji
          FROM spelled s
         WHERE s.kana IS NOT NULL
      )
-     SELECT s.word_id, s.headword,
+     SELECT s.word_id, s.source, s.headword,
             CASE WHEN s.has_kanji THEN s.kana END AS reading,
             CASE WHEN s.has_kanji THEN
               (SELECT fu.segments FROM dict.furigana fu
@@ -84,8 +79,23 @@ export async function jlptVocabulary(
             fr.rank
        FROM shown s
        LEFT JOIN dict.frequency fr ON fr.word_id = s.word_id
-      ORDER BY fr.rank NULLS LAST, s.kana, s.word_id`,
-    [level, locale === 'es' ? 'spa' : 'eng'],
+      ORDER BY ${orderBy}`;
+}
+
+const senseLanguage = (locale: 'en' | 'es') => (locale === 'es' ? 'spa' : 'eng');
+
+/** Every word of a JLPT level (5 is N5), the most frequent in our corpus first, then the rest in kana order. */
+export async function jlptVocabulary(
+  dataSource: DataSource,
+  level: number,
+  locale: 'en' | 'es',
+): Promise<VocabularyWord[]> {
+  const rows: VocabularyRow[] = await dataSource.query(
+    summarySql(
+      `SELECT j.word_id FROM dict.jlpt j JOIN dict.word w ON w.id = j.word_id AND w.source = 'jmdict' WHERE j.level = $1`,
+      'fr.rank NULLS LAST, s.kana, s.word_id',
+    ),
+    [level, senseLanguage(locale)],
   );
 
   return rows.map((row) => ({
@@ -95,6 +105,36 @@ export async function jlptVocabulary(
     furigana: row.furigana,
     gloss: glossSummary(row.glosses),
     frequency: row.rank,
+  }));
+}
+
+/** A word as a word list shows it, keyed by its dictionary id. */
+export interface WordSummary extends Omit<VocabularyWord, 'id'> {
+  id: number;
+  /** A JMnedict entry: a person's or place's name. */
+  name: boolean;
+}
+
+/** The words with these dictionary ids as a list shows them; ids that are inactive or have no kana form are left
+ * out. Order is not kept. */
+export async function wordSummaries(
+  dataSource: DataSource,
+  wordIds: readonly number[],
+  locale: 'en' | 'es',
+): Promise<WordSummary[]> {
+  if (wordIds.length === 0) return [];
+  const rows: Array<VocabularyRow & { source: string }> = await dataSource.query(
+    summarySql(`SELECT unnest($1::int[]) AS word_id`, 's.word_id'),
+    [[...new Set(wordIds)], senseLanguage(locale)],
+  );
+  return rows.map((row) => ({
+    id: Number(row.word_id),
+    headword: row.headword,
+    reading: row.reading,
+    furigana: row.furigana,
+    gloss: glossSummary(row.glosses),
+    frequency: row.rank,
+    name: row.source === 'jmnedict',
   }));
 }
 

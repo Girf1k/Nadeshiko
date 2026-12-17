@@ -14,7 +14,11 @@ const back = defineModel<boolean>('back', { required: true });
 </script>
 
 <template>
-  <AnkiPreviewLayout v-model:back="back" :label="card.name" v-slot="{ night, expanded }">
-    <AnkiCardFace v-bind="props" :back="back" :night="night" :class="expanded ? 'flex-1' : 'h-[clamp(18rem,50dvh,34rem)]'" />
+  <AnkiPreviewLayout v-model:back="back" :label="card.name">
+    <!-- Extra toolbar controls from the caller, such as the card's sounds. -->
+    <template #templates><slot name="tools" /></template>
+    <template #default="{ night, expanded }">
+      <AnkiCardFace v-bind="props" :back="back" :night="night" :class="expanded ? 'flex-1' : 'h-[clamp(18rem,50dvh,34rem)]'" />
+    </template>
   </AnkiPreviewLayout>
 </template>

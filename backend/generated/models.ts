@@ -1930,6 +1930,19 @@ export type t_GetEpisodeParamSchema = {
   mediaPublicId: string;
 };
 
+export type t_GetEpisodeStatsParamSchema = {
+  mediaPublicId: string;
+};
+
+export type t_GetEpisodeWordsParamSchema = {
+  episodeNumber: number;
+  mediaPublicId: string;
+};
+
+export type t_GetEpisodeWordsQuerySchema = {
+  locale?: 'en' | 'es';
+};
+
 export type t_GetGrammarIndexQuerySchema = {
   level?: 'N5' | 'N4' | 'N3' | 'N2' | 'N1' | 'NON_JLPT';
 };

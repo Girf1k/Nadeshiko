@@ -22,6 +22,7 @@ describe('useSearchFilterUsage', () => {
       filter_keys: ['exact', 'grammar', '-grammar'],
       filter_keys_menu: ['exact', '-grammar'],
       filter_keys_typed: ['grammar'],
+      filter_keys_pasted: [],
     });
     expect(useSearchFilterUsage().consume()).toEqual({});
   });

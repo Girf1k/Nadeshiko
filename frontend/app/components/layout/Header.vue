@@ -277,6 +277,7 @@ watch(isAuth, () => void loadOpenPolls(true));
                                 <span class="min-w-0">
                                     <span class="flex items-center gap-1.5">
                                         {{ $t(`navbar.buttons.${item.key}`) }}
+                                        <span v-if="item.beta" class="nd-beta">Beta</span>
                                     </span>
                                     <span class="block text-xs font-normal text-ink-muted">{{ $t(`navbar.descriptions.${item.key}`) }}</span>
                                 </span>
@@ -288,6 +289,7 @@ watch(isAuth, () => void loadOpenPolls(true));
                                 <span class="min-w-0">
                                     <span class="flex items-center gap-1.5">
                                         {{ $t(`navbar.buttons.${item.key}`) }}
+                                        <span v-if="item.beta" class="nd-beta">Beta</span>
                                         <ClientOnly>
                                             <span v-if="item.pollDot && hasPendingPoll" class="size-1.5 rounded-full bg-brand" />
                                         </ClientOnly>

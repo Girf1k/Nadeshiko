@@ -216,8 +216,8 @@ export function markPlusPanelReported(
   writeStoredValue(session, PLUS_PANEL_REPORTED_PREFIX + feature, period);
 }
 
-/** Cards rescued in the current weekly window. Unknown when the quota payload is incomplete. */
-export function rescuedThisWeek(quota: { remaining: number | null; limit: number } | null): number | null {
+/** Cards rescued in the current UTC day. Unknown when the quota payload is incomplete. */
+export function rescuedToday(quota: { remaining: number | null; limit: number } | null): number | null {
   if (!quota || typeof quota.remaining !== 'number' || typeof quota.limit !== 'number') return null;
   const used = quota.limit - quota.remaining;
   return used >= 0 ? used : null;

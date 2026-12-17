@@ -397,6 +397,16 @@ function recordedPitch(word: DictionaryWord): { downstep: number; audioUrl: stri
   return null;
 }
 
+/** The word's recorded pronunciation and the filename a mine stores it under, or null without a recording. */
+export function wordAudioClip(word: DictionaryWord): { url: string; filename: string } | null {
+  const recorded = recordedPitch(word);
+  if (!recorded) return null;
+  return {
+    url: recorded.audioUrl,
+    filename: pitchAudioFilename(word.reading ?? word.headword, recorded.downstep, recorded.audioUrl),
+  };
+}
+
 /**
  * Key audio filenames by sanitized reading and accent, not the mutable word id. Stable names let Anki
  * overwrite repeated uploads rather than accumulate duplicate clips.

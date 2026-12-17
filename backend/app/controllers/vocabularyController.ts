@@ -801,6 +801,46 @@ export async function getVocabularyWordStates(req: Request, res: Response): Prom
   res.json({ states });
 }
 
+/** One episode's words at most (task 72); a feature film has about 2,500. */
+const MAX_LOOKUP_IDS = 5_000;
+
+/**
+ * Which of these words the reader knows (covered ones included, as in coverage), ignores, or has on an Anki card
+ * still being learned or not studied yet, for the episode preparation panel. Ids in none of the lists are unknown.
+ */
+export async function lookupVocabularyWordStates(req: Request, res: Response): Promise<void> {
+  const userId = requireUserId(req, res);
+  if (!userId) return;
+  const raw: unknown = req.body?.ids;
+  if (
+    !Array.isArray(raw) ||
+    raw.length === 0 ||
+    raw.length > MAX_LOOKUP_IDS ||
+    raw.some((id) => !Number.isInteger(id) || (id as number) <= 0)
+  ) {
+    res.status(400).json({ code: 'INVALID_REQUEST', detail: `ids must be 1 to ${MAX_LOOKUP_IDS} word ids.` });
+    return;
+  }
+  const ids = [...new Set(raw as number[])];
+
+  const [detailed, vocab] = await Promise.all([
+    loadUserDetailedVocabulary(AppDataSource, userId),
+    getCachedUserVocabulary(AppDataSource, userId, req.user?.vocabularyRevision ?? 0),
+  ]);
+  const known: number[] = [];
+  const ignored: number[] = [];
+  const learning: number[] = [];
+  for (const id of ids) {
+    if (vocab.ignoredSet.has(id)) ignored.push(id);
+    else if (vocab.knownSet.has(id)) known.push(id);
+    else {
+      const state = detailed.get(id)?.state;
+      if (state === VOCAB_STATE.LEARNING || state === VOCAB_STATE.NEW) learning.push(id);
+    }
+  }
+  res.json({ known, ignored, learning, revision: vocab.revision });
+}
+
 export async function listUserVocabularyWords(req: Request, res: Response): Promise<void> {
   const userId = requireUserId(req, res);
   if (!userId) return;

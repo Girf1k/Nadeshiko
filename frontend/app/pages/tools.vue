@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { splitLocalePrefix } from '~/utils/routes';
-import type { HealthSession } from '~/utils/liveLeeches';
 
 definePageMeta({
   robots: false,
@@ -24,7 +23,7 @@ const { t } = useI18n();
 const route = useRoute();
 const account = userStore();
 const count = ref<number | null>(null);
-const session = shallowRef<HealthSession | null>(null);
+const session = useCardHealthSession();
 provide('cardHealthCount', count);
 provide('cardHealthSession', session);
 

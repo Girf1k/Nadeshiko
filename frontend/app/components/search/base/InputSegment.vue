@@ -312,7 +312,14 @@ const onInputPaste = (event: ClipboardEvent) => {
   const start = head + (input.selectionStart ?? inputText.value.length);
   const end = head + (input.selectionEnd ?? input.selectionStart ?? inputText.value.length);
   query.value = `${query.value.slice(0, start)}${text}${query.value.slice(end)}`.replace(/\s+/g, ' ');
-  void applyTypedOperators().then(() => focusAtEnd());
+  const before = new Set(tokens.value.map((token) => operatorLabel(token.kind, token.negated)));
+  void applyTypedOperators().then(() => {
+    for (const token of tokens.value) {
+      const key = operatorLabel(token.kind, token.negated);
+      if (!before.has(key) && !pickedSources.has(key)) pickedSources.set(key, 'pasted');
+    }
+    return focusAtEnd();
+  });
 };
 const focusGrammarWordPill = () => {
   void nextTick(() => {

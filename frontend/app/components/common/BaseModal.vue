@@ -10,7 +10,8 @@ const props = withDefaults(
     /** Classes for the dialog panel itself. */
     panelClass?: ClassValue;
     panelStyle?: StyleValue;
-    /** Transition name; `nd-drawer` slides the panel in from the end edge. */
+    /** Transition name; `nd-drawer` slides the panel in from the end edge, `nd-sheet` up from the bottom as a
+     * bottom sheet with a grab handle that can be dragged down to close. */
     transition?: string;
     /** Animate the first render. Callers restoring an already-open panel can opt out. */
     appear?: boolean;
@@ -167,7 +168,48 @@ const backdropTestId = computed(() => {
 });
 
 /** Drawer panels slide independently of a fading sibling scrim; fading their wrapper would ghost the sheet. */
-const isDrawer = computed(() => props.transition === 'nd-drawer');
+const isSheet = computed(() => props.transition === 'nd-sheet');
+const isDrawer = computed(() => props.transition === 'nd-drawer' || isSheet.value);
+
+// Bottom sheet drag: the panel follows the finger 1:1 downward (resisting upward), and closes on release past a
+// quarter of its height or on a quick flick; otherwise it springs back. Drags start on the handle or on any
+// `[data-sheet-drag]` area the caller marks (e.g. its header), never on a control inside it.
+const sheetDrag = ref(0);
+const dragging = ref(false);
+let dragStart: { y: number; pointer: number } | null = null;
+let lastMove = { y: 0, t: 0, v: 0 };
+const onSheetPointerDown = (event: PointerEvent) => {
+  if (!isSheet.value || event.button !== 0) return;
+  const target = event.target as HTMLElement;
+  const handle = target.closest('.nd-sheet-handle');
+  if (!handle && (!target.closest('[data-sheet-drag]') || target.closest('button, a, input, select, textarea, label, [role="switch"]'))) return;
+  dragStart = { y: event.clientY, pointer: event.pointerId };
+  lastMove = { y: event.clientY, t: event.timeStamp, v: 0 };
+  dragging.value = true;
+  (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+};
+const onSheetPointerMove = (event: PointerEvent) => {
+  if (!dragStart || event.pointerId !== dragStart.pointer) return;
+  const dy = event.clientY - dragStart.y;
+  sheetDrag.value = dy >= 0 ? dy : -Math.sqrt(-dy) * 2;
+  const dt = event.timeStamp - lastMove.t;
+  if (dt > 0) lastMove = { y: event.clientY, t: event.timeStamp, v: (event.clientY - lastMove.y) / dt };
+};
+const onSheetPointerUp = (event: PointerEvent) => {
+  if (!dragStart || event.pointerId !== dragStart.pointer) return;
+  dragStart = null;
+  dragging.value = false;
+  const height = dialogRef.value?.offsetHeight ?? window.innerHeight;
+  if (sheetDrag.value > height * 0.25 || (lastMove.v > 0.5 && sheetDrag.value > 8)) {
+    // Leave from where the finger let go: the leave transition reads the same offset.
+    emit('close');
+    return;
+  }
+  sheetDrag.value = 0;
+};
+watch(() => props.open, (open) => {
+  if (open) sheetDrag.value = 0;
+});
 </script>
 
 <template>
@@ -187,20 +229,25 @@ const isDrawer = computed(() => props.transition === 'nd-drawer');
             @click="onBackdropClick"
           />
         </Transition>
-        <Transition name="nd-drawer" :appear="appear" @after-leave="onAfterLeave">
+        <Transition :name="isSheet ? 'nd-sheet' : 'nd-drawer'" :appear="appear" @after-leave="onAfterLeave">
           <div
             v-if="open"
             ref="dialogRef"
             v-bind="$attrs"
-            class="nd-modal-panel nd-drawer-panel"
-            :class="[zIndexClass, panelClass]"
-            :style="panelStyle"
+            class="nd-modal-panel"
+            :class="[isSheet ? 'nd-sheet-panel' : 'nd-drawer-panel', { 'nd-sheet-dragging': dragging }, zIndexClass, panelClass]"
+            :style="[panelStyle, isSheet ? { '--nd-sheet-drag': `${sheetDrag}px` } : undefined]"
             role="dialog"
             aria-modal="true"
             :aria-label="label"
             :aria-labelledby="labelledby"
             tabindex="-1"
+            @pointerdown="onSheetPointerDown"
+            @pointermove="onSheetPointerMove"
+            @pointerup="onSheetPointerUp"
+            @pointercancel="onSheetPointerUp"
           >
+            <div v-if="isSheet" class="nd-sheet-handle" aria-hidden="true"><span /></div>
             <slot />
           </div>
         </Transition>
