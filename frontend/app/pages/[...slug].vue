@@ -547,6 +547,34 @@ useHead(() => ({
   letter-spacing: 0.01em;
 }
 
+.content-markdown :deep(hr) {
+  border: 0;
+  border-top: 1px solid rgb(var(--c-white) / 0.1);
+  margin: 2.5rem 0;
+}
+
+.content-markdown :deep(table) {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0 0 1.5rem;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: rgb(var(--c-gray-200));
+}
+
+.content-markdown :deep(th),
+.content-markdown :deep(td) {
+  border: 1px solid rgb(var(--c-white) / 0.12);
+  padding: 0.55rem 0.9rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.content-markdown :deep(th) {
+  color: rgb(var(--c-gray-100));
+  font-weight: 600;
+}
+
 .content-markdown :deep(a) {
   color: var(--button-color-accent);
   text-decoration: none;
