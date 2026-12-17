@@ -469,8 +469,30 @@ describe('smartSearchController', () => {
     vi.spyOn(Media, 'createQueryBuilder').mockReturnValue(qb as never);
     const statsSpy = vi.spyOn(SegmentDocument, 'mediaEpisodeComprehensionStats').mockResolvedValueOnce(
       new Map([
-        [1, { knownWordPct: 91.2, i0Count: 40, i1Count: 12, i2Count: 5, totalRated: 70 }],
-        [2, { knownWordPct: 84, i0Count: 30, i1Count: 15, i2Count: 9, totalRated: 66 }],
+        [
+          1,
+          {
+            knownWordPct: 91.2,
+            i0Count: 40,
+            i1Count: 12,
+            i2Count: 5,
+            totalRated: 70,
+            uniqueWords: 400,
+            uniqueKnown: 360,
+          },
+        ],
+        [
+          2,
+          {
+            knownWordPct: 84,
+            i0Count: 30,
+            i1Count: 15,
+            i2Count: 9,
+            totalRated: 66,
+            uniqueWords: 380,
+            uniqueKnown: 300,
+          },
+        ],
       ]),
     );
 
@@ -479,8 +501,24 @@ describe('smartSearchController', () => {
     expect(first.state.statusCode).toBe(200);
     expect(first.state.body).toEqual({
       episodes: {
-        '1': { knownWordPct: 91.2, i0Count: 40, i1Count: 12, i2Count: 5, totalRated: 70 },
-        '2': { knownWordPct: 84, i0Count: 30, i1Count: 15, i2Count: 9, totalRated: 66 },
+        '1': {
+          knownWordPct: 91.2,
+          i0Count: 40,
+          i1Count: 12,
+          i2Count: 5,
+          totalRated: 70,
+          uniqueWords: 400,
+          uniqueKnown: 360,
+        },
+        '2': {
+          knownWordPct: 84,
+          i0Count: 30,
+          i1Count: 15,
+          i2Count: 9,
+          totalRated: 66,
+          uniqueWords: 380,
+          uniqueKnown: 300,
+        },
       },
       revision: 7,
     });

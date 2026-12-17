@@ -3421,9 +3421,36 @@
     "noResults": "Nenhum resultado"
   },
   "mediaEpisodes": {
-    "find": "Número ou título",
-    "sortNumber": "Número",
-    "next": "Próximo"
+    "find": "Buscar episódio",
+    "next": "Próximo",
+    "seen": "Assistido",
+    "unseen": "Não assistido",
+    "charsPerMinute": "{count} car./min",
+    "uniqueWords": "{count} palavra | {count} palavras",
+    "difficulty": {
+      "easy": "Fácil",
+      "medium": "Média",
+      "hard": "Difícil"
+    },
+    "duration": "Duração",
+    "speech": "Falado",
+    "distinct": "Distintas",
+    "averageSentence": "Frase média",
+    "speed": "Velocidade",
+    "difficultyLabel": "Dificuldade",
+    "episode": "Episódio",
+    "chars": "{count} car.",
+    "view": "Visualização",
+    "views": {
+      "table": "Tabela",
+      "cards": "Cartões"
+    },
+    "sort": {
+      "number": "Por número",
+      "easiest": "Mais fáceis",
+      "hardest": "Mais difíceis",
+      "shortest": "Mais curtos"
+    }
   },
   "myKanji": {
     "sync": "Sincronizar revisões",
@@ -3707,5 +3734,49 @@
       "leechTagRemoved": "Tag leech removida",
       "unsuspended": "Cartão reativado"
     }
+  },
+  "episodePrep": {
+    "understand": "Você entende",
+    "all": "Todas",
+    "whereSaid": "Onde aparecem",
+    "words": "Palavras",
+    "kanji": "Kanji",
+    "sortLabel": "Ordenar",
+    "noMatch": "Sem resultados",
+    "allKnown": "Você já sabe todas as palavras",
+    "countTitle": "Vezes neste episódio",
+    "know": "Já sei",
+    "prevSentence": "Frase anterior",
+    "nextSentence": "Próxima frase",
+    "clipUnavailable": "Não foi possível carregar a frase",
+    "prevEpisode": "Episódio anterior",
+    "nextEpisode": "Próximo episódio",
+    "close": "Fechar",
+    "watch": "Ver frases",
+    "signInToSave": "Entre para salvá-la",
+    "signIn": "Entrar",
+    "inAnki": "No Anki",
+    "unavailable": "Não foi possível carregar as palavras",
+    "noWords": "Este episódio não tem frases",
+    "retry": "Tentar de novo",
+    "sort": {
+      "useful": "Mais úteis",
+      "order": "Ordem do episódio",
+      "episode": "Mais repetidas",
+      "rare": "Menos comuns"
+    },
+    "reveal": "Mostrar",
+    "showMore": "Ver mais {count}",
+    "search": "Buscar palavra ou significado",
+    "rankTitle": "Posição na frequência",
+    "breadcrumb": "Trilha",
+    "word": "Palavra",
+    "meaning": "Significado",
+    "count": "Vezes",
+    "frequency": "Frequência",
+    "known": "Sabida",
+    "toLearn": "Para aprender",
+    "allWords": "Todas",
+    "viewLabel": "Mostrar"
   }
 }

@@ -130,6 +130,9 @@ export interface EpisodeComprehensionStats {
   i1Count: number;
   i2Count: number;
   totalRated: number;
+  /** Distinct words the episode says (ignored ones left out), and how many the reader knows. */
+  uniqueWords: number;
+  uniqueKnown: number;
 }
 
 /** A background Anki import's status (`GET /v1/user/vocabulary/import/anki/:id`). */

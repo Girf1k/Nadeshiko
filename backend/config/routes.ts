@@ -34,6 +34,7 @@ import {
   reverseDictionaryLookup,
 } from '@app/controllers/dictionaryController';
 import { getGrammarIndex, getGrammarLesson, getGrammarSearchable } from '@app/controllers/grammarController';
+import { getEpisodeStats, getEpisodeWords } from '@app/controllers/episodePrepController';
 import { getAdminOverview } from '@app/controllers/adminDashboardController';
 import { listAdminFeedback, updateAdminFeedback } from '@app/controllers/adminFeedbackController';
 import { getAdminApiUsage, getAdminDictionaries, listAdminAuditLog } from '@app/controllers/adminInsightsController';
@@ -186,6 +187,7 @@ import {
   exportUserVocabulary,
   getVocabularyOverview,
   getVocabularyWordStates,
+  lookupVocabularyWordStates,
   getWordSetWords,
   importAnkiChunk,
   getAnkiImport,
@@ -382,6 +384,8 @@ const SearchRoutes = createSearchRouter({
 });
 
 const MediaRoutes = createMediaRouter({
+  getEpisodeStats,
+  getEpisodeWords,
   listMedia,
   createMedia,
   getMedia,
@@ -722,6 +726,13 @@ router.get(
   setRouteTemplate('/v1/user/vocabulary/states'),
   requireSessionAuth,
   getVocabularyWordStates,
+);
+router.post(
+  '/v1/user/vocabulary/states/lookup',
+  noCache,
+  setRouteTemplate('/v1/user/vocabulary/states/lookup'),
+  requireSessionAuth,
+  lookupVocabularyWordStates,
 );
 router.put(
   '/v1/user/vocabulary/marks/:wordId',

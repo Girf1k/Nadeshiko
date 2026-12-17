@@ -50,6 +50,9 @@ export interface EpisodeComprehensionStats {
   i1Count: number;
   i2Count: number;
   totalRated: number;
+  /** Distinct words the episode says, ignored ones left out, and how many of them the reader knows. */
+  uniqueWords: number;
+  uniqueKnown: number;
 }
 
 export interface SegmentDocumentShape {
@@ -443,6 +446,8 @@ export class SegmentDocument {
         i1Count: Number(v[1] ?? 0),
         i2Count: Number(v[5] ?? 0),
         totalRated,
+        uniqueWords: Number(v[7] ?? 0),
+        uniqueKnown: Number(v[6] ?? 0),
       });
     }
     return out;

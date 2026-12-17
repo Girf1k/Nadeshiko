@@ -97,7 +97,7 @@ beforeEach(() => {
 });
 
 describe('the episode source', () => {
-  test('submits one URL per episode the API actually reports', async () => {
+  test('submits each episode the API actually reports, the episode list and each vocabulary page', async () => {
     catalogue.media = [{ publicId: 'm1', slug: 'oshi-no-ko', episodeCount: 3 }];
     catalogue.episodes.m1 = [{ episodeNumber: 1 }, { episodeNumber: 2 }, { episodeNumber: 3 }];
 
@@ -105,6 +105,10 @@ describe('the episode source', () => {
       '/en/media/oshi-no-ko?episode=1',
       '/en/media/oshi-no-ko?episode=2',
       '/en/media/oshi-no-ko?episode=3',
+      '/en/media/oshi-no-ko/episodes',
+      '/en/media/oshi-no-ko/episodes/1',
+      '/en/media/oshi-no-ko/episodes/2',
+      '/en/media/oshi-no-ko/episodes/3',
     ]);
   });
 
@@ -118,6 +122,9 @@ describe('the episode source', () => {
     expect(locs(await run(episodesSource))).toEqual([
       '/en/media/oshi-no-ko?episode=0',
       '/en/media/oshi-no-ko?episode=1',
+      '/en/media/oshi-no-ko/episodes',
+      '/en/media/oshi-no-ko/episodes/0',
+      '/en/media/oshi-no-ko/episodes/1',
     ]);
   });
 
@@ -167,14 +174,22 @@ describe('the episode source', () => {
     catalogue.episodes.m1 = new Error('upstream down');
     catalogue.episodes.m2 = [{ episodeNumber: 1 }];
 
-    expect(locs(await run(episodesSource))).toEqual(['/en/media/fine?episode=1']);
+    expect(locs(await run(episodesSource))).toEqual([
+      '/en/media/fine?episode=1',
+      '/en/media/fine/episodes',
+      '/en/media/fine/episodes/1',
+    ]);
   });
 
   test('submits the Spanish URLs when the Spanish sitemap asks', async () => {
     catalogue.media = [{ publicId: 'm1', slug: 'oshi-no-ko', episodeCount: 2 }];
     catalogue.episodes.m1 = [{ episodeNumber: 1 }];
 
-    expect(locs(await run(episodesSource, { locale: 'es' }))).toEqual(['/es/media/oshi-no-ko?episode=1']);
+    expect(locs(await run(episodesSource, { locale: 'es' }))).toEqual([
+      '/es/media/oshi-no-ko?episode=1',
+      '/es/media/oshi-no-ko/episodes',
+      '/es/media/oshi-no-ko/episodes/1',
+    ]);
   });
 });
 

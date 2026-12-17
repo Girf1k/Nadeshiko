@@ -33,7 +33,11 @@ import type {
   t_Error409,
   t_Error429,
   t_Error500,
+  t_Error503,
   t_GetEpisodeParamSchema,
+  t_GetEpisodeStatsParamSchema,
+  t_GetEpisodeWordsParamSchema,
+  t_GetEpisodeWordsQuerySchema,
   t_GetMediaParamSchema,
   t_GetSegmentContextParamSchema,
   t_GetSegmentContextQuerySchema,
@@ -63,8 +67,9 @@ import type {
   t_UpdateMediaParamSchema,
   t_UpdateSegmentParamSchema,
 } from '../models.ts';
-import type { EpisodeCreateRequestOutput, EpisodeUpdateRequestOutput, GetSegmentContextQueryOutput, ListEpisodesQueryOutput, ListMediaQueryOutput, ListSegmentsQueryOutput, MediaCreateRequestOutput, MediaUpdateRequestOutput, ModerateEpisodeSegmentsRequestOutput, SegmentBatchCreateRequestOutput, SegmentCreateRequestOutput, SegmentUpdateRequestOutput } from '../outputTypes.ts';
+import type { EpisodeCreateRequestOutput, EpisodeUpdateRequestOutput, GetEpisodeWordsQueryOutput, GetSegmentContextQueryOutput, ListEpisodesQueryOutput, ListMediaQueryOutput, ListSegmentsQueryOutput, MediaCreateRequestOutput, MediaUpdateRequestOutput, ModerateEpisodeSegmentsRequestOutput, SegmentBatchCreateRequestOutput, SegmentCreateRequestOutput, SegmentUpdateRequestOutput } from '../outputTypes.ts';
 import {
+  PermissiveBoolean,
   s_AffectedCountResponse,
   s_ContentRating,
   s_Episode,
@@ -78,6 +83,7 @@ import {
   s_Error409,
   s_Error429,
   s_Error500,
+  s_Error503,
   s_IncludeExpansion,
   s_Media,
   s_MediaCreateRequest,
@@ -366,6 +372,83 @@ export type DeleteEpisode = (
   next: NextFunction,
 ) => Promise<ExpressRuntimeResponse<unknown> | typeof SkipResponse>;
 
+export type GetEpisodeStatsResponder = {
+  with200(): ExpressRuntimeResponse<{
+    episodes: {
+      averageSegmentChars: number;
+      charsPerMinute: number;
+      difficulty: 'easy' | 'medium' | 'hard';
+      durationMs: number;
+      episode: number;
+      estimates: {
+        k1000: number;
+        k10000: number;
+        k3000: number;
+        k5000: number;
+      };
+      segments: number;
+      speechMs: number;
+      thumbnailUrl: string | null;
+      uniqueWords: number;
+      words: number;
+    }[];
+  }>;
+  with403(): ExpressRuntimeResponse<t_Error403>;
+  with404(): ExpressRuntimeResponse<t_Error404>;
+  with503(): ExpressRuntimeResponse<t_Error503>;
+} & ExpressRuntimeResponder;
+
+export type GetEpisodeStats = (
+  params: Params<t_GetEpisodeStatsParamSchema, void, void, void>,
+  respond: GetEpisodeStatsResponder,
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => Promise<ExpressRuntimeResponse<unknown> | typeof SkipResponse>;
+
+export type GetEpisodeWordsResponder = {
+  with200(): ExpressRuntimeResponse<{
+    durationMs: number;
+    episode: number;
+    segments: number;
+    unlisted: {
+      count: number;
+      id: number;
+    }[];
+    words: {
+      count: number;
+      firstEpisode: number;
+      frequency: number | null;
+      furigana:
+        | {
+            ruby?: string;
+            text: string;
+          }[]
+        | null;
+      gloss: string | null;
+      headword: string;
+      id: number;
+      kana: boolean;
+      name: boolean;
+      reading: string | null;
+      segments: string[];
+      seriesEpisodes: number;
+      times: number[];
+    }[];
+  }>;
+  with403(): ExpressRuntimeResponse<t_Error403>;
+  with404(): ExpressRuntimeResponse<t_Error404>;
+  with503(): ExpressRuntimeResponse<t_Error503>;
+} & ExpressRuntimeResponder;
+
+export type GetEpisodeWords = (
+  params: Params<t_GetEpisodeWordsParamSchema, GetEpisodeWordsQueryOutput, void, void>,
+  respond: GetEpisodeWordsResponder,
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => Promise<ExpressRuntimeResponse<unknown> | typeof SkipResponse>;
+
 export type ListSegmentsResponder = {
   with200(): ExpressRuntimeResponse<t_SegmentListResponse>;
   with400(): ExpressRuntimeResponse<t_Error400>;
@@ -458,6 +541,8 @@ export type MediaImplementation = {
   getEpisode: GetEpisode;
   updateEpisode: UpdateEpisode;
   deleteEpisode: DeleteEpisode;
+  getEpisodeStats: GetEpisodeStats;
+  getEpisodeWords: GetEpisodeWords;
   listSegments: ListSegments;
   createSegment: CreateSegment;
   createSegmentsBatch: CreateSegmentsBatch;
@@ -1427,6 +1512,208 @@ export function createMediaRouter(
           .deleteEpisode(input, responder, req, res, next)
           .catch(handleImplementationError)
           .then(handleResponse(res, deleteEpisodeResponseBodyValidator));
+      } catch (error) {
+        next(error);
+      }
+    },
+  );
+
+  const getEpisodeStatsParamSchema = z.object({ mediaPublicId: z.string().regex(new RegExp('^[A-Za-z0-9_-]{12}$')) });
+
+  const getEpisodeStatsResponseBodyValidator = responseValidationFactory(
+    [
+      [
+        '200',
+        z.object({
+          episodes: z.array(
+            z.object({
+              episode: z.coerce.number(),
+              segments: z.coerce.number(),
+              durationMs: z.coerce.number(),
+              speechMs: z.coerce.number(),
+              words: z.coerce.number(),
+              uniqueWords: z.coerce.number(),
+              charsPerMinute: z.coerce.number(),
+              averageSegmentChars: z.coerce.number(),
+              estimates: z.object({
+                k1000: z.coerce.number(),
+                k3000: z.coerce.number(),
+                k5000: z.coerce.number(),
+                k10000: z.coerce.number(),
+              }),
+              difficulty: z.enum(['easy', 'medium', 'hard']),
+              thumbnailUrl: z.string().nullable(),
+            }),
+          ),
+        }),
+      ],
+      ['403', s_Error403],
+      ['404', s_Error404],
+      ['503', s_Error503],
+    ],
+    undefined,
+  );
+
+  // getEpisodeStats
+  router.get(`/v1/media/:mediaPublicId/episode-stats`, async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const input = {
+        params: parseRequestInput(getEpisodeStatsParamSchema, req.params, RequestInputType.RouteParam),
+        query: undefined,
+        body: undefined,
+        headers: undefined,
+      };
+
+      const responder = {
+        with200() {
+          return new ExpressRuntimeResponse<{
+            episodes: {
+              averageSegmentChars: number;
+              charsPerMinute: number;
+              difficulty: 'easy' | 'medium' | 'hard';
+              durationMs: number;
+              episode: number;
+              estimates: {
+                k1000: number;
+                k10000: number;
+                k3000: number;
+                k5000: number;
+              };
+              segments: number;
+              speechMs: number;
+              thumbnailUrl: string | null;
+              uniqueWords: number;
+              words: number;
+            }[];
+          }>(200);
+        },
+        with403() {
+          return new ExpressRuntimeResponse<t_Error403>(403);
+        },
+        with404() {
+          return new ExpressRuntimeResponse<t_Error404>(404);
+        },
+        with503() {
+          return new ExpressRuntimeResponse<t_Error503>(503);
+        },
+        withStatus(status: StatusCode) {
+          return new ExpressRuntimeResponse(status);
+        },
+      };
+
+      await implementation
+        .getEpisodeStats(input, responder, req, res, next)
+        .catch(handleImplementationError)
+        .then(handleResponse(res, getEpisodeStatsResponseBodyValidator));
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  const getEpisodeWordsParamSchema = z.object({
+    mediaPublicId: z.string().regex(new RegExp('^[A-Za-z0-9_-]{12}$')),
+    episodeNumber: z.coerce.number().min(0),
+  });
+
+  const getEpisodeWordsQuerySchema = z.object({ locale: z.enum(['en', 'es']).optional().default('en') });
+
+  const getEpisodeWordsResponseBodyValidator = responseValidationFactory(
+    [
+      [
+        '200',
+        z.object({
+          episode: z.coerce.number(),
+          segments: z.coerce.number(),
+          durationMs: z.coerce.number(),
+          words: z.array(
+            z.object({
+              id: z.coerce.number(),
+              headword: z.string(),
+              reading: z.string().nullable(),
+              furigana: z.array(z.object({ text: z.string(), ruby: z.string().optional() })).nullable(),
+              gloss: z.string().nullable(),
+              frequency: z.coerce.number().nullable(),
+              name: PermissiveBoolean,
+              kana: PermissiveBoolean,
+              count: z.coerce.number(),
+              times: z.array(z.coerce.number()),
+              segments: z.array(z.string()),
+              firstEpisode: z.coerce.number(),
+              seriesEpisodes: z.coerce.number(),
+            }),
+          ),
+          unlisted: z.array(z.object({ id: z.coerce.number(), count: z.coerce.number() })),
+        }),
+      ],
+      ['403', s_Error403],
+      ['404', s_Error404],
+      ['503', s_Error503],
+    ],
+    undefined,
+  );
+
+  // getEpisodeWords
+  router.get(
+    `/v1/media/:mediaPublicId/episodes/:episodeNumber/words`,
+    async (req: Request, res: Response, next: NextFunction) => {
+      try {
+        const input = {
+          params: parseRequestInput(getEpisodeWordsParamSchema, req.params, RequestInputType.RouteParam),
+          query: parseRequestInput(getEpisodeWordsQuerySchema, req.query, RequestInputType.QueryString),
+          body: undefined,
+          headers: undefined,
+        };
+
+        const responder = {
+          with200() {
+            return new ExpressRuntimeResponse<{
+              durationMs: number;
+              episode: number;
+              segments: number;
+              unlisted: {
+                count: number;
+                id: number;
+              }[];
+              words: {
+                count: number;
+                firstEpisode: number;
+                frequency: number | null;
+                furigana:
+                  | {
+                      ruby?: string;
+                      text: string;
+                    }[]
+                  | null;
+                gloss: string | null;
+                headword: string;
+                id: number;
+                kana: boolean;
+                name: boolean;
+                reading: string | null;
+                segments: string[];
+                seriesEpisodes: number;
+                times: number[];
+              }[];
+            }>(200);
+          },
+          with403() {
+            return new ExpressRuntimeResponse<t_Error403>(403);
+          },
+          with404() {
+            return new ExpressRuntimeResponse<t_Error404>(404);
+          },
+          with503() {
+            return new ExpressRuntimeResponse<t_Error503>(503);
+          },
+          withStatus(status: StatusCode) {
+            return new ExpressRuntimeResponse(status);
+          },
+        };
+
+        await implementation
+          .getEpisodeWords(input, responder, req, res, next)
+          .catch(handleImplementationError)
+          .then(handleResponse(res, getEpisodeWordsResponseBodyValidator));
       } catch (error) {
         next(error);
       }

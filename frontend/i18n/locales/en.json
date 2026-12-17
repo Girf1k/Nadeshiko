@@ -3421,9 +3421,36 @@
     "noResults": "No results"
   },
   "mediaEpisodes": {
-    "find": "Number or title",
-    "sortNumber": "Number",
-    "next": "Next"
+    "find": "Find episode",
+    "next": "Next",
+    "seen": "Watched",
+    "unseen": "Not watched",
+    "charsPerMinute": "{count} chars/min",
+    "uniqueWords": "{count} word | {count} words",
+    "difficulty": {
+      "easy": "Easy",
+      "medium": "Medium",
+      "hard": "Hard"
+    },
+    "duration": "Length",
+    "speech": "Spoken",
+    "distinct": "Distinct",
+    "averageSentence": "Avg. sentence",
+    "speed": "Speed",
+    "difficultyLabel": "Difficulty",
+    "episode": "Episode",
+    "chars": "{count} chars",
+    "view": "View",
+    "views": {
+      "table": "Table",
+      "cards": "Cards"
+    },
+    "sort": {
+      "number": "By number",
+      "easiest": "Easiest",
+      "hardest": "Hardest",
+      "shortest": "Shortest"
+    }
   },
   "myKanji": {
     "sync": "Sync reviews",
@@ -3707,5 +3734,49 @@
       "leechTagRemoved": "Leech tag removed",
       "unsuspended": "Card unsuspended"
     }
+  },
+  "episodePrep": {
+    "understand": "You understand",
+    "all": "All",
+    "whereSaid": "Where they're said",
+    "words": "Words",
+    "kanji": "Kanji",
+    "sortLabel": "Sort",
+    "noMatch": "No results",
+    "allKnown": "You know every word",
+    "countTitle": "Times in this episode",
+    "know": "I know it",
+    "prevSentence": "Previous sentence",
+    "nextSentence": "Next sentence",
+    "clipUnavailable": "Couldn't load the sentence",
+    "prevEpisode": "Previous episode",
+    "nextEpisode": "Next episode",
+    "close": "Close",
+    "watch": "See sentences",
+    "signInToSave": "Sign in to save it",
+    "signIn": "Sign in",
+    "inAnki": "In Anki",
+    "unavailable": "Couldn't load the words",
+    "noWords": "This episode has no sentences",
+    "retry": "Retry",
+    "sort": {
+      "useful": "Most useful",
+      "order": "Episode order",
+      "episode": "Most repeated",
+      "rare": "Least common"
+    },
+    "reveal": "Show",
+    "showMore": "Show {count} more",
+    "search": "Find word or meaning",
+    "rankTitle": "Frequency rank",
+    "breadcrumb": "Breadcrumb",
+    "word": "Word",
+    "meaning": "Meaning",
+    "count": "Times",
+    "frequency": "Frequency",
+    "known": "Known",
+    "toLearn": "To learn",
+    "allWords": "All",
+    "viewLabel": "Show"
   }
 }

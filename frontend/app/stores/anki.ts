@@ -701,7 +701,15 @@ export const ankiStore = defineStore('anki', {
      */
     async addResultToAnki(
       sentence: SearchResult,
-      options: { noteId?: number; method?: string; word?: MinedWord; create?: boolean; wordFields?: boolean } = {},
+      options: {
+        noteId?: number;
+        method?: string;
+        word?: MinedWord;
+        create?: boolean;
+        wordFields?: boolean;
+        /** Batch sends report their own progress: no "adding" and "added" toasts per card. Errors still show. */
+        quiet?: boolean;
+      } = {},
     ): Promise<boolean> {
       const { noteId: id, method, word: minedWord } = options;
       /**
@@ -761,7 +769,7 @@ export const ankiStore = defineStore('anki', {
       }
 
       try {
-        useToastInfo($i18n.t('anki.toast.miningCard'));
+        if (!options.quiet) useToastInfo($i18n.t('anki.toast.miningCard'));
 
         let cardID = id;
 
@@ -1222,7 +1230,7 @@ export const ankiStore = defineStore('anki', {
           reading_script: readingScriptOf(profile.fields),
         });
 
-        useToastSuccess($i18n.t('anki.toast.cardAdded'));
+        if (!options.quiet) useToastSuccess($i18n.t('anki.toast.cardAdded'));
         // After the toast, not instead of it. A throw here must not report the export as failed.
         try {
           useFeatureNudges().afterAnkiExport();

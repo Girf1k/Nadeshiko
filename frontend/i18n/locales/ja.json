@@ -3421,9 +3421,36 @@
     "noResults": "見つかりませんでした"
   },
   "mediaEpisodes": {
-    "find": "番号またはタイトル",
-    "sortNumber": "番号順",
-    "next": "次"
+    "find": "エピソードを検索",
+    "next": "次",
+    "seen": "視聴済み",
+    "unseen": "未視聴",
+    "charsPerMinute": "{count}字/分",
+    "uniqueWords": "{count} 語",
+    "difficulty": {
+      "easy": "易しい",
+      "medium": "普通",
+      "hard": "難しい"
+    },
+    "duration": "長さ",
+    "speech": "発話",
+    "distinct": "異なり語",
+    "averageSentence": "平均文長",
+    "speed": "速さ",
+    "difficultyLabel": "難易度",
+    "episode": "話",
+    "chars": "{count}字",
+    "view": "表示",
+    "views": {
+      "table": "表",
+      "cards": "カード"
+    },
+    "sort": {
+      "number": "番号順",
+      "easiest": "易しい順",
+      "hardest": "難しい順",
+      "shortest": "短い順"
+    }
   },
   "myKanji": {
     "sync": "復習を同期",
@@ -3707,5 +3734,49 @@
       "leechTagRemoved": "leech タグを削除",
       "unsuspended": "カードの保留を解除"
     }
+  },
+  "episodePrep": {
+    "understand": "理解度",
+    "all": "すべて",
+    "whereSaid": "登場箇所",
+    "words": "単語",
+    "kanji": "漢字",
+    "sortLabel": "並び替え",
+    "noMatch": "該当なし",
+    "allKnown": "すべての単語を知っています",
+    "countTitle": "このエピソードでの回数",
+    "know": "知ってる",
+    "prevSentence": "前の文",
+    "nextSentence": "次の文",
+    "clipUnavailable": "文を読み込めませんでした",
+    "prevEpisode": "前のエピソード",
+    "nextEpisode": "次のエピソード",
+    "close": "閉じる",
+    "watch": "文を見る",
+    "signInToSave": "保存するにはログイン",
+    "signIn": "ログイン",
+    "inAnki": "Anki済み",
+    "unavailable": "単語を読み込めませんでした",
+    "noWords": "このエピソードには文がありません",
+    "retry": "再試行",
+    "sort": {
+      "useful": "おすすめ順",
+      "order": "登場順",
+      "episode": "回数が多い順",
+      "rare": "珍しい順"
+    },
+    "reveal": "表示",
+    "showMore": "さらに{count}件表示",
+    "search": "単語・意味で検索",
+    "rankTitle": "頻度順位",
+    "breadcrumb": "パンくず",
+    "word": "単語",
+    "meaning": "意味",
+    "count": "回数",
+    "frequency": "頻度",
+    "known": "既知",
+    "toLearn": "未習",
+    "allWords": "すべて",
+    "viewLabel": "表示"
   }
 }

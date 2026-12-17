@@ -3421,9 +3421,36 @@
     "noResults": "没有结果"
   },
   "mediaEpisodes": {
-    "find": "编号或标题",
-    "sortNumber": "编号",
-    "next": "下一集"
+    "find": "搜索剧集",
+    "next": "下一集",
+    "seen": "已看",
+    "unseen": "未看",
+    "charsPerMinute": "{count} 字/分",
+    "uniqueWords": "{count} 个词",
+    "difficulty": {
+      "easy": "简单",
+      "medium": "中等",
+      "hard": "困难"
+    },
+    "duration": "时长",
+    "speech": "说话时长",
+    "distinct": "不同词",
+    "averageSentence": "平均句长",
+    "speed": "语速",
+    "difficultyLabel": "难度",
+    "episode": "集",
+    "chars": "{count} 字",
+    "view": "视图",
+    "views": {
+      "table": "表格",
+      "cards": "卡片"
+    },
+    "sort": {
+      "number": "按集数",
+      "easiest": "最简单",
+      "hardest": "最难",
+      "shortest": "最短"
+    }
   },
   "myKanji": {
     "sync": "同步复习",
@@ -3707,5 +3734,49 @@
       "leechTagRemoved": "已移除 leech 标签",
       "unsuspended": "已取消暂停卡片"
     }
+  },
+  "episodePrep": {
+    "understand": "你能理解",
+    "all": "全部",
+    "whereSaid": "出现位置",
+    "words": "单词",
+    "kanji": "汉字",
+    "sortLabel": "排序",
+    "noMatch": "无结果",
+    "allKnown": "你认识所有单词",
+    "countTitle": "本集出现次数",
+    "know": "认识",
+    "prevSentence": "上一句",
+    "nextSentence": "下一句",
+    "clipUnavailable": "无法加载句子",
+    "prevEpisode": "上一集",
+    "nextEpisode": "下一集",
+    "close": "关闭",
+    "watch": "查看句子",
+    "signInToSave": "登录后保存",
+    "signIn": "登录",
+    "inAnki": "已在 Anki",
+    "unavailable": "无法加载单词",
+    "noWords": "这一集没有句子",
+    "retry": "重试",
+    "sort": {
+      "useful": "最有用",
+      "order": "出现顺序",
+      "episode": "重复最多",
+      "rare": "最少见"
+    },
+    "reveal": "显示",
+    "showMore": "再显示 {count} 个",
+    "search": "搜索词语或释义",
+    "rankTitle": "词频排名",
+    "breadcrumb": "导航路径",
+    "word": "词语",
+    "meaning": "释义",
+    "count": "次数",
+    "frequency": "词频",
+    "known": "已掌握",
+    "toLearn": "待学习",
+    "allWords": "全部",
+    "viewLabel": "显示"
   }
 }

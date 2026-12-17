@@ -1,0 +1,86 @@
+get:
+  tags:
+    - Media
+  x-internal: true
+  # Server-only: the frontend proxy blocks browsers and the controller re-checks the internal secret.
+  x-server-only: true
+  operationId: getEpisodeStats
+  summary: Figures for every episode of a title, for our own server only
+  description: |
+    The episodes page (task 72): for each episode, its segments, length, distinct
+    words, words in all, speaking time, speech speed, average sentence length, and the coverage of a reader who
+    knows our corpus's 1,000 / 3,000 / 5,000 / 10,000 most frequent words, with a
+    difficulty from it. The same for every reader; the frontend server caches it.
+
+  security: []
+  parameters:
+    - name: mediaPublicId
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: '^[A-Za-z0-9_-]{12}$'
+      description: Media public ID
+      example: V1StGXR8_Z5d
+  responses:
+    "200":
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [episodes]
+            properties:
+              episodes:
+                type: array
+                items:
+                  type: object
+                  required:
+                    [episode, segments, durationMs, speechMs, words, uniqueWords, charsPerMinute, averageSegmentChars, estimates, difficulty, thumbnailUrl]
+                  properties:
+                    episode:
+                      type: integer
+                    segments:
+                      type: integer
+                    durationMs:
+                      type: integer
+                      description: End of the last segment.
+                    speechMs:
+                      type: integer
+                      description: Time the segments last, so roughly how long people speak.
+                    words:
+                      type: integer
+                      description: Word occurrences, each word once per segment.
+                    uniqueWords:
+                      type: integer
+                    charsPerMinute:
+                      type: integer
+                      description: Japanese characters per minute of speech.
+                    averageSegmentChars:
+                      type: number
+                    estimates:
+                      type: object
+                      description: Word coverage (percent) of a reader who knows our N most frequent words.
+                      required: [k1000, k3000, k5000, k10000]
+                      properties:
+                        k1000:
+                          type: number
+                        k3000:
+                          type: number
+                        k5000:
+                          type: number
+                        k10000:
+                          type: number
+                    difficulty:
+                      type: string
+                      enum: [easy, medium, hard]
+                    thumbnailUrl:
+                      type: string
+                      nullable: true
+                      description: Image of a safe segment past the opening.
+    "403":
+      $ref: "../../components/responses/Forbidden.yaml"
+    "404":
+      $ref: "../../components/responses/NotFound.yaml"
+    "503":
+      $ref: "../../components/responses/ServiceUnavailable.yaml"

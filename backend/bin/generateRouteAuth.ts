@@ -51,6 +51,10 @@ export const INTENTIONALLY_PUBLIC_OPERATIONS = new Set<string>([
   'getGrammarIndex',
   'getGrammarSearchable',
   'getGrammarLesson',
+  // Episode preparation (task 72): the episodes page is public, so are its figures and word lists; server-only routes
+  // like the ones above, and the same for every reader (what a reader knows comes from a session route).
+  'getEpisodeStats',
+  'getEpisodeWords',
 ]);
 
 /** A security scheme without scopes is malformed; refusing generation prevents a weaker guard from being emitted

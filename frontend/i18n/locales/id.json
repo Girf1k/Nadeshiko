@@ -3421,9 +3421,36 @@
     "noResults": "Tidak ada hasil"
   },
   "mediaEpisodes": {
-    "find": "Nomor atau judul",
-    "sortNumber": "Nomor",
-    "next": "Berikutnya"
+    "find": "Cari episode",
+    "next": "Berikutnya",
+    "seen": "Sudah ditonton",
+    "unseen": "Belum ditonton",
+    "charsPerMinute": "{count} kar./mnt",
+    "uniqueWords": "{count} kata",
+    "difficulty": {
+      "easy": "Mudah",
+      "medium": "Sedang",
+      "hard": "Sulit"
+    },
+    "duration": "Durasi",
+    "speech": "Ucapan",
+    "distinct": "Berbeda",
+    "averageSentence": "Rata-rata kalimat",
+    "speed": "Kecepatan",
+    "difficultyLabel": "Kesulitan",
+    "episode": "Episode",
+    "chars": "{count} kar.",
+    "view": "Tampilan",
+    "views": {
+      "table": "Tabel",
+      "cards": "Kartu"
+    },
+    "sort": {
+      "number": "Menurut nomor",
+      "easiest": "Termudah",
+      "hardest": "Tersulit",
+      "shortest": "Terpendek"
+    }
   },
   "myKanji": {
     "sync": "Sinkronkan ulasan",
@@ -3707,5 +3734,49 @@
       "leechTagRemoved": "Tag leech dihapus",
       "unsuspended": "Kartu diaktifkan kembali"
     }
+  },
+  "episodePrep": {
+    "understand": "Kamu paham",
+    "all": "Semua",
+    "whereSaid": "Tempat muncul",
+    "words": "Kata",
+    "kanji": "Kanji",
+    "sortLabel": "Urutkan",
+    "noMatch": "Tidak ada hasil",
+    "allKnown": "Kamu sudah tahu semua kata",
+    "countTitle": "Kemunculan di episode ini",
+    "know": "Sudah tahu",
+    "prevSentence": "Kalimat sebelumnya",
+    "nextSentence": "Kalimat berikutnya",
+    "clipUnavailable": "Kalimat tidak bisa dimuat",
+    "prevEpisode": "Episode sebelumnya",
+    "nextEpisode": "Episode berikutnya",
+    "close": "Tutup",
+    "watch": "Lihat kalimat",
+    "signInToSave": "Masuk untuk menyimpannya",
+    "signIn": "Masuk",
+    "inAnki": "Di Anki",
+    "unavailable": "Kata tidak bisa dimuat",
+    "noWords": "Episode ini tidak punya kalimat",
+    "retry": "Coba lagi",
+    "sort": {
+      "useful": "Paling berguna",
+      "order": "Urutan episode",
+      "episode": "Paling sering",
+      "rare": "Paling jarang"
+    },
+    "reveal": "Tampilkan",
+    "showMore": "Tampilkan {count} lagi",
+    "search": "Cari kata atau arti",
+    "rankTitle": "Peringkat frekuensi",
+    "breadcrumb": "Jejak",
+    "word": "Kata",
+    "meaning": "Arti",
+    "count": "Kali",
+    "frequency": "Frekuensi",
+    "known": "Dikuasai",
+    "toLearn": "Untuk dipelajari",
+    "allWords": "Semua",
+    "viewLabel": "Tampilkan"
   }
 }

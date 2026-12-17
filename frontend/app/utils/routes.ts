@@ -180,6 +180,16 @@ export function buildMediaSearchPath(
  * Canonical title-browse URL. Use `buildMediaSearchPath` instead when narrowing an existing query; browsing
  * and filtering are not interchangeable.
  */
+/** A title's episode list, by slug. */
+export function episodeListPath(slug: string): string {
+  return `/media/${encodeURIComponent(slug)}/episodes`;
+}
+
+/** One episode's vocabulary page, beside the episode list (task 72). */
+export function mediaEpisodePrepPath(slug: string, episode: number): string {
+  return `${episodeListPath(slug)}/${episode}`;
+}
+
 export function buildMediaPath(slug: string, episode?: number | string | null): string {
   const base = `/media/${encodeURIComponent(slug)}`;
   if (episode === undefined || episode === null || `${episode}` === '') return base;
@@ -198,7 +208,7 @@ export function mediaBrowsePath(
 
 /** `/media/<slug>/episodes`, or null for a title with one episode (a film) or no slug. */
 export function mediaEpisodesPath(media: { slug?: string | null; episodeCount?: number | null }): string | null {
-  return media.slug && (media.episodeCount ?? 0) > 1 ? `/media/${encodeURIComponent(media.slug)}/episodes` : null;
+  return media.slug && (media.episodeCount ?? 0) > 1 ? episodeListPath(media.slug) : null;
 }
 
 export function buildSentencePath(segmentPublicId: string): string {

@@ -325,6 +325,9 @@ export const listEpisodesQuerySchema = z.object({
   });
 export type ListEpisodesQueryOutput = z.output<typeof listEpisodesQuerySchema>;
 
+export const getEpisodeWordsQuerySchema = z.object({ locale: z.enum(['en', 'es']).optional().default('en') });
+export type GetEpisodeWordsQueryOutput = z.output<typeof getEpisodeWordsQuerySchema>;
+
 export const listSegmentsQuerySchema = z.object({
     take: z.coerce.number().min(1).max(100).optional().default(50),
     cursor: z.string().optional(),
