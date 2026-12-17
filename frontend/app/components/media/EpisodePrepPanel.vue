@@ -62,12 +62,12 @@ const ROW_PAGE = 50;
 const TICK_MS = 5 * 60_000;
 
 const openSource = usePrepOpenSource();
-const { t, locale } = useI18n();
+const { t } = useI18n();
 const { formatNumber } = useFormat();
 const user = userStore();
 const { openLoginModal } = useLoginModal();
 const { openEpisodeI1 } = useEpisodePractice();
-const { isEnabled: vocabEnabled, hasProfile, markWord, markWordsBulk } = useVocabulary();
+const { isEnabled: vocabEnabled, hasProfile, markWord } = useVocabulary();
 
 const states = ref<ReaderStates | null>(null);
 /** This visit's own "I know it", "in Anki" and undo, over the stored states. */
@@ -426,7 +426,7 @@ watch(
       <div v-if="list.durationMs > 0 && pool.length > 0" class="border-t border-hairline pt-4 sm:col-span-2">
         <p class="mb-2.5 text-xs font-semibold text-ink-faint">{{ $t('episodePrep.whereSaid') }}</p>
         <div class="relative">
-          <div class="flex h-11 items-end gap-px sm:h-14 sm:gap-0.5" data-testid="episode-prep-density" @mouseleave="hovered = null">
+          <fieldset class="flex h-11 min-w-0 items-end gap-px sm:h-14 sm:gap-0.5" data-testid="episode-prep-density" :aria-label="$t('episodePrep.whereSaid')" @mouseleave="hovered = null">
             <button
               v-for="(bucket, index) in density"
               :key="index"
@@ -452,7 +452,7 @@ watch(
                 :style="{ height: bucket.wordIds.length ? `${10 + (90 * bucket.wordIds.length) / densityPeak}%` : '5%' }"
               />
             </button>
-          </div>
+          </fieldset>
           <div
             v-if="hoveredBucket && hovered !== null"
             class="pointer-events-none absolute bottom-[calc(100%+8px)] z-10 -translate-x-1/2 whitespace-nowrap rounded-lg border border-hairline bg-background px-2.5 py-1.5 text-[13px] text-ink"
@@ -526,7 +526,7 @@ watch(
         <UiBaseIcon :path="mdiClose" size="16" />
       </button>
       <template v-if="tab === 'words'">
-        <div class="flex rounded-md border border-hairline bg-card-background p-0.5 text-xs font-semibold" role="group" :aria-label="$t('episodePrep.viewLabel')">
+        <fieldset class="flex rounded-md border border-hairline bg-card-background p-0.5 text-xs font-semibold" :aria-label="$t('episodePrep.viewLabel')">
           <button
             v-for="option in (['learn', 'all'] as const)"
             :key="option"
@@ -539,7 +539,7 @@ watch(
           >
             {{ option === 'learn' ? $t('episodePrep.toLearn') : $t('episodePrep.allWords') }}
           </button>
-        </div>
+        </fieldset>
         <input
           v-model="query"
           data-testid="episode-prep-search"

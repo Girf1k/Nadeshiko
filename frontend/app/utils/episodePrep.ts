@@ -286,7 +286,12 @@ export function pickWords(
   total: number,
   episode: number,
 ): Set<number> {
-  if (current === null) return new Set(sortWords(pool, 'useful', episode).slice(0, PICK_WITHOUT_PROFILE).map((w) => w.id));
+  if (current === null)
+    return new Set(
+      sortWords(pool, 'useful', episode)
+        .slice(0, PICK_WITHOUT_PROFILE)
+        .map((w) => w.id),
+    );
   return selectForTarget(pool, current, total, Math.min(100, Math.ceil(current + PICK_LIFT)), episode);
 }
 

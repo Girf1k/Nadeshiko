@@ -6801,6 +6801,181 @@ export type UpdateEpisodeResponses = {
 
 export type UpdateEpisodeResponse = UpdateEpisodeResponses[keyof UpdateEpisodeResponses];
 
+export type GetEpisodeStatsData = {
+    body?: never;
+    path: {
+        /**
+         * Media public ID
+         */
+        mediaPublicId: string;
+    };
+    query?: never;
+    url: '/v1/media/{mediaPublicId}/episode-stats';
+};
+
+export type GetEpisodeStatsErrors = {
+    /**
+     * Forbidden
+     */
+    403: Error403;
+    /**
+     * Not Found
+     */
+    404: Error404;
+    /**
+     * Service Unavailable. The server is already running as many requests of this kind as it can and refused this one rather than queue it. Nothing about the caller was counted -- this is not a rate limit -- so there is no budget to stay inside; wait the number of seconds in the `Retry-After` header and send the same request again.
+     */
+    503: Error503;
+};
+
+export type GetEpisodeStatsError = GetEpisodeStatsErrors[keyof GetEpisodeStatsErrors];
+
+export type GetEpisodeStatsResponses = {
+    /**
+     * OK
+     */
+    200: {
+        episodes: Array<{
+            episode: number;
+            segments: number;
+            /**
+             * End of the last segment.
+             */
+            durationMs: number;
+            /**
+             * Time the segments last, so roughly how long people speak.
+             */
+            speechMs: number;
+            /**
+             * Word occurrences, each word once per segment.
+             */
+            words: number;
+            uniqueWords: number;
+            /**
+             * Japanese characters per minute of speech.
+             */
+            charsPerMinute: number;
+            averageSegmentChars: number;
+            /**
+             * Word coverage (percent) of a reader who knows our N most frequent words.
+             */
+            estimates: {
+                k1000: number;
+                k3000: number;
+                k5000: number;
+                k10000: number;
+            };
+            difficulty: 'easy' | 'medium' | 'hard';
+            /**
+             * Image of a safe segment past the opening.
+             */
+            thumbnailUrl: string;
+        }>;
+    };
+};
+
+export type GetEpisodeStatsResponse = GetEpisodeStatsResponses[keyof GetEpisodeStatsResponses];
+
+export type GetEpisodeWordsData = {
+    body?: never;
+    path: {
+        /**
+         * Media public ID
+         */
+        mediaPublicId: string;
+        /**
+         * Episode number (0 for movies/specials)
+         */
+        episodeNumber: number;
+    };
+    query?: {
+        /**
+         * Language of the meanings; English where there is none in it.
+         */
+        locale?: 'en' | 'es';
+    };
+    url: '/v1/media/{mediaPublicId}/episodes/{episodeNumber}/words';
+};
+
+export type GetEpisodeWordsErrors = {
+    /**
+     * Forbidden
+     */
+    403: Error403;
+    /**
+     * Not Found
+     */
+    404: Error404;
+    /**
+     * Service Unavailable. The server is already running as many requests of this kind as it can and refused this one rather than queue it. Nothing about the caller was counted -- this is not a rate limit -- so there is no budget to stay inside; wait the number of seconds in the `Retry-After` header and send the same request again.
+     */
+    503: Error503;
+};
+
+export type GetEpisodeWordsError = GetEpisodeWordsErrors[keyof GetEpisodeWordsErrors];
+
+export type GetEpisodeWordsResponses = {
+    /**
+     * OK
+     */
+    200: {
+        episode: number;
+        segments: number;
+        durationMs: number;
+        words: Array<{
+            /**
+             * Dictionary word id, the id the reader's vocabulary uses.
+             */
+            id: number;
+            headword: string;
+            reading: string;
+            furigana: Array<{
+                text: string;
+                ruby?: string;
+            }>;
+            gloss: string;
+            /**
+             * Rank in our corpus, 1 being the most frequent word.
+             */
+            frequency: number;
+            /**
+             * A person's or place's name.
+             */
+            name: boolean;
+            /**
+             * Written in kana only.
+             */
+            kana: boolean;
+            /**
+             * Segments of the episode that say it.
+             */
+            count: number;
+            /**
+             * Start (ms) of each of those segments, in order.
+             */
+            times: Array<number>;
+            /**
+             * Public ids of up to three segments that show it best, in order.
+             */
+            segments: Array<string>;
+            firstEpisode: number;
+            /**
+             * Episodes of the title that say it.
+             */
+            seriesEpisodes: number;
+        }>;
+        /**
+         * Words the dictionary no longer lists; they still count in coverage.
+         */
+        unlisted: Array<{
+            id: number;
+            count: number;
+        }>;
+    };
+};
+
+export type GetEpisodeWordsResponse = GetEpisodeWordsResponses[keyof GetEpisodeWordsResponses];
+
 export type ListSegmentsData = {
     body?: never;
     path: {

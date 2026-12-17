@@ -346,7 +346,7 @@ useSchemaOrg(
             align="end"
             @update:model-value="setSort"
           />
-          <div class="flex rounded-md border border-hairline bg-card-background p-0.5" role="group" :aria-label="$t('mediaEpisodes.view')">
+          <fieldset class="flex rounded-md border border-hairline bg-card-background p-0.5" :aria-label="$t('mediaEpisodes.view')">
             <button
               v-for="option in (['table', 'cards'] as const)"
               :key="option"
@@ -360,7 +360,7 @@ useSchemaOrg(
             >
               <UiBaseIcon :path="option === 'table' ? mdiViewSequential : mdiViewGridOutline" size="18" />
             </button>
-          </div>
+          </fieldset>
         </div>
       </div>
 
