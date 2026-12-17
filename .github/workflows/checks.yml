@@ -134,10 +134,22 @@ jobs:
             exit 1
           fi
 
+  # The suite runs in one fork per job because the test files share Postgres and
+  # Elasticsearch fixtures, so the only way to parallelise it is several jobs,
+  # each with its own services. Vitest splits the files by a hash of their path;
+  # three shards measured at roughly 96/81/83s against 261s for one job. The
+  # coverage thresholds cannot be judged on a third of the files, so each shard
+  # writes a blob report and `backend-coverage` merges them and checks the gate.
   backend:
     if: inputs.backend
+    name: backend (${{ matrix.shard }}/3)
     runs-on: ubuntu-latest
     timeout-minutes: 45
+
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
 
     services:
       postgres:
@@ -192,10 +204,14 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
 
+      # Lint, typecheck and the migration round trip judge the whole tree, not
+      # a slice of the test files, so one shard is enough.
       - name: Lint
+        if: matrix.shard == 1
         run: npm run lint --workspace backend
 
       - name: Typecheck
+        if: matrix.shard == 1
         run: npm run typecheck --workspace backend
 
       - name: Wait for test Elasticsearch
@@ -233,16 +249,64 @@ jobs:
         run: npm run test:setup --workspace backend
 
       - name: Verify latest migration rollback and reapply
+        if: matrix.shard == 1
         env:
           LOG_LEVEL: info
         run: npm run test:migrations --workspace backend
 
+      # Thresholds at 0 here only: a shard covers a third of the files, and the
+      # real gate runs on the merged report in `backend-coverage`.
       - name: Test
-        run: npm run test:coverage --workspace backend
+        working-directory: backend
+        run: >-
+          npx vitest run --coverage
+          --shard=${{ matrix.shard }}/3
+          --reporter=default --reporter=blob
+          --outputFile.blob=.vitest-reports/blob-${{ matrix.shard }}.json
+          --coverage.thresholds.lines=0
+          --coverage.thresholds.functions=0
+          --coverage.thresholds.branches=0
+          --coverage.thresholds.statements=0
+
+      - name: Upload test report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: backend-blob-${{ matrix.shard }}
+          path: backend/.vitest-reports/blob-${{ matrix.shard }}.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
 
       - name: Stop test Elasticsearch
         if: always()
         run: docker rm --force nadeshiko-ci-elasticsearch || true
+
+  backend-coverage:
+    if: inputs.backend
+    needs: backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+
+      - name: Set up the workspace
+        uses: ./.github/actions/setup-workspace
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Download test reports
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: backend-blob-*
+          path: backend/.vitest-reports
+          merge-multiple: true
+
+      - name: Merge reports and check coverage
+        working-directory: backend
+        run: npx vitest run --merge-reports=.vitest-reports --coverage
 
   # Building the deployable container validates a different boundary than the
   # Node test suite, but it does not depend on Postgres or Elasticsearch. Keep
