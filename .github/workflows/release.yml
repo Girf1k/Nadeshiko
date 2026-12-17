@@ -74,6 +74,15 @@ jobs:
       # build-backend below validates and publishes this exact Dockerfile in
       # parallel. Do not repeat the same image build inside the checks job.
       backend_image: false
+      # The staging evidence that release-backend requires already proves the
+      # suites passed: staging deploys only after a complete checks run of the
+      # same SHA. Repeating them only lengthened the release. Lint and codegen
+      # still run (they are ungated and finish before the image builds). The
+      # incident bypass has no staging run behind it, so it runs everything.
+      backend: ${{ inputs.skip_staging == true }}
+      frontend: ${{ inputs.skip_staging == true }}
+      discord: ${{ inputs.skip_staging == true }}
+      sdk: ${{ inputs.skip_staging == true }}
 
   # Producing immutable SHA images does not mutate production. Start both as
   # soon as the exact SHA's staging evidence is known, in parallel with checks,

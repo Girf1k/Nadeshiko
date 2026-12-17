@@ -34,7 +34,63 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Promoting a commit that main already took through staging needs no second
+  # staging pass: `verify-staging-e2e.yml` accepts any staging run of the SHA
+  # in which both deploys and E2E passed. This run starts only after main's
+  # (same concurrency group), so its evidence is already settled. Skipping
+  # `changes` and `checks` skips everything after them. A hotfix pushed
+  # straight to production has no such run and goes through staging in full.
+  #
+  # No job-level `if` on purpose: a skipped job makes GitHub skip every job
+  # downstream of it, even through jobs with their own `if`, so a skipped
+  # `evidence` would stop main's staging release. The script decides instead.
+  evidence:
+    runs-on: ubuntu-latest
+    outputs:
+      verified: ${{ steps.find.outputs.verified }}
+    steps:
+      - name: Find a staging run that already verified this commit
+        id: find
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        with:
+          script: |
+            if (context.eventName !== 'push' || context.ref !== 'refs/heads/production') {
+              core.setOutput('verified', 'false');
+              return;
+            }
+            const requiredJobs = ['deploy-backend', 'deploy-frontend', 'e2e'];
+            const { data } = await github.rest.actions.listWorkflowRuns({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              workflow_id: 'staging-release.yml',
+              head_sha: context.sha,
+              status: 'completed',
+              per_page: 20,
+            });
+
+            for (const run of data.workflow_runs) {
+              if (run.id === context.runId) continue;
+              const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRun, {
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                run_id: run.id,
+                filter: 'latest',
+                per_page: 100,
+              });
+              const verified = requiredJobs.every((name) =>
+                jobs.some((job) => job.name === name && job.conclusion === 'success'),
+              );
+              if (verified) {
+                core.notice(`Staging already verified ${context.sha} in ${run.html_url}; nothing to redeploy.`);
+                core.setOutput('verified', 'true');
+                return;
+              }
+            }
+            core.setOutput('verified', 'false');
+
   changes:
+    needs: evidence
+    if: needs.evidence.outputs.verified != 'true'
     runs-on: ubuntu-latest
     outputs:
       backend: ${{ steps.filter.outputs.backend }}
@@ -134,6 +190,8 @@ jobs:
               - 'backend/docs/generated/openapi-sdk.yaml'
 
   checks:
+    needs: evidence
+    if: needs.evidence.outputs.verified != 'true'
     uses: ./.github/workflows/checks.yml
     with:
       ref: ${{ github.sha }}
