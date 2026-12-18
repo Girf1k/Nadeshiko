@@ -63,6 +63,16 @@ jobs:
       - name: Biome
         run: npx biome ci .
 
+      # Here rather than in a backend test shard, where they made shard 1 the
+      # last to finish. Gated like the backend suite.
+      - name: Backend lint
+        if: inputs.backend
+        run: npm run lint --workspace backend
+
+      - name: Backend typecheck
+        if: inputs.backend
+        run: npm run typecheck --workspace backend
+
   # Deliberately ungated. Every other job keys off a paths filter, but generated
   # code goes stale from editing a *generator* (backend/bin, the SDK's
   # generate.ts) as readily as from editing the spec, and the filter that covers
@@ -184,35 +194,31 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # In the background: the pull alone took ~40s and blocked the install
+      # behind it. "Wait for test Elasticsearch" below is the join point, and
+      # prints this log if the pull or the start failed.
       - name: Start test Elasticsearch
         run: |
           set -euo pipefail
-          docker pull "$ELASTICSEARCH_IMAGE"
-          docker run --detach \
-            --name nadeshiko-ci-elasticsearch \
-            --publish 9200:9200 \
-            --env discovery.type=single-node \
-            --env xpack.security.enabled=true \
-            --env xpack.security.enrollment.enabled=false \
-            --env xpack.security.http.ssl.enabled=false \
-            --env ELASTIC_PASSWORD="$ELASTICSEARCH_ADMIN_PASSWORD" \
-            --env ES_JAVA_OPTS="-Xms512m -Xmx512m" \
-            "$ELASTICSEARCH_IMAGE"
+          nohup bash -c '
+            set -euo pipefail
+            docker pull "$ELASTICSEARCH_IMAGE"
+            docker run --detach \
+              --name nadeshiko-ci-elasticsearch \
+              --publish 9200:9200 \
+              --env discovery.type=single-node \
+              --env xpack.security.enabled=true \
+              --env xpack.security.enrollment.enabled=false \
+              --env xpack.security.http.ssl.enabled=false \
+              --env ELASTIC_PASSWORD="$ELASTICSEARCH_ADMIN_PASSWORD" \
+              --env ES_JAVA_OPTS="-Xms512m -Xmx512m" \
+              "$ELASTICSEARCH_IMAGE"
+          ' > "$RUNNER_TEMP/elasticsearch-start.log" 2>&1 &
 
       - name: Set up the workspace
         uses: ./.github/actions/setup-workspace
         with:
           node-version: ${{ env.NODE_VERSION }}
-
-      # Lint, typecheck and the migration round trip judge the whole tree, not
-      # a slice of the test files, so one shard is enough.
-      - name: Lint
-        if: matrix.shard == 1
-        run: npm run lint --workspace backend
-
-      - name: Typecheck
-        if: matrix.shard == 1
-        run: npm run typecheck --workspace backend
 
       - name: Wait for test Elasticsearch
         run: |
@@ -226,7 +232,8 @@ jobs:
               break
             fi
             if [ "$attempt" -eq 90 ]; then
-              docker logs --tail 200 nadeshiko-ci-elasticsearch
+              cat "$RUNNER_TEMP/elasticsearch-start.log"
+              docker logs --tail 200 nadeshiko-ci-elasticsearch || true
               exit 1
             fi
             sleep 2
@@ -248,6 +255,9 @@ jobs:
           LOG_LEVEL: info
         run: npm run test:setup --workspace backend
 
+      # The migration round trip judges the whole schema, not a slice of the
+      # test files, so one shard is enough. Backend lint and typecheck run in
+      # the `lint` job, off this critical path.
       - name: Verify latest migration rollback and reapply
         if: matrix.shard == 1
         env:
