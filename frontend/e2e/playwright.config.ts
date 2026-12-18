@@ -1,41 +1,13 @@
-import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import { defineConfig, devices } from '@playwright/test';
-import { e2eBypassHeaders, getE2EBaseUrl } from './env';
+import { chromiumLauncher, e2eBypassHeaders, getE2EBaseUrl } from './env';
 
 dotenv.config({ path: resolve(dirname(fileURLToPath(import.meta.url)), '../../backend/.env') });
 
 const BASE_URL = getE2EBaseUrl();
 const JUNIT_OUTPUT = resolve(dirname(fileURLToPath(import.meta.url)), '../test-results/e2e-results.xml');
-
-// Prefer real Chrome (including CI codecs); local machines may select an explicit
-// E2E_BROWSER_PATH or Brave. Fall back to Playwright's installed Chromium.
-const BRAVE_PATHS = [
-  '/Applications/Brave Browser.app/Contents/MacOS/Brave Browser',
-  '/usr/bin/brave-browser',
-  '/usr/bin/brave',
-  'C:\\Program Files\\BraveSoftware\\Brave-Browser\\Application\\brave.exe',
-];
-const CHROME_PATHS = [
-  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  '/usr/bin/google-chrome',
-  '/opt/google/chrome/chrome',
-  'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
-];
-
-function chromiumLauncher(): { channel?: string; executablePath?: string } {
-  const explicit = process.env.E2E_BROWSER_PATH;
-  if (explicit) return { executablePath: explicit };
-  if (CHROME_PATHS.some((path) => existsSync(path))) return { channel: 'chrome' };
-
-  const brave = BRAVE_PATHS.find((path) => existsSync(path));
-  if (brave) return { executablePath: brave };
-
-  // No channel/path selects Playwright's bundled Chromium.
-  return {};
-}
 
 const CHROMIUM = chromiumLauncher();
 
