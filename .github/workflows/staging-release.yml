@@ -531,50 +531,29 @@ jobs:
           echo "::add-mask::${E2E_CI_BYPASS_SECRET}"
           echo "E2E_CI_BYPASS_SECRET=${E2E_CI_BYPASS_SECRET}" >> "$GITHUB_ENV"
 
-      # ONE setup-node, not two. There were two, and the second -- pinning
-      # node-version to a literal '22' with no `cache` -- silently won, so the
-      # suite ran on whatever '22' resolved to rather than on NODE_VERSION, and
-      # the npm cache configured by the first was set up for a Node that was then
-      # replaced. Deleting the second is what makes the pin above true.
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+      # The same cached install the checks use (it pins NODE_VERSION once; a
+      # second setup-node pinning a literal '22' once silently won here). The
+      # suite needs nothing Nuxt generates, so `--ignore-scripts` is fine.
+      - name: Set up the workspace
+        uses: ./.github/actions/setup-workspace
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: npm
 
-      - name: Install dependencies
-        run: npm ci
+      # The suite drives the runner image's Google Chrome: playwright.config.ts
+      # picks /usr/bin/google-chrome whenever it exists, and smoke runs only the
+      # Chromium projects. Downloading Playwright's own Chromium and its apt
+      # dependencies therefore installed a browser nothing launched, and the apt
+      # step depended on the Ubuntu mirror: usually 27s, once 357s. A runner
+      # image without Chrome falls back to the old install, with a warning.
+      - name: Use the runner's Google Chrome
         working-directory: frontend
-
-      # Split out from the install, and cached, because it was the larger half of
-      # a 59s step and none of it changes between runs: Chromium is ~130MB
-      # downloaded fresh every time for a browser pinned by the lockfile. Keyed on
-      # the version Playwright itself reports, so a dependency bump invalidates it
-      # automatically and a stale browser can never be paired with a new client.
-      - name: Resolve the Playwright version
-        id: playwright
-        run: echo "version=$(npx playwright --version | sed 's/Version //')" >> "$GITHUB_OUTPUT"
-        working-directory: frontend
-
-      - name: Cache the Playwright browser
-        id: playwright-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-chromium-${{ runner.os }}-${{ steps.playwright.outputs.version }}
-
-      - name: Install the Playwright browser
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps chromium
-        working-directory: frontend
-
-      # The cache holds the browser, not the apt packages it links against, and
-      # those live outside any path a cache can carry. Cheap on a hit -- the
-      # runner image already ships most of them -- but not free, and skipping it
-      # would fail at launch rather than at install.
-      - name: Install the Playwright system dependencies
-        if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: npx playwright install-deps chromium
-        working-directory: frontend
+        run: |
+          if command -v google-chrome >/dev/null; then
+            google-chrome --version
+          else
+            echo "::warning::The runner image has no Google Chrome; installing Playwright's Chromium."
+            npx playwright install --with-deps chromium
+          fi
 
       - name: Run E2E tests
         run: bash scripts/run-e2e.sh staging
