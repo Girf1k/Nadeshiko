@@ -2,8 +2,7 @@
 // viewer-independent public data; owner-scoped data requires identity in the key.
 
 type Entry<T> =
-  | { kind: 'inflight'; promise: Promise<T>; startedAt: number }
-  | { kind: 'value'; value: T; expiresAt: number };
+  { kind: 'inflight'; promise: Promise<T>; startedAt: number } | { kind: 'value'; value: T; expiresAt: number };
 
 // Stop deduplicating hung calls after this deadline. Existing waiters still receive their original promise;
 // expiry does not abort the fetch.

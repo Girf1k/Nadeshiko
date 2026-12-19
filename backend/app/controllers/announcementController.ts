@@ -8,8 +8,7 @@ const CACHE_TTL_MS = 60_000;
 
 const NO_ANNOUNCEMENT = Symbol('none');
 type CachedAnnouncement =
-  | { message: string; type: 'INFO' | 'WARNING' | 'MAINTENANCE'; active: boolean }
-  | typeof NO_ANNOUNCEMENT;
+  { message: string; type: 'INFO' | 'WARNING' | 'MAINTENANCE'; active: boolean } | typeof NO_ANNOUNCEMENT;
 
 export const getAnnouncement: GetAnnouncement = async (_params, respond) => {
   const cached = Cache.get<CachedAnnouncement>(ANNOUNCEMENT_CACHE, CACHE_KEY);

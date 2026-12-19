@@ -166,10 +166,7 @@ function parseApiKeyMetadata(rawMetadata: unknown): Record<string, unknown> | nu
 }
 
 type MappedApiKeyError =
-  | AuthCredentialsInvalidError
-  | AuthCredentialsExpiredError
-  | RateLimitExceededError
-  | QuotaExceededError;
+  AuthCredentialsInvalidError | AuthCredentialsExpiredError | RateLimitExceededError | QuotaExceededError;
 const BETTER_AUTH_API_KEY_ERROR_FACTORIES: Record<string, () => MappedApiKeyError> = {
   RATE_LIMITED: () => new RateLimitExceededError('API key rate limit exceeded. Please try again later.', 'key_burst'),
   USAGE_EXCEEDED: () =>
