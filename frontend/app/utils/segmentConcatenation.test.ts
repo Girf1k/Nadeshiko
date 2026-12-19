@@ -238,3 +238,15 @@ describe('orderAudioUrls', () => {
     expect(orderAudioUrls(current, null, null)).toEqual(['https://cdn.test/b.mp3']);
   });
 });
+
+it('shifts both search colours when prepending context', () => {
+  const current = segment('2', '猫が寝ている').segment;
+  current.textJa.matchSpans = [
+    { b: 0, e: 1, kind: 'word' },
+    { b: 2, e: 6, kind: 'grammar' },
+  ];
+  expect(buildExpandedTexts(current, segment('1', '今'), null).textJa.matchSpans).toEqual([
+    { b: 2, e: 3, kind: 'word' },
+    { b: 4, e: 8, kind: 'grammar' },
+  ]);
+});

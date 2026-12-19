@@ -51,7 +51,7 @@ vi.stubGlobal('useLocalePath', () => (p: unknown) => (typeof p === 'string' ? p 
 vi.stubGlobal('usePostHog', () => ({ capture: vi.fn() }));
 vi.stubGlobal('useNuxtApp', () => ({ $i18n: { t: (k: string) => k } }));
 vi.stubGlobal('useRuntimeConfig', () => ({ public: {} }));
-vi.stubGlobal('useHiraganaVisibility', () => ({ showHiragana: ref(true) }));
+vi.stubGlobal('useHiraganaVisibility', () => ({ showHiragana: ref(true), furiganaMode: ref('visible') }));
 vi.stubGlobal('useTranslationLanguages', () => ({
   languages: ref(['EN']),
   dictionaryGlossLanguages: ref(['en']),
@@ -200,6 +200,30 @@ describe('which tokens a reader can press', () => {
 
     expect(wrapper.text()).toContain('私');
     expect(wrapper.text()).toContain('猫');
+  });
+
+  test('splits the colour inside one token without splitting its reading or lookup target', () => {
+    const matchSpans = [
+      { b: 0, e: 2, kind: 'word' },
+      { b: 0, e: 5, kind: 'grammar' },
+    ];
+    const wrapper = render([token('食べている', { f: [{ t: '食', r: 'た' }, { t: 'べている' }] })], {
+      segment: { textJa: { matchSpans } },
+    });
+    expect(wrapper.findAll('.token')).toHaveLength(1);
+    expect(wrapper.get('ruby rt').text()).toBe('た');
+    expect(
+      wrapper
+        .findAll('.nd-word-hit')
+        .map((el) => el.text())
+        .join(''),
+    ).toBe('食べ');
+    expect(
+      wrapper
+        .findAll('.nd-grammar-hit')
+        .map((el) => el.text())
+        .join(''),
+    ).toBe('食べている');
   });
 
   test('shows the search match and unfamiliar vocabulary together', async () => {

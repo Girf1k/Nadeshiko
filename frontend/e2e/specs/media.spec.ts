@@ -4,7 +4,7 @@ import { MediaPage } from '../pages/MediaPage';
 test.describe('Media catalog', () => {
   test('displays the media grid', async ({ page }) => {
     const media = new MediaPage(page);
-    await media.goto();
+    await media.goto({ view: 'grid' });
     await media.expectLoaded();
 
     const count = await media.getMediaCount();
@@ -73,9 +73,9 @@ test.describe('Media catalog', () => {
     expect(listCount).toBeGreaterThan(0);
   });
 
-  test('grid view is the default', async ({ page }) => {
+  test('grid view renders a title grid', async ({ page }) => {
     const media = new MediaPage(page);
-    await media.goto();
+    await media.goto({ view: 'grid' });
     await media.expectLoaded();
 
     await expect(media.mediaGrid).toBeVisible();

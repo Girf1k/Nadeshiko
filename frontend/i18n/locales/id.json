@@ -253,6 +253,24 @@
     "forgetError": "Gagal melupakan judul ini. Silakan coba lagi."
   },
   "mediaBrowse": {
+    "filters": {
+      "search": "Cari",
+      "placeholder": "Cari judul",
+      "category": "Kategori",
+      "genre": "Genre",
+      "year": "Tahun",
+      "season": "Musim",
+      "format": "Format",
+      "any": "Semua",
+      "clear": "Hapus semua",
+      "grid": "Kisi",
+      "list": "Daftar",
+      "WINTER": "Musim dingin",
+      "SPRING": "Musim semi",
+      "SUMMER": "Musim panas",
+      "FALL": "Musim gugur",
+      "MOVIE": "Film"
+    },
     "nextPage": "Halaman berikutnya",
     "showHiddenMedia": "Tampilkan judul tersembunyi",
     "hideHiddenMedia": "Sembunyikan kembali judul",
@@ -553,7 +571,6 @@
         "video": "Video {number}",
         "hiddenMediaBadge": "Disembunyikan",
         "hiddenMediaBadgeTitle": "Judul ini ada dalam daftar yang Anda sembunyikan",
-        "searchmain": "Cari judul…",
         "copiedcontent": "Konten disalin ke papan klip.",
         "errorcopiedcontent": "Gagal menyalin konten. Silakan coba lagi.",
         "copiedsharingurl": "Tautan disalin ke papan klip.",
@@ -1544,6 +1561,12 @@
     "hiddenMediaImageAlt": "Ilustrasi judul tersembunyi",
     "noResultsImageAlt": "Ilustrasi hasil pencarian kosong"
   },
+  "searchSuggestions": {
+    "allMedia": "Lihat semua",
+    "placeholder": "Cari kata, kalimat, atau judul",
+    "words": "Kata",
+    "media": "Media"
+  },
   "searchRecents": {
     "title": "Pencarian terbaru",
     "seeAll": "Lihat semua",
@@ -1555,6 +1578,14 @@
     "clearError": "Gagal menghapus pencarian terbaru Anda. Silakan coba lagi."
   },
   "searchFilters": {
+    "chip": {
+      "exact": "Persis",
+      "contains": "Mengandung",
+      "exclude": "Kecualikan",
+      "grammar": "Tata bahasa",
+      "grammarExclude": "Tanpa pola",
+      "len": "Panjang"
+    },
     "grammarWordLabel": "Terapkan pada kata",
     "grammarWordOptional": "Opsional",
     "grammarWordPlaceholder": "Contoh: 食べる",
@@ -1564,11 +1595,15 @@
     "grammarWordApply": "Terapkan",
     "title": "Filter",
     "activeBadge": "Aktif",
-    "exactTitle": "Frasa atau bentuk persis",
+    "exactTitle": "Cocok persis",
+    "exactDescription": "Cari teks persis seperti diketik.",
     "exactDisabledWithContains": "Matikan Mengandung untuk memakai pencarian persis",
-    "containsTitle": "Di dalam kata lain",
+    "containsTitle": "Mengandung",
+    "containsDescription": "Cari teks di dalam kata lain.",
     "excludeTitle": "Kecualikan kata",
-    "grammarTitle": "Poin tata bahasa",
+    "excludeDescription": "Lewati kalimat dengan kata ini.",
+    "grammarTitle": "Tata bahasa",
+    "grammarDescription": "Cari pola tata bahasa.",
     "grammarNoMatches": "Tidak ada poin tata bahasa yang cocok",
     "grammarLevelAll": "Semua",
     "grammarLevelNonJlpt": "Non-JLPT",
@@ -1581,6 +1616,7 @@
     "announceRemoved": "Filter {filter} dihapus",
     "announceEditing": "Mengedit filter {filter}",
     "lenTitle": "Panjang kalimat",
+    "lenDescription": "Filter menurut jumlah karakter.",
     "lenVeryShort": "Sangat pendek",
     "lenShort": "Pendek",
     "lenMedium": "Sedang",
@@ -1592,7 +1628,11 @@
     "lenExactly": "tepat {n} karakter",
     "grammarComboTrial": "Menggabungkan poin adalah fitur patron. Hari ini kamu punya satu kombinasi gratis.",
     "grammarComboLockedSignIn": "Menggabungkan atau mengecualikan poin adalah fitur patron. Masuk untuk mencoba satu kombinasi gratis per hari.",
-    "grammarComboLockedPatreon": "Kombinasi gratis hari ini sudah dipakai. Gabungkan tanpa batas dengan Patreon.",
+    "grammarDailyLimit": "Batas harian tercapai",
+    "grammarRepeatHint": "Ulangi pencarian hari ini atau cari tanpa batas dengan Plus.",
+    "grammarRemaining": "Sisa {remaining}/{total} hari ini",
+    "grammarReusable": "Bisa diulang",
+    "grammarComboLockedPatreon": "Pencarian gratis hari ini sudah habis. Dapatkan pencarian tata bahasa tanpa batas dengan Plus.",
     "grammarComboSignIn": "Masuk",
     "grammarComboSeePatreon": "Dapatkan Plus",
     "grammarChipLocked": "Tidak diterapkan: menggabungkan poin tata bahasa adalah fitur patron",
@@ -2898,7 +2938,8 @@
       "inbox": "Kotak masuk",
       "people": "Pengguna",
       "communication": "Komunikasi",
-      "system": "Sistem"
+      "system": "Sistem",
+      "testing": "Pengujian"
     },
     "jumpTo": "Buka…",
     "site": "Situs",
@@ -3421,10 +3462,8 @@
     "noResults": "Tidak ada hasil"
   },
   "mediaEpisodes": {
-    "find": "Cari episode",
     "next": "Berikutnya",
     "seen": "Sudah ditonton",
-    "unseen": "Belum ditonton",
     "charsPerMinute": "{count} kar./mnt",
     "uniqueWords": "{count} kata",
     "difficulty": {
@@ -3440,17 +3479,15 @@
     "difficultyLabel": "Kesulitan",
     "episode": "Episode",
     "chars": "{count} kar.",
-    "view": "Tampilan",
-    "views": {
-      "table": "Tabel",
-      "cards": "Kartu"
-    },
     "sort": {
       "number": "Menurut nomor",
       "easiest": "Termudah",
       "hardest": "Tersulit",
       "shortest": "Terpendek"
-    }
+    },
+    "coverage": "Cakupan",
+    "unique": "Unik",
+    "sentences": "Kalimat"
   },
   "myKanji": {
     "sync": "Sinkronkan ulasan",
@@ -3735,10 +3772,20 @@
       "unsuspended": "Kartu diaktifkan kembali"
     }
   },
+  "episodePlan": {
+    "title": "Kalimat yang bisa dipahami",
+    "sample": "Contoh gratis",
+    "upgrade": "Lihat Plus",
+    "method": "Lihat bagaimana pemahamanmu meningkat saat mempelajari lebih banyak kata.",
+    "guess": "Lihat berapa banyak kalimat di episode ini yang sudah bisa kamu pahami.",
+    "setup": "Tambahkan kosakata",
+    "unlockedBadge": "+{count} kalimat",
+    "inExplain": "i+N adalah jumlah kata dalam kalimat yang belum kamu ketahui."
+  },
   "episodePrep": {
     "understand": "Kamu paham",
     "all": "Semua",
-    "whereSaid": "Tempat muncul",
+    "whereSaid": "Di mana kata baru muncul",
     "words": "Kata",
     "kanji": "Kanji",
     "sortLabel": "Urutkan",
@@ -3763,13 +3810,13 @@
       "useful": "Paling berguna",
       "order": "Urutan episode",
       "episode": "Paling sering",
-      "rare": "Paling jarang"
+      "rare": "Paling jarang",
+      "impact": "Membuka paling banyak kalimat"
     },
     "reveal": "Tampilkan",
     "showMore": "Tampilkan {count} lagi",
     "search": "Cari kata atau arti",
     "rankTitle": "Peringkat frekuensi",
-    "breadcrumb": "Jejak",
     "word": "Kata",
     "meaning": "Arti",
     "count": "Kali",
@@ -3777,6 +3824,48 @@
     "known": "Dikuasai",
     "toLearn": "Untuk dipelajari",
     "allWords": "Semua",
-    "viewLabel": "Tampilkan"
+    "viewLabel": "Tampilkan",
+    "whereSaidHint": "Klik bagian mana saja untuk menyaring kata pada momen tersebut.",
+    "whereSaidAll": "Kosakata sepanjang episode",
+    "whereSaidAllHint": "Klik bagian mana saja untuk menyaring kata pada momen tersebut.",
+    "freqTitle": "Kosakata berdasarkan frekuensi",
+    "freqHint": "Seberapa umum kata-kata ini dalam bahasa Jepang. Klik untuk menyaring.",
+    "freqBands": {
+      "1k": "Top 1k",
+      "3k": "1k–3k",
+      "6k": "3k–6k",
+      "15k": "6k–15k",
+      "rare": "15k+"
+    },
+    "reuseTitle": "Kemunculan di seluruh seri",
+    "reuseHint": "Seberapa sering kata ini muncul lagi di episode lain. Klik untuk menyaring.",
+    "reuseBands": {
+      "key": "Kata kunci seri",
+      "recurring": "Berulang",
+      "only": "Hanya di sini",
+      "reused": "berulang"
+    }
+  },
+  "adminTierPreview": {
+    "title": "Pratinjau tier",
+    "description": "Jelajahi Nadeshiko sebagai pengguna tanpa Plus atau di tier lain untuk menguji paywall, kuota, dan fitur memakai akun Anda sendiri.",
+    "chooseTitle": "Pilih tier untuk disimulasikan",
+    "realAccountTitle": "Akun asli (Admin)",
+    "realAccountDesc": "Nonaktifkan simulasi dan gunakan izin serta tier admin Anda yang sebenarnya.",
+    "realAccountBadge": "Akun asli",
+    "activeBadge": "Menyimulasikan {name}",
+    "freeTier": "Tanpa Plus",
+    "plusTier": "Plus",
+    "quota": "{count} API/bulan",
+    "boosts": "{count} boost/bulan",
+    "banner": "Menyimulasikan tier: {name}",
+    "switch": "Ganti tier",
+    "exit": "Keluar",
+    "saveError": "Gagal memperbarui tier simulasi. Coba lagi.",
+    "notesTitle": "Cara kerja simulasi",
+    "noteAdminKept": "Akses admin Anda tetap aktif agar selalu bisa kembali ke sini untuk mengganti atau keluar.",
+    "noteScope": "Berlaku untuk Smart Search, rincian i+N per episode, Card Health, kuota API, kombinasi tata bahasa, kamus kustom, tema, peringatan kata, dan boost permintaan.",
+    "noteBrowserOnly": "Disimpan dalam cookie HttpOnly di browser ini selama 12 jam; tidak mengubah akun di database atau memengaruhi pengguna lain.",
+    "openSite": "Buka katalog"
   }
 }

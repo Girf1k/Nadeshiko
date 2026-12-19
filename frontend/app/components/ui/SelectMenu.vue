@@ -12,6 +12,7 @@ export interface SelectMenuOption<V> {
   value: V;
   label: string;
   icon?: string | null;
+  badge?: string | null;
 }
 
 const props = withDefaults(
@@ -97,6 +98,7 @@ function pick(value: T) {
           :key="String(option.value)"
           :text="option.label"
           :icon-path="option.icon ?? null"
+          :badge="option.badge ?? null"
           :selected="option.value === model"
           @click="pick(option.value)"
         />

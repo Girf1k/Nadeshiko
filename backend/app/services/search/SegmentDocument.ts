@@ -40,7 +40,7 @@ import {
   buildMediaComprehensionAgg,
   type PackedWordIdSet,
 } from './segmentDocument/comprehensionFilter';
-import { loadSegmentGrammarSpans, mergeHighlightSpans } from './segmentDocument/grammarLookup';
+import { loadSegmentGrammarSpans, mergeHighlightSpans, searchMatchSpans } from './segmentDocument/grammarLookup';
 import type { SlimToken } from '@app/models/Segment';
 
 /** One episode's comprehension for a reader: `% known words` and the i+0 / i+1 / i+2 sentence counts. */
@@ -585,19 +585,11 @@ export class SegmentDocument {
           });
         };
 
-        /**
-         * Mark the matched grammar on sentences the query did not already mark -- a grammar-only search. Where the
-         * query matched, its word stays the only highlight: the first `<em>` is what the Anki note lookup reads as
-         * "the word", and a grammar span next to it would fuse into one (`<em>食べてもいい</em>`).
-         */
         const attachGrammarHighlights = async (response: SearchResponseOutput): Promise<SearchResponseOutput> => {
           const grammarSlugs = filters.grammar;
           if (!grammarSlugs || grammarSlugs.length === 0) return response;
-          const unmarked = response.segments.filter((seg) => !seg.textJa.highlight);
-          if (unmarked.length === 0) return response;
-
           const spansByPublicId = await loadSegmentGrammarSpans(
-            unmarked.map((seg) => seg.publicId),
+            response.segments.map((seg) => seg.publicId),
             grammarSlugs,
           );
           if (spansByPublicId.size === 0) return response;
@@ -605,13 +597,14 @@ export class SegmentDocument {
           return {
             ...response,
             segments: response.segments.map((seg) => {
-              const spans = seg.textJa.highlight ? undefined : spansByPublicId.get(seg.publicId);
+              const spans = spansByPublicId.get(seg.publicId);
               if (!spans || spans.length === 0) return seg;
               return {
                 ...seg,
                 textJa: {
                   ...seg.textJa,
-                  highlight: mergeHighlightSpans(seg.textJa.content, null, spans),
+                  matchSpans: searchMatchSpans(seg.textJa, spans, filters.grammarWords),
+                  highlight: seg.textJa.highlight || mergeHighlightSpans(seg.textJa.content, null, spans),
                 },
               };
             }),
@@ -623,12 +616,10 @@ export class SegmentDocument {
             keysetPage(baseQuery, request.take, searchAfter),
             mediaInfo,
           ]);
-          return attachGrammarHighlights(
-            SegmentResponse.buildSearch(finalResponse as estypes.SearchResponse, mediaResult),
-          );
+          return SegmentResponse.buildSearch(finalResponse as estypes.SearchResponse, mediaResult);
         };
 
-        if (varietyCursor === 'keyset') return plainPage();
+        if (varietyCursor === 'keyset') return attachGrammarHighlights(await plainPage());
 
         return attachGrammarHighlights(
           await varietyPage({

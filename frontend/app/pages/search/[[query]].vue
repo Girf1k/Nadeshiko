@@ -11,7 +11,7 @@ import {
 import type { Media } from '@brigadasos/nadeshiko-sdk';
 import { reportError } from '~/utils/reportError';
 import { seoEpisodeLabel } from '~/utils/media';
-import { buildMediaPath, decodeSearchQuery, readSearchRouteFilters } from '~/utils/routes';
+import { buildMediaSentencesPath, decodeSearchQuery, readSearchRouteFilters } from '~/utils/routes';
 import { cardForms, cardSenses, glossLanguageFor, pageGlossPreference } from '~/utils/wordCard';
 import { personalEntryFor, type WordEntryAnswer } from '~/utils/personalWordEntry';
 import { isEnglishWordQuery, isWordQuery, toHiragana } from '#shared/utils/wordEntry';
@@ -348,7 +348,7 @@ const browsedMediaSlug = computed(() => {
 });
 
 if (browsedMediaSlug.value) {
-  await navigateTo(localePath(buildMediaPath(browsedMediaSlug.value, episodeNumberParam.value)), {
+  await navigateTo(localePath(buildMediaSentencesPath(browsedMediaSlug.value, episodeNumberParam.value)), {
     redirectCode: 301,
     replace: true,
   });

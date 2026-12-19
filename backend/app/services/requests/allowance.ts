@@ -10,6 +10,8 @@ import {
 } from '@app/models';
 import type { User } from '@app/models';
 import { OPEN_REQUEST_LIMITS } from '@brigadasos/nadeshiko-shared/accountLimits';
+import { getActiveTierPreview, isPreviewTierPatron } from '@app/services/admin/tierPreview';
+import { loadAssignedAndPatreonTiers } from '@app/services/quota/effectiveQuota';
 import { isCurrentPatron } from '@app/services/themes/customTheme';
 
 /** Open requests one account may have waiting at once. */
@@ -41,6 +43,12 @@ export function monthStart(now: Date = new Date()): Date {
  * tier is mapped. Admins get the highest allowance so they can try the flow.
  */
 export async function patronBenefits(user: Pick<User, 'id' | 'role'>): Promise<{ isPatron: boolean; boosts: number }> {
+  if (getActiveTierPreview(user)) {
+    const { assignedTier, patreonTier } = await loadAssignedAndPatreonTiers(user);
+    const tier = patreonTier ?? assignedTier;
+    const isPatron = isPreviewTierPatron(tier);
+    return { isPatron, boosts: isPatron ? (tier?.monthlyRequestBoosts ?? 0) : 0 };
+  }
   if (user.role === UserRoleType.ADMIN) {
     const tiers = await Tier.find();
     return { isPatron: true, boosts: Math.max(0, ...tiers.map((tier) => tier.monthlyRequestBoosts)) };
@@ -51,8 +59,9 @@ export async function patronBenefits(user: Pick<User, 'id' | 'role'>): Promise<{
 }
 
 /** Open requests the account may have waiting at once; null means no limit (admins). */
-export function openRequestLimit(user: Pick<User, 'role'>, isPatron: boolean): number | null {
-  if (user.role === UserRoleType.ADMIN) return null;
+export function openRequestLimit(user: Pick<User, 'role'> & { id?: number }, isPatron: boolean): number | null {
+  const previewing = typeof user.id === 'number' && getActiveTierPreview({ id: user.id, role: user.role }) !== null;
+  if (user.role === UserRoleType.ADMIN && !previewing) return null;
   return isPatron ? OPEN_REQUEST_LIMIT.patron : OPEN_REQUEST_LIMIT.free;
 }
 

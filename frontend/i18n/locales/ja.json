@@ -253,6 +253,24 @@
     "forgetError": "この作品の利用記録を削除できませんでした。もう一度お試しください。"
   },
   "mediaBrowse": {
+    "filters": {
+      "search": "検索",
+      "placeholder": "タイトルで検索",
+      "category": "カテゴリー",
+      "genre": "ジャンル",
+      "year": "年",
+      "season": "季節",
+      "format": "形式",
+      "any": "すべて",
+      "clear": "すべて解除",
+      "grid": "グリッド表示",
+      "list": "リスト表示",
+      "WINTER": "冬",
+      "SPRING": "春",
+      "SUMMER": "夏",
+      "FALL": "秋",
+      "MOVIE": "映画"
+    },
     "nextPage": "次のページ",
     "showHiddenMedia": "非表示の作品を表示",
     "hideHiddenMedia": "非表示の作品を隠す",
@@ -553,7 +571,6 @@
         "video": "動画{number}",
         "hiddenMediaBadge": "非表示",
         "hiddenMediaBadgeTitle": "この作品は非表示リストに入っています",
-        "searchmain": "作品のタイトルを検索",
         "copiedcontent": "クリップボードにコピーしました",
         "errorcopiedcontent": "コピーできませんでした。もう一度お試しください。",
         "copiedsharingurl": "共有リンクをコピーしました",
@@ -1544,6 +1561,12 @@
     "hiddenMediaImageAlt": "非表示コンテンツのイラスト",
     "noResultsImageAlt": "検索結果なしのイラスト"
   },
+  "searchSuggestions": {
+    "allMedia": "すべて見る",
+    "placeholder": "単語・例文・作品を検索",
+    "words": "単語",
+    "media": "作品"
+  },
   "searchRecents": {
     "title": "最近の検索",
     "seeAll": "すべて表示",
@@ -1555,6 +1578,14 @@
     "clearError": "最近の検索を削除できませんでした。もう一度お試しください。"
   },
   "searchFilters": {
+    "chip": {
+      "exact": "完全一致",
+      "contains": "部分一致",
+      "exclude": "除外",
+      "grammar": "文法",
+      "grammarExclude": "除外する文法",
+      "len": "文字数"
+    },
     "grammarWordLabel": "単語を指定",
     "grammarWordOptional": "任意",
     "grammarWordPlaceholder": "例：食べる",
@@ -1564,11 +1595,15 @@
     "grammarWordApply": "適用",
     "title": "フィルター",
     "activeBadge": "有効",
-    "exactTitle": "完全一致フレーズ・表記",
+    "exactTitle": "完全一致",
+    "exactDescription": "入力したとおりに検索します。",
     "exactDisabledWithContains": "部分一致をオフにすると完全一致が使えます",
-    "containsTitle": "語の一部を含む",
-    "excludeTitle": "語句を除外",
-    "grammarTitle": "文法項目",
+    "containsTitle": "部分一致",
+    "containsDescription": "単語の一部を検索します。",
+    "excludeTitle": "単語を除外",
+    "excludeDescription": "指定した単語を含む例文を除きます。",
+    "grammarTitle": "文法",
+    "grammarDescription": "文法パターンで検索します。",
     "grammarNoMatches": "一致する文法項目がありません",
     "grammarLevelAll": "すべて",
     "grammarLevelNonJlpt": "JLPT外",
@@ -1580,7 +1615,8 @@
     "announceAdded": "フィルター {filter} を追加しました",
     "announceRemoved": "フィルター {filter} を解除しました",
     "announceEditing": "フィルター {filter} を編集中",
-    "lenTitle": "文の長さ",
+    "lenTitle": "例文の長さ",
+    "lenDescription": "文字数で絞り込みます。",
     "lenVeryShort": "とても短い",
     "lenShort": "短い",
     "lenMedium": "中くらい",
@@ -1592,7 +1628,11 @@
     "lenExactly": "ちょうど{n}文字",
     "grammarComboTrial": "文法の組み合わせはパトロン向けです。今日は1回無料で試せます。",
     "grammarComboLockedSignIn": "文法の組み合わせ・除外はパトロン向けです。ログインすると1日1回無料で試せます。",
-    "grammarComboLockedPatreon": "今日の無料の組み合わせは使用済みです。Patreon なら無制限に組み合わせられます。",
+    "grammarDailyLimit": "本日の上限に達しました",
+    "grammarRepeatHint": "今日の検索は再利用できます。Plus なら回数制限はありません。",
+    "grammarRemaining": "本日残り {remaining}/{total} 回",
+    "grammarReusable": "再検索可能",
+    "grammarComboLockedPatreon": "本日の無料検索回数を使い切りました。Plus なら文法検索が無制限です。",
     "grammarComboSignIn": "ログイン",
     "grammarComboSeePatreon": "Plusにする",
     "grammarChipLocked": "未適用：文法の組み合わせはパトロン向けです",
@@ -2898,7 +2938,8 @@
       "inbox": "受信箱",
       "people": "ユーザー",
       "communication": "連絡",
-      "system": "システム"
+      "system": "システム",
+      "testing": "テスト"
     },
     "jumpTo": "移動…",
     "site": "サイト",
@@ -3421,10 +3462,8 @@
     "noResults": "見つかりませんでした"
   },
   "mediaEpisodes": {
-    "find": "エピソードを検索",
     "next": "次",
     "seen": "視聴済み",
-    "unseen": "未視聴",
     "charsPerMinute": "{count}字/分",
     "uniqueWords": "{count} 語",
     "difficulty": {
@@ -3440,17 +3479,15 @@
     "difficultyLabel": "難易度",
     "episode": "話",
     "chars": "{count}字",
-    "view": "表示",
-    "views": {
-      "table": "表",
-      "cards": "カード"
-    },
     "sort": {
       "number": "番号順",
       "easiest": "易しい順",
       "hardest": "難しい順",
       "shortest": "短い順"
-    }
+    },
+    "coverage": "カバー率",
+    "unique": "異なり語",
+    "sentences": "文"
   },
   "myKanji": {
     "sync": "復習を同期",
@@ -3735,10 +3772,20 @@
       "unsuspended": "カードの保留を解除"
     }
   },
+  "episodePlan": {
+    "title": "理解できる文",
+    "sample": "無料体験",
+    "upgrade": "Plus について",
+    "method": "語彙を学ぶにつれて、どれくらい理解できるか確認できます。",
+    "guess": "このエピソードの文を今どれくらい理解できるか確認できます。",
+    "setup": "語彙を登録",
+    "unlockedBadge": "+{count}文",
+    "inExplain": "i+N は文中に含まれる未知語の数です。"
+  },
   "episodePrep": {
     "understand": "理解度",
     "all": "すべて",
-    "whereSaid": "登場箇所",
+    "whereSaid": "未知語が出てくるタイミング",
     "words": "単語",
     "kanji": "漢字",
     "sortLabel": "並び替え",
@@ -3763,13 +3810,13 @@
       "useful": "おすすめ順",
       "order": "登場順",
       "episode": "回数が多い順",
-      "rare": "珍しい順"
+      "rare": "珍しい順",
+      "impact": "理解できる文が増える順"
     },
     "reveal": "表示",
     "showMore": "さらに{count}件表示",
     "search": "単語・意味で検索",
     "rankTitle": "頻度順位",
-    "breadcrumb": "パンくず",
     "word": "単語",
     "meaning": "意味",
     "count": "回数",
@@ -3777,6 +3824,48 @@
     "known": "既知",
     "toLearn": "未習",
     "allWords": "すべて",
-    "viewLabel": "表示"
+    "viewLabel": "表示",
+    "whereSaidHint": "バーをクリックすると、その時間帯に出てくる語彙で絞り込めます。",
+    "whereSaidAll": "エピソード全体の語彙分布",
+    "whereSaidAllHint": "バーをクリックすると、その時間帯に出てくる語彙で絞り込めます。",
+    "freqTitle": "頻度別の語彙",
+    "freqHint": "日本語全体での頻出度。クリックすると絞り込めます。",
+    "freqBands": {
+      "1k": "上位1k",
+      "3k": "1k–3k",
+      "6k": "3k–6k",
+      "15k": "6k–15k",
+      "rare": "15k+"
+    },
+    "reuseTitle": "シリーズ全体での再登場",
+    "reuseHint": "他の話でも使われる語彙の割合。クリックすると絞り込めます。",
+    "reuseBands": {
+      "key": "重要語",
+      "recurring": "複数話",
+      "only": "この話のみ",
+      "reused": "再登場"
+    }
+  },
+  "adminTierPreview": {
+    "title": "ティアのプレビュー",
+    "description": "自分のアカウントのまま、Plus なしまたは別ティアのユーザーとして制限やペイウォール、機能を確認できます。",
+    "chooseTitle": "シミュレートするティアを選択",
+    "realAccountTitle": "通常のアカウント (管理者)",
+    "realAccountDesc": "シミュレーションを終了し、本来の管理者権限とティアに戻します。",
+    "realAccountBadge": "通常のアカウント",
+    "activeBadge": "{name} をプレビュー中",
+    "freeTier": "Plus なし",
+    "plusTier": "Plus",
+    "quota": "API {count} 回/月",
+    "boosts": "ブースト {count} 回/月",
+    "banner": "ティアをプレビュー中: {name}",
+    "switch": "ティアを変更",
+    "exit": "終了",
+    "saveError": "シミュレーションするティアを更新できませんでした。もう一度お試しください。",
+    "notesTitle": "仕組み",
+    "noteAdminKept": "管理画面へのアクセス権は維持されるため、いつでもここから切り替え・終了できます。",
+    "noteScope": "Smart Search、エピソード別 i+N 内訳、Card Health、API クォータ、文法組み合わせ、カスタム辞書、テーマ、単語アラート、リクエストブーストに適用されます。",
+    "noteBrowserOnly": "このブラウザの HttpOnly Cookie に 12 時間保存されます。データベース上のアカウントや他ユーザーには影響しません。",
+    "openSite": "カタログを開く"
   }
 }

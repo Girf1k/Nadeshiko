@@ -287,7 +287,7 @@ describe('buildMediaSearchPath', () => {
 describe('buildMediaPath', () => {
   it('addresses a title by slug', () => {
     expect(buildMediaPath('steins-gate')).toBe('/media/steins-gate');
-    expect(buildMediaPath('steins-gate', 3)).toBe('/media/steins-gate?episode=3');
+    expect(buildMediaPath('steins-gate', 3)).toBe('/media/steins-gate/sentences?episode=3');
   });
 
   // Slugs are generated from romaji names, so they are ASCII in practice -- but
@@ -306,7 +306,9 @@ describe('buildMediaPath', () => {
 describe('mediaBrowsePath', () => {
   it('prefers the readable URL', () => {
     expect(mediaBrowsePath({ publicId: 'abc123', slug: 'steins-gate' })).toBe('/media/steins-gate');
-    expect(mediaBrowsePath({ publicId: 'abc123', slug: 'steins-gate' }, 3)).toBe('/media/steins-gate?episode=3');
+    expect(mediaBrowsePath({ publicId: 'abc123', slug: 'steins-gate' }, 3)).toBe(
+      '/media/steins-gate/sentences?episode=3',
+    );
   });
 
   // A link must never dead-end because a payload predates slugs: the old filter

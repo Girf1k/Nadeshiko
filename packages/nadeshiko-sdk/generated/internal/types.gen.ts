@@ -806,6 +806,14 @@ export type Segment = {
          */
         highlight: string;
         /**
+         * Japanese search matches for grammar-filtered results. Half-open UTF-16 offsets in content. Word and grammar ranges can overlap.
+         */
+        matchSpans?: Array<{
+            b: number;
+            e: number;
+            kind: 'word' | 'grammar';
+        }>;
+        /**
          * Morphological tokens for interactive display. Populated only for segments with available POS analysis.
          */
         tokens: Array<Token>;
@@ -1224,7 +1232,7 @@ export type SearchMediaRequest = {
 };
 
 /**
- * Slim media item returned by autocomplete (names + cover only)
+ * Slim media item returned by autocomplete with cover and release details
  */
 export type MediaSummary = {
     /**
@@ -1252,6 +1260,18 @@ export type MediaSummary = {
      */
     coverUrl: string;
     category: Category;
+    /**
+     * Release year
+     */
+    seasonYear?: number;
+    /**
+     * Format of the title, such as TV or MOVIE
+     */
+    airingFormat?: string;
+    /**
+     * Number of available episodes, chapters or videos
+     */
+    episodeCount?: number;
 };
 
 export type MediaAutocompleteResponse = {
@@ -1810,6 +1830,15 @@ export type MediaListResponse = {
     media: Array<Media>;
     pagination: CursorPagination;
     stats: MediaGlobalStats;
+    /**
+     * Available filter values for the selected category
+     */
+    filters?: {
+        genres: Array<string>;
+        years: Array<number>;
+        seasons: Array<string>;
+        formats: Array<string>;
+    };
 };
 
 /**
@@ -6021,6 +6050,22 @@ export type ListMediaData = {
          */
         category?: 'ANIME' | 'JDRAMA' | 'YOUTUBE' | 'AUDIOBOOK';
         /**
+         * Exact genre name
+         */
+        genre?: string;
+        /**
+         * Release year
+         */
+        year?: number;
+        /**
+         * Airing season
+         */
+        season?: string;
+        /**
+         * Airing format
+         */
+        format?: string;
+        /**
          * Search term to match against media names (English, Japanese, romaji)
          */
         query?: string;
@@ -6959,11 +7004,20 @@ export type GetEpisodeWordsResponses = {
              */
             segments: Array<string>;
             firstEpisode: number;
+            jlpt?: number;
+            /**
+             * Dictionary part-of-speech tags across senses.
+             */
+            pos?: Array<string>;
             /**
              * Episodes of the title that say it.
              */
             seriesEpisodes: number;
         }>;
+        /**
+         * Non-symbol parser units including grammatical words and repetitions. Null for incomplete parsing.
+         */
+        tokenCount?: number;
         /**
          * Words the dictionary no longer lists; they still count in coverage.
          */
@@ -8382,6 +8436,40 @@ export type CreateUserReportResponses = {
 };
 
 export type CreateUserReportResponse = CreateUserReportResponses[keyof CreateUserReportResponses];
+
+export type GetGrammarUsageData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/user/grammar-usage';
+};
+
+export type GetGrammarUsageErrors = {
+    /**
+     * Unauthorized
+     */
+    401: Error401;
+    /**
+     * Forbidden
+     */
+    403: Error403;
+};
+
+export type GetGrammarUsageError = GetGrammarUsageErrors[keyof GetGrammarUsageErrors];
+
+export type GetGrammarUsageResponses = {
+    /**
+     * Current account's grammar filters reusable today (UTC)
+     */
+    200: {
+        day: string;
+        unlimited: boolean;
+        limit: number;
+        combos: Array<string>;
+    };
+};
+
+export type GetGrammarUsageResponse = GetGrammarUsageResponses[keyof GetGrammarUsageResponses];
 
 export type GetUserPreferencesData = {
     body?: never;

@@ -11,6 +11,8 @@ import {
   mdiCommentTextOutline,
   mdiDockLeft,
   mdiEmailOutline,
+  mdiEyeOutline,
+  mdiFlaskOutline,
   mdiHeartOutline,
   mdiHistory,
   mdiHomeOutline,
@@ -28,9 +30,10 @@ import {
 } from '@mdi/js';
 import type { AdminOverview } from '@brigadasos/nadeshiko-sdk';
 import type { AdminTone } from '~/components/admin/ui/Badge.vue';
+import { useAdminTierPreview } from '~/composables/useAdminTierPreview';
 import { splitLocalePrefix } from '~/utils/routes';
 
-type RailSectionId = 'home' | 'inbox' | 'people' | 'communication' | 'system';
+type RailSectionId = 'home' | 'inbox' | 'people' | 'communication' | 'system' | 'testing';
 
 interface NavPageItem {
   id: string;
@@ -81,6 +84,7 @@ const commandOpen = ref(false);
 const commandQuery = ref('');
 const commandIndex = ref(0);
 const commandInput = ref<HTMLInputElement | null>(null);
+const { activeTier } = useAdminTierPreview();
 
 const normalizedPath = computed(() => {
   const { localizedPath } = splitLocalePrefix(route.path);
@@ -218,6 +222,22 @@ const sections = computed<RailSection[]>(() => [
       },
     ],
   },
+  {
+    id: 'testing',
+    label: t('adminLayout.sections.testing'),
+    icon: mdiFlaskOutline,
+    defaultTo: '/admin/preview',
+    matchPrefixes: ['/admin/preview'],
+    items: [
+      {
+        id: 'tier-preview',
+        label: t('adminTierPreview.title'),
+        to: '/admin/preview',
+        icon: mdiEyeOutline,
+        badge: () => (activeTier.value ? { text: activeTier.value.displayName, tone: 'info' } : null),
+      },
+    ],
+  },
 ]);
 
 const activeSection = computed<RailSection>(() => {
@@ -304,6 +324,7 @@ watch(
 <template>
   <div class="flex h-screen flex-col overflow-hidden bg-background text-ink">
     <LayoutImpersonationBanner />
+    <LayoutTierPreviewBanner />
 
     <header class="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-hairline bg-surface px-3">
       <div class="flex min-w-0 items-center gap-1.5">

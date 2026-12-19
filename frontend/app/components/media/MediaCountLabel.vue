@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import type { Media } from '@brigadasos/nadeshiko-sdk';
+import type { MediaSummary } from '@brigadasos/nadeshiko-sdk';
 
 const props = withDefaults(
   defineProps<{
-    media: Pick<Media, 'category' | 'airingFormat' | 'episodeCount'>;
+    media: Pick<MediaSummary, 'category' | 'airingFormat' | 'episodeCount'>;
     // List view shows "Videos: 12"; grid views show "12 Videos".
     labelFirst?: boolean;
   }>(),

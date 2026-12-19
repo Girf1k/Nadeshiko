@@ -12,29 +12,39 @@ export function useEpisodePractice() {
   const { setNextEpisodePeek } = useTrackerSync();
   const { overview, paywallPrompt, setComprehensionFilter } = useVocabulary();
 
-  function openEpisodeI1(
+  function openEpisodeLevel(
     mediaPublicId: string,
     episode: number,
+    level: 0 | 1 | 2 | 3,
     options: { source: string; peek?: boolean; path?: string },
   ): boolean {
     usePostHog()?.capture('episode_practice_clicked', {
       media_public_id: mediaPublicId,
       episode,
+      ...(level !== 1 ? { level } : {}),
       source: options.source,
     });
-    if (!isSmartSearchFilterAllowed(overview.value?.access, 1) && overview.value?.quota?.remaining === 0) {
-      usePostHog()?.capture('smart_search_upgrade_clicked', { level: 1, source: options.source });
-      paywallPrompt.value = { reason: 'upgrade', level: 1 };
+    if (!isSmartSearchFilterAllowed(overview.value?.access, level) && overview.value?.quota?.remaining === 0) {
+      usePostHog()?.capture('smart_search_upgrade_clicked', { level, source: options.source });
+      paywallPrompt.value = { reason: 'upgrade', level };
       if (options.path) void navigateTo(options.path);
       return false;
     }
     paywallPrompt.value = null;
     if (options.peek) setNextEpisodePeek(mediaPublicId, true);
-    setComprehensionFilter(1, 'exact');
+    setComprehensionFilter(level, 'exact');
     if (options.path) void navigateTo(options.path);
     else setQuery({ episode: String(episode) }, { scroll: true });
     return true;
   }
 
-  return { openEpisodeI1 };
+  function openEpisodeI1(
+    mediaPublicId: string,
+    episode: number,
+    options: { source: string; peek?: boolean; path?: string },
+  ): boolean {
+    return openEpisodeLevel(mediaPublicId, episode, 1, options);
+  }
+
+  return { openEpisodeI1, openEpisodeLevel };
 }

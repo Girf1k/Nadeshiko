@@ -36,6 +36,9 @@ export const toMediaSummaryDTO = (media: Media): t_MediaSummary => ({
   nameRomaji: media.nameRomaji,
   nameEn: media.nameEn,
   coverUrl: getMediaCoverUrl(media),
+  seasonYear: media.seasonYear,
+  airingFormat: media.airingFormat,
+  episodeCount: media.episodeCount,
   category: media.category as t_MediaSummary['category'],
 });
 

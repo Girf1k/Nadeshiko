@@ -460,6 +460,7 @@ describe('smartSearchController', () => {
     await getMediaEpisodeComprehension(makeReq({ body: {} }), missing.res);
     expect(missing.state.statusCode).toBe(400);
 
+    vi.spyOn(quotaSvc, 'resolveUserSmartSearchAccess').mockResolvedValue({ unlimited: true });
     vi.spyOn(repoSvc, 'getCachedUserVocabulary').mockResolvedValue({ ...vocabStub, revision: 7 });
     const qb = {
       select: vi.fn().mockReturnThis(),
@@ -520,6 +521,7 @@ describe('smartSearchController', () => {
           uniqueKnown: 300,
         },
       },
+      totals: { totalRated: 136, i0Count: 70, i1Count: 27, i2Count: 14 },
       revision: 7,
     });
     expect(statsSpy).toHaveBeenCalledWith(
@@ -530,13 +532,40 @@ describe('smartSearchController', () => {
       vocabStub.packedIgnored,
     );
 
+    // Cache hit for a free reader keeps totals + episode 1 unlocked and masks episode 2's i+N counts.
+    vi.spyOn(quotaSvc, 'resolveUserSmartSearchAccess').mockResolvedValueOnce({ unlimited: false });
     const cached = makeRes();
     await getMediaEpisodeComprehension(makeReq({ body: { mediaPublicId: 'media-eps' } }), cached.res);
     expect(statsSpy).toHaveBeenCalledTimes(1);
-    expect((cached.state.body as { episodes: Record<string, unknown> }).episodes['2']).toBeDefined();
+    expect(cached.state.body).toEqual({
+      episodes: {
+        '1': {
+          knownWordPct: 91.2,
+          i0Count: 40,
+          i1Count: 12,
+          i2Count: 5,
+          totalRated: 70,
+          uniqueWords: 400,
+          uniqueKnown: 360,
+        },
+        '2': {
+          knownWordPct: 84,
+          i0Count: null,
+          i1Count: null,
+          i2Count: null,
+          locked: true,
+          totalRated: 66,
+          uniqueWords: 380,
+          uniqueKnown: 300,
+        },
+      },
+      totals: { totalRated: 136, i0Count: 70, i1Count: 27, i2Count: 14 },
+      revision: 7,
+    });
   });
 
   it('returns no episodes for an unknown title and 503 when Smart Search is busy', async () => {
+    vi.spyOn(quotaSvc, 'resolveUserSmartSearchAccess').mockResolvedValue({ unlimited: false });
     vi.spyOn(repoSvc, 'getCachedUserVocabulary').mockResolvedValue({ ...vocabStub, revision: 8 });
     const qb = {
       select: vi.fn().mockReturnThis(),
@@ -547,7 +576,11 @@ describe('smartSearchController', () => {
 
     const unknown = makeRes();
     await getMediaEpisodeComprehension(makeReq({ body: { mediaPublicId: 'nope' } }), unknown.res);
-    expect(unknown.state.body).toEqual({ episodes: {}, revision: 8 });
+    expect(unknown.state.body).toEqual({
+      episodes: {},
+      totals: { totalRated: 0, i0Count: 0, i1Count: 0, i2Count: 0 },
+      revision: 8,
+    });
 
     vi.spyOn(smartSearchSemaphore, 'run').mockResolvedValueOnce({ busy: true } as never);
     const busy = makeRes();

@@ -1,6 +1,6 @@
 import type { SitemapUrlInput } from '#sitemap/types';
 import { env } from '~~/config/env';
-import { buildMediaPath, episodeListPath, mediaEpisodePrepPath } from '~/utils/routes';
+import { buildMediaSentencesPath, mediaEpisodePrepPath } from '~/utils/routes';
 import { getSitemapLocale, localizeSitemapPath } from './utils';
 
 // Episode pages expose corpus permalinks at catalogue-sized cost. Read actual episode numbers: movies/specials
@@ -41,9 +41,8 @@ export default defineSitemapEventHandler(async (event) => {
           changefreq: 'weekly' as const,
         });
         return [
-          ...episodes.map((episodeNumber) => url(buildMediaPath(title.slug, episodeNumber))),
-          // The episode list and each episode's vocabulary page (task 72).
-          url(episodeListPath(title.slug)),
+          url(buildMediaSentencesPath(title.slug)),
+          ...episodes.map((episodeNumber) => url(buildMediaSentencesPath(title.slug, episodeNumber))),
           ...episodes.map((episodeNumber) => url(mediaEpisodePrepPath(title.slug, episodeNumber))),
         ];
       }),

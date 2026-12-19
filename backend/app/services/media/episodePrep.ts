@@ -72,6 +72,8 @@ export interface EpisodeWord extends WordSummary {
 }
 
 export interface EpisodeWords {
+  /** All non-symbol parser units, including grammar and repeats. Null if any segment is unparsed. */
+  tokenCount: number | null;
   episode: number;
   segments: number;
   durationMs: number;
@@ -332,7 +334,19 @@ export async function episodeWords(
   }
   const ids = [...byWord.keys()].sort((a, b) => a - b);
 
-  const [summaries, series] = await Promise.all([wordSummaries(dataSource, ids, locale), seriesSpread(mediaId, ids)]);
+  // Use the same segments as the index (including its size cap). Never change the
+  // deduplicated wordIds used by i+N just to display a broader linguistic count.
+  const [summaries, series, [tokens]] = await Promise.all([
+    wordSummaries(dataSource, ids, locale),
+    seriesSpread(mediaId, ids),
+    dataSource.query<Array<{ parsed: number; total: number }>>(
+      `SELECT count(tokens)::int AS parsed,
+              coalesce(sum(jsonb_array_length(jsonb_path_query_array(tokens, '$[*] ? (@.kind != "symbol")'))), 0)::int AS total
+         FROM "Segment"
+        WHERE media_id = $1 AND episode = $2 AND public_id = ANY($3::varchar[])`,
+      [mediaId, episode, hits.map((hit) => hit.publicId)],
+    ),
+  ]);
 
   const words: EpisodeWord[] = summaries.map((summary) => {
     const said = byWord.get(summary.id) ?? [];
@@ -352,6 +366,7 @@ export async function episodeWords(
   const listed = new Set(words.map((word) => word.id));
   return {
     episode,
+    tokenCount: tokens?.parsed === hits.length ? tokens.total : null,
     segments: hits.length,
     durationMs: Math.max(...hits.map((hit) => hit.endTimeMs)),
     words,

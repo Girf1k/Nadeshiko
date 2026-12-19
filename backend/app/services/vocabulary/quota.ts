@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { DataSource } from 'typeorm';
+import { getActiveTierPreview } from '@app/services/admin/tierPreview';
 import { loadAssignedAndPatreonTiers } from '@app/services/quota/effectiveQuota';
 import type { ComprehensionLevel } from '@app/services/search/segmentDocument/comprehensionFilter';
 import {
@@ -36,9 +37,10 @@ export function resolveSmartSearchAccess(
 export async function resolveUserSmartSearchAccess(
   user: Parameters<typeof loadAssignedAndPatreonTiers>[0] & { role?: string | null },
 ): Promise<SmartSearchAccess> {
+  const previewing = getActiveTierPreview(user) !== null;
   const { assignedTier, patreonTier } = await loadAssignedAndPatreonTiers(user);
   const features = [...(assignedTier?.features ?? []), ...(patreonTier?.features ?? [])];
-  return resolveSmartSearchAccess(user, features);
+  return resolveSmartSearchAccess(previewing ? { role: 'USER' } : user, features);
 }
 
 /**

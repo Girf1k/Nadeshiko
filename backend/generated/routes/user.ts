@@ -56,6 +56,7 @@ import type {
 } from '../models.ts';
 import type { AddExcludedMediaRequestBodyOutput, AddFavoriteMediaRequestBodyOutput, CompletePatreonLinkRequestBodyOutput, CompleteTrackerLinkRequestBodyOutput, CreateReportRequestOutput, CreateUserApiKeyRequestBodyOutput, DeleteUserActivityQueryOutput, ReserveUserDictionaryUploadRequestBodyOutput, StartTrackerLinkRequestBodyOutput, UpdateTrackerSettingsRequestBodyOutput, UpdateUserDictionariesRequestBodyOutput, UserActivityRequestOutput, UserPreferencesOutput } from '../outputTypes.ts';
 import {
+  PermissiveBoolean,
   s_ActivityType,
   s_AddExcludedMediaRequestBody,
   s_AddFavoriteMediaRequestBody,
@@ -543,6 +544,25 @@ export type CreateUserReport = (
   next: NextFunction,
 ) => Promise<ExpressRuntimeResponse<unknown> | typeof SkipResponse>;
 
+export type GetGrammarUsageResponder = {
+  with200(): ExpressRuntimeResponse<{
+    combos: string[];
+    day: string;
+    limit: number;
+    unlimited: boolean;
+  }>;
+  with401(): ExpressRuntimeResponse<t_Error401>;
+  with403(): ExpressRuntimeResponse<t_Error403>;
+} & ExpressRuntimeResponder;
+
+export type GetGrammarUsage = (
+  params: Params<void, void, void, void>,
+  respond: GetGrammarUsageResponder,
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => Promise<ExpressRuntimeResponse<unknown> | typeof SkipResponse>;
+
 export type GetUserPreferencesResponder = {
   with200(): ExpressRuntimeResponse<t_UserPreferences>;
   with401(): ExpressRuntimeResponse<t_Error401>;
@@ -685,6 +705,7 @@ export type UserImplementation = {
   clearFamiliarMedia: ClearFamiliarMedia;
   forgetFamiliarMedia: ForgetFamiliarMedia;
   createUserReport: CreateUserReport;
+  getGrammarUsage: GetGrammarUsage;
   getUserPreferences: GetUserPreferences;
   updateUserPreferences: UpdateUserPreferences;
   trackUserActivity: TrackUserActivity;
@@ -2128,6 +2149,62 @@ export function createUserRouter(
         .createUserReport(input, responder, req, res, next)
         .catch(handleImplementationError)
         .then(handleResponse(res, createUserReportResponseBodyValidator));
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  const getGrammarUsageResponseBodyValidator = responseValidationFactory(
+    [
+      [
+        '200',
+        z.object({
+          day: z.string(),
+          unlimited: PermissiveBoolean,
+          limit: z.coerce.number(),
+          combos: z.array(z.string()),
+        }),
+      ],
+      ['401', s_Error401],
+      ['403', s_Error403],
+    ],
+    undefined,
+  );
+
+  // getGrammarUsage
+  router.get(`/v1/user/grammar-usage`, async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const input = {
+        params: undefined,
+        query: undefined,
+        body: undefined,
+        headers: undefined,
+      };
+
+      const responder = {
+        with200() {
+          return new ExpressRuntimeResponse<{
+            combos: string[];
+            day: string;
+            limit: number;
+            unlimited: boolean;
+          }>(200);
+        },
+        with401() {
+          return new ExpressRuntimeResponse<t_Error401>(401);
+        },
+        with403() {
+          return new ExpressRuntimeResponse<t_Error403>(403);
+        },
+        withStatus(status: StatusCode) {
+          return new ExpressRuntimeResponse(status);
+        },
+      };
+
+      await implementation
+        .getGrammarUsage(input, responder, req, res, next)
+        .catch(handleImplementationError)
+        .then(handleResponse(res, getGrammarUsageResponseBodyValidator));
     } catch (error) {
       next(error);
     }

@@ -520,9 +520,9 @@ export function addSearchToken(
  * typed. A half-typed key (`gr`) is completed. `exact:` and `contains:` take the word just typed as their value
  * (`食べる` → `exact:食べる`); `exclude:` and `grammar:` start a new token after it.
  */
-export function insertOperator(raw: string, kind: SearchOperatorKind): string {
+export function insertOperator(raw: string, kind: SearchOperatorKind, completeOperator = true): string {
   let base = raw;
-  if (suggestOperators(raw)) base = raw.replace(/[^\s:："-]+$/u, '');
+  if (completeOperator && suggestOperators(raw)) base = raw.replace(/[^\s:："-]+$/u, '');
   base = base.trimEnd();
 
   // Exact and Contains take what is typed as their value -- the whole phrase, spaces and all -- while the box holds
@@ -533,9 +533,13 @@ export function insertOperator(raw: string, kind: SearchOperatorKind): string {
   return base ? `${base} ${kind}:` : `${kind}:`;
 }
 
-/** The four filter rows of the menu: all of them, or the ones whose key matches what is being typed. */
-export function buildFilterOptions(context: { query: string; tokens: readonly SearchToken[] }): SearchFilterOption[] {
-  const suggested = suggestOperators(context.query);
+/** An explicit menu request treats the text as a query even if it resembles a partial operator. */
+export function buildFilterOptions(context: {
+  query: string;
+  tokens: readonly SearchToken[];
+  completeOperator?: boolean;
+}): SearchFilterOption[] {
+  const suggested = context.completeOperator === false ? null : suggestOperators(context.query);
   const base = suggested ? context.query.replace(/[^\s:："-]+$/u, '') : context.query;
   const trimmed = base.trim();
   const count = (kind: SearchOperatorKind) => context.tokens.filter((token) => token.kind === kind).length;
@@ -556,6 +560,47 @@ export function buildFilterOptions(context: { query: string; tokens: readonly Se
 }
 
 const stripWave = (text: string): string => text.replace(/[〜～~]/g, '');
+
+// Ordinary typing should not surface incidental matches in lesson descriptions.
+// The explicit grammar: picker below still searches meanings and whole JLPT levels.
+function grammarKey(value: string): string {
+  return stripWave(value.replace(/[①-⑳]/gu, '').replace(/[(（].*?[)）]/gu, ''))
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[-\s]/gu, '')
+    .replace(/[ァ-ヶ]/gu, (kana) => String.fromCharCode(kana.charCodeAt(0) - 0x60));
+}
+
+export function grammarSuggestionKey(text: string): string {
+  if (text.length > 48 || !/^[a-zA-Z\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー〜～~\s-]+$/u.test(text))
+    return '';
+  const key = grammarKey(text);
+  const minLength = /^[〜～~]/u.test(text) ? 1 : /^[a-z]/.test(key) ? 3 : 2;
+  return key.length >= minLength ? key : '';
+}
+
+export function suggestGrammarPoints(
+  points: readonly SearchableGrammarPoint[],
+  text: string,
+  excluded: ReadonlySet<string>,
+) {
+  const key = grammarSuggestionKey(text);
+  if (!key) return [];
+  const explicit = /^[〜～~]/u.test(text);
+  const allowPrefix = explicit || key.length >= (/^[a-z]/.test(key) ? 4 : 3);
+  const matches = new Map<string, { point: SearchableGrammarPoint; exact: boolean }>();
+  for (const point of points) {
+    if (excluded.has(point.searchSlug)) continue;
+    const aliases = [point.slug, point.searchSlug, point.name, ...point.pattern.split(/[・／/]/u)].map(grammarKey);
+    const exact = aliases.includes(key);
+    if (!exact && !(allowPrefix && aliases.some((alias) => alias.startsWith(key)))) continue;
+    const previous = matches.get(point.searchSlug);
+    if (!previous || (exact && !previous.exact)) matches.set(point.searchSlug, { point, exact });
+  }
+  return [...matches.values()]
+    .sort((a, b) => Number(b.exact) - Number(a.exact) || b.point.sentences - a.point.sentences)
+    .slice(0, 3);
+}
 
 /**
  * Filter searchable grammar points by level (`n5`, `n4`, …), Japanese pattern (`てもいい`, `なければならない`),

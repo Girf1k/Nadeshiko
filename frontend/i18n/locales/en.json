@@ -253,6 +253,24 @@
     "forgetError": "Couldn't forget that title. Please try again."
   },
   "mediaBrowse": {
+    "filters": {
+      "search": "Search",
+      "placeholder": "Search by title",
+      "category": "Category",
+      "genre": "Genre",
+      "year": "Year",
+      "season": "Season",
+      "format": "Format",
+      "any": "Any",
+      "clear": "Clear all",
+      "grid": "Grid view",
+      "list": "List view",
+      "WINTER": "Winter",
+      "SPRING": "Spring",
+      "SUMMER": "Summer",
+      "FALL": "Fall",
+      "MOVIE": "Movie"
+    },
     "nextPage": "Next page",
     "showHiddenMedia": "Show hidden media",
     "hideHiddenMedia": "Hide hidden media",
@@ -553,7 +571,6 @@
         "video": "Video {number}",
         "hiddenMediaBadge": "Hidden",
         "hiddenMediaBadgeTitle": "This title is on your hidden list",
-        "searchmain": "Search a title here...",
         "copiedcontent": "The content has been copied to the clipboard.",
         "errorcopiedcontent": "Error copying content to clipboard. Try again.",
         "copiedsharingurl": "The URL has been copied to the clipboard.",
@@ -1544,6 +1561,12 @@
     "hiddenMediaImageAlt": "Hidden media illustration",
     "noResultsImageAlt": "No results illustration"
   },
+  "searchSuggestions": {
+    "allMedia": "View all",
+    "placeholder": "Search words, sentences or titles",
+    "words": "Words",
+    "media": "Media"
+  },
   "searchRecents": {
     "title": "Recent searches",
     "seeAll": "See all",
@@ -1555,6 +1578,14 @@
     "clearError": "Your recent searches couldn't be cleared. Please try again."
   },
   "searchFilters": {
+    "chip": {
+      "exact": "Exact",
+      "contains": "Contains",
+      "exclude": "Exclude",
+      "grammar": "Grammar",
+      "grammarExclude": "Exclude grammar",
+      "len": "Length"
+    },
     "grammarWordLabel": "Apply to a word",
     "grammarWordOptional": "Optional",
     "grammarWordPlaceholder": "e.g. 食べる",
@@ -1564,11 +1595,15 @@
     "grammarWordApply": "Apply",
     "title": "Filters",
     "activeBadge": "Active",
-    "exactTitle": "Exact phrase or form",
+    "exactTitle": "Exact match",
+    "exactDescription": "Match the text as typed.",
     "exactDisabledWithContains": "Turn off Contains to use exact match",
-    "containsTitle": "Inside longer words",
-    "excludeTitle": "Exclude a word",
-    "grammarTitle": "Grammar point",
+    "containsTitle": "Contains",
+    "containsDescription": "Find text inside longer words.",
+    "excludeTitle": "Exclude words",
+    "excludeDescription": "Skip sentences with these words.",
+    "grammarTitle": "Grammar",
+    "grammarDescription": "Find a grammar pattern.",
     "grammarNoMatches": "No matching grammar points",
     "grammarLevelAll": "All",
     "grammarLevelNonJlpt": "Non-JLPT",
@@ -1581,6 +1616,7 @@
     "announceRemoved": "Filter {filter} removed",
     "announceEditing": "Editing filter {filter}",
     "lenTitle": "Sentence length",
+    "lenDescription": "Filter by character count.",
     "lenVeryShort": "Very short",
     "lenShort": "Short",
     "lenMedium": "Medium",
@@ -1592,7 +1628,11 @@
     "lenExactly": "exactly {n} characters",
     "grammarComboTrial": "5 free grammar searches a day — unlimited with Patreon.",
     "grammarComboLockedSignIn": "Sign in for 5 free grammar searches a day, or unlock unlimited on Patreon.",
-    "grammarComboLockedPatreon": "You’ve used today’s 5 free grammar searches. Unlock unlimited on Patreon.",
+    "grammarDailyLimit": "Daily limit reached",
+    "grammarRepeatHint": "Repeat today’s searches for free or search without limits with Plus.",
+    "grammarRemaining": "{remaining}/{total} left today",
+    "grammarReusable": "Free to repeat",
+    "grammarComboLockedPatreon": "You’ve used today’s free searches. Get unlimited grammar searches with Plus.",
     "grammarComboSignIn": "Sign in",
     "grammarComboSeePatreon": "Get Plus",
     "grammarChipLocked": "Not applied: grammar search requires signing in (5/day free) or Patreon",
@@ -2898,7 +2938,8 @@
       "inbox": "Inbox",
       "people": "People",
       "communication": "Messages",
-      "system": "System"
+      "system": "System",
+      "testing": "Testing"
     },
     "jumpTo": "Jump to…",
     "site": "Site",
@@ -3421,10 +3462,8 @@
     "noResults": "No results"
   },
   "mediaEpisodes": {
-    "find": "Find episode",
     "next": "Next",
     "seen": "Watched",
-    "unseen": "Not watched",
     "charsPerMinute": "{count} chars/min",
     "uniqueWords": "{count} word | {count} words",
     "difficulty": {
@@ -3440,17 +3479,15 @@
     "difficultyLabel": "Difficulty",
     "episode": "Episode",
     "chars": "{count} chars",
-    "view": "View",
-    "views": {
-      "table": "Table",
-      "cards": "Cards"
-    },
     "sort": {
       "number": "By number",
       "easiest": "Easiest",
       "hardest": "Hardest",
       "shortest": "Shortest"
-    }
+    },
+    "coverage": "Coverage",
+    "unique": "Unique",
+    "sentences": "Sentences"
   },
   "myKanji": {
     "sync": "Sync reviews",
@@ -3735,10 +3772,20 @@
       "unsuspended": "Card unsuspended"
     }
   },
+  "episodePlan": {
+    "title": "Sentences you can read",
+    "sample": "Free sample",
+    "upgrade": "Explore Plus",
+    "method": "See how your comprehension grows as you learn more words.",
+    "guess": "See how many of this episode's sentences you can already understand.",
+    "setup": "Add my vocabulary",
+    "unlockedBadge": "+{count} sentences",
+    "inExplain": "i+N is the number of words in a sentence you don't know yet."
+  },
   "episodePrep": {
     "understand": "You understand",
     "all": "All",
-    "whereSaid": "Where they're said",
+    "whereSaid": "Where new words appear",
     "words": "Words",
     "kanji": "Kanji",
     "sortLabel": "Sort",
@@ -3763,13 +3810,13 @@
       "useful": "Most useful",
       "order": "Episode order",
       "episode": "Most repeated",
-      "rare": "Least common"
+      "rare": "Least common",
+      "impact": "Unlocks most sentences"
     },
     "reveal": "Show",
     "showMore": "Show {count} more",
     "search": "Find word or meaning",
     "rankTitle": "Frequency rank",
-    "breadcrumb": "Breadcrumb",
     "word": "Word",
     "meaning": "Meaning",
     "count": "Times",
@@ -3777,6 +3824,48 @@
     "known": "Known",
     "toLearn": "To learn",
     "allWords": "All",
-    "viewLabel": "Show"
+    "viewLabel": "Show",
+    "whereSaidHint": "Click any stretch to filter the words said in that part of the episode.",
+    "whereSaidAll": "Vocabulary across the episode",
+    "whereSaidAllHint": "Click any stretch to filter the words said in that part of the episode.",
+    "freqTitle": "Vocabulary by frequency",
+    "freqHint": "How common these words are in Japanese. Click a band to filter.",
+    "freqBands": {
+      "1k": "Top 1k",
+      "3k": "1k–3k",
+      "6k": "3k–6k",
+      "15k": "6k–15k",
+      "rare": "15k+"
+    },
+    "reuseTitle": "Reuse across the series",
+    "reuseHint": "How often these words return in other episodes. Click to filter.",
+    "reuseBands": {
+      "key": "Series key",
+      "recurring": "Recurring",
+      "only": "Only here",
+      "reused": "reused"
+    }
+  },
+  "adminTierPreview": {
+    "title": "Tier preview",
+    "description": "Browse Nadeshiko as a user without Plus or on another tier to test paywalls, quotas, and features using your own account.",
+    "chooseTitle": "Select a tier to simulate",
+    "realAccountTitle": "Real account (Admin)",
+    "realAccountDesc": "Disable simulation and use your actual admin permissions and tier.",
+    "realAccountBadge": "Real account",
+    "activeBadge": "Simulating {name}",
+    "freeTier": "No Plus",
+    "plusTier": "Plus",
+    "quota": "{count} API/month",
+    "boosts": "{count} boosts/month",
+    "banner": "Simulating tier: {name}",
+    "switch": "Change tier",
+    "exit": "Exit preview",
+    "saveError": "Could not update the simulated tier. Try again.",
+    "notesTitle": "How simulation works",
+    "noteAdminKept": "Your admin access stays active so you can always return here to switch or exit.",
+    "noteScope": "Applies to Smart Search, episode i+N breakdown, Card Health, API quota, grammar combinations, custom dictionaries, themes, word alerts, and request boosts.",
+    "noteBrowserOnly": "Stored in an HttpOnly cookie in this browser for 12 hours; it does not modify your database account or affect anyone else.",
+    "openSite": "Open catalog"
   }
 }

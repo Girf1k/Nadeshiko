@@ -2424,7 +2424,8 @@ paths:
         Returns a paginated list of media with full metadata, including
         cover/banner images, episode counts, and genres.
 
-        Supports filtering by category and text search.
+        Supports filtering by category, genre, release year, season, format and
+        title.
       security:
         - ApiKey:
             - READ_MEDIA
@@ -2453,6 +2454,28 @@ paths:
               - YOUTUBE
               - AUDIOBOOK
             example: ANIME
+        - name: genre
+          in: query
+          description: Exact genre name
+          schema:
+            type: string
+        - name: year
+          in: query
+          description: Release year
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 9999
+        - name: season
+          in: query
+          description: Airing season
+          schema:
+            type: string
+        - name: format
+          in: query
+          description: Airing format
+          schema:
+            type: string
         - name: query
           in: query
           description: Search term to match against media names (English, Japanese, romaji)
@@ -3380,9 +3403,22 @@ paths:
                             type: string
                         firstEpisode:
                           type: integer
+                        jlpt:
+                          type: integer
+                          nullable: true
+                        pos:
+                          type: array
+                          items:
+                            type: string
+                          description: Dictionary part-of-speech tags across senses.
                         seriesEpisodes:
                           type: integer
                           description: Episodes of the title that say it.
+                  tokenCount:
+                    type: integer
+                    nullable: true
+                    description: Non-symbol parser units including grammatical words and
+                      repetitions. Null for incomplete parsing.
                   unlisted:
                     type: array
                     description: Words the dictionary no longer lists; they still count in coverage.
@@ -4805,6 +4841,42 @@ paths:
           $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/InternalServerError"
+  /v1/user/grammar-usage:
+    get:
+      tags:
+        - User
+      x-internal: true
+      operationId: getGrammarUsage
+      summary: Read today's grammar allowance without claiming a search
+      security:
+        - SessionCookie: []
+      responses:
+        "200":
+          description: Current account's grammar filters reusable today (UTC)
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - day
+                  - unlimited
+                  - limit
+                  - combos
+                properties:
+                  day:
+                    type: string
+                  unlimited:
+                    type: boolean
+                  limit:
+                    type: integer
+                  combos:
+                    type: array
+                    items:
+                      type: string
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
   /v1/user/preferences:
     get:
       tags:
@@ -12767,6 +12839,28 @@ components:
               description: Japanese `content` with `<mark>` tags wrapping terms that matched a
                 search query. Only populated on segments returned from a search
                 endpoint.
+            matchSpans:
+              type: array
+              description: Japanese search matches for grammar-filtered results. Half-open
+                UTF-16 offsets in content. Word and grammar ranges can overlap.
+              items:
+                type: object
+                required:
+                  - b
+                  - e
+                  - kind
+                properties:
+                  b:
+                    type: integer
+                    minimum: 0
+                  e:
+                    type: integer
+                    minimum: 1
+                  kind:
+                    type: string
+                    enum:
+                      - word
+                      - grammar
             tokens:
               type: array
               nullable: true
@@ -13428,7 +13522,7 @@ components:
           $ref: "#/components/schemas/SearchMediaFilters"
     MediaSummary:
       type: object
-      description: Slim media item returned by autocomplete (names + cover only)
+      description: Slim media item returned by autocomplete with cover and release details
       required:
         - publicId
         - slug
@@ -13471,6 +13565,15 @@ components:
           example: https://cdn.example.com/media/anime/bakuman/cover.webp
         category:
           $ref: "#/components/schemas/Category"
+        seasonYear:
+          type: integer
+          description: Release year
+        airingFormat:
+          type: string
+          description: Format of the title, such as TV or MOVIE
+        episodeCount:
+          type: integer
+          description: Number of available episodes, chapters or videos
     MediaAutocompleteResponse:
       type: object
       required:
@@ -14533,6 +14636,31 @@ components:
           $ref: "#/components/schemas/CursorPagination"
         stats:
           $ref: "#/components/schemas/MediaGlobalStats"
+        filters:
+          type: object
+          description: Available filter values for the selected category
+          required:
+            - genres
+            - years
+            - seasons
+            - formats
+          properties:
+            genres:
+              type: array
+              items:
+                type: string
+            years:
+              type: array
+              items:
+                type: integer
+            seasons:
+              type: array
+              items:
+                type: string
+            formats:
+              type: array
+              items:
+                type: string
     MediaCreateRequest:
       type: object
       description: Request body for creating a new media entry

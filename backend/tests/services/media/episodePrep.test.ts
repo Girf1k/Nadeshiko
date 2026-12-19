@@ -164,6 +164,8 @@ describe.skipIf(!esAvailable)('episode preparation (integration)', () => {
         furigana: null,
         gloss: 'to eat',
         frequency: 1,
+        jlpt: null,
+        pos: [],
         name: false,
         kana: false,
         count: 2,

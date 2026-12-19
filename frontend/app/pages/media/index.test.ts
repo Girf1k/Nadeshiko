@@ -127,6 +127,27 @@ afterEach(() => {
 });
 
 describe('reading the page’s state out of the URL', () => {
+  test('combines catalog filters and preserves them in the next page link', async () => {
+    route.query = { query: 'bocchi', category: 'ANIME', genre: 'Music', year: '2022', season: 'FALL', format: 'TV' };
+    const wrapper = await render([title('bocchi')], 'next');
+    expect(listMedia).toHaveBeenCalledWith(expect.objectContaining({ ...route.query, year: 2022 }));
+    const next = wrapper.findAll('a').find((link) => link.text().includes('mediaBrowse.nextPage'));
+    expect(JSON.parse(next!.attributes('data-to')!).query).toMatchObject({ ...route.query, cursor: 'next' });
+  });
+
+  test('removing a filter resets pagination while retaining the other filters', async () => {
+    route.query = { category: 'ANIME', year: '2022', cursor: 'next' };
+    const wrapper = await render();
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === '2022')!
+      .trigger('click');
+    const next = push.mock.calls.at(-1)?.[0].query;
+    expect(next.category).toBe('ANIME');
+    expect(next.year).toBeUndefined();
+    expect(next.cursor).toBeUndefined();
+  });
+
   test('defaults to the list', async () => {
     const wrapper = await render();
 

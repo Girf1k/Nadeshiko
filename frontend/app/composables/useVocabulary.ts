@@ -1,4 +1,5 @@
 import { computed } from 'vue';
+import { isSmartSearchFilterAllowed } from '@brigadasos/nadeshiko-shared/smartSearchAccess';
 import { userStore } from '~/stores/auth';
 import { apiErrorFields, handleApiError } from '~/utils/apiError';
 import { authIntentStorage } from '~/utils/authAnalytics';
@@ -123,13 +124,23 @@ export interface MediaComprehensionStats {
   avgDifficulty?: number | null;
 }
 
-/** One episode's comprehension for the reader (task 67). */
-export interface EpisodeComprehensionStats {
-  knownWordPct: number;
+/** Whole-title i+N sentence totals (always returned even when later episodes are Plus-gated). */
+export interface SentenceComprehensionTotals {
+  totalRated: number;
   i0Count: number;
   i1Count: number;
   i2Count: number;
+}
+
+/** One episode's comprehension for the reader (task 67). */
+export interface EpisodeComprehensionStats {
+  knownWordPct: number;
+  /** Null when gated to Plus on episodes after the first rated episode. */
+  i0Count: number | null;
+  i1Count: number | null;
+  i2Count: number | null;
   totalRated: number;
+  locked?: boolean;
   /** Distinct words the episode says (ignored ones left out), and how many the reader knows. */
   uniqueWords: number;
   uniqueKnown: number;
@@ -263,12 +274,17 @@ export function useVocabulary() {
   const autoRefreshAttempted = useState<boolean>('vocab-anki-auto-refresh-tried', () => false);
   const mediaComprehension = useState<Record<string, MediaComprehensionStats>>('vocab-media-comprehension', () => ({}));
   const mediaComprehensionRev = useState<number>('vocab-media-comprehension-rev', () => -1);
-  /** Per title, its episodes' comprehension keyed by episode number; reset with the profile revision. */
+  /** Per title, its episodes' comprehension keyed by episode number; reset with revision or Plus access. */
   const episodeComprehension = useState<Record<string, Record<string, EpisodeComprehensionStats>>>(
     'vocab-episode-comprehension',
     () => ({}),
   );
+  const episodeComprehensionTotals = useState<Record<string, SentenceComprehensionTotals>>(
+    'vocab-episode-comprehension-totals',
+    () => ({}),
+  );
   const episodeComprehensionRev = useState<number>('vocab-episode-comprehension-rev', () => -1);
+  const episodeComprehensionUnlimited = useState<boolean | null>('vocab-episode-comprehension-unlimited', () => null);
 
   async function fetchOverview(): Promise<VocabularyOverview | null> {
     loading.value = true;
@@ -1056,17 +1072,23 @@ export function useVocabulary() {
   async function loadEpisodeComprehension(mediaPublicId: string | null | undefined): Promise<void> {
     if (!mediaPublicId || !user.isLoggedIn || !overview.value?.enabled || !hasProfile.value) return;
     const rev = overview.value.revision;
-    if (episodeComprehensionRev.value !== rev) {
+    const unlimited = isSmartSearchFilterAllowed(overview.value.access);
+    if (episodeComprehensionRev.value !== rev || episodeComprehensionUnlimited.value !== unlimited) {
       episodeComprehension.value = {};
+      episodeComprehensionTotals.value = {};
       episodeComprehensionRev.value = rev;
+      episodeComprehensionUnlimited.value = unlimited;
     }
     if (episodeComprehension.value[mediaPublicId]) return;
     try {
-      const res = await $fetch<{ episodes: Record<string, EpisodeComprehensionStats> }>(
-        '/v1/search/comprehension/media/episodes',
-        { method: 'POST', body: { mediaPublicId } },
-      );
+      const res = await $fetch<{
+        episodes: Record<string, EpisodeComprehensionStats>;
+        totals?: SentenceComprehensionTotals;
+      }>('/v1/search/comprehension/media/episodes', { method: 'POST', body: { mediaPublicId } });
       episodeComprehension.value = { ...episodeComprehension.value, [mediaPublicId]: res.episodes };
+      if (res.totals) {
+        episodeComprehensionTotals.value = { ...episodeComprehensionTotals.value, [mediaPublicId]: res.totals };
+      }
     } catch {
       // Non-fatal: the episode list renders without numbers.
     }
@@ -1160,6 +1182,7 @@ export function useVocabulary() {
     hasProfile,
     mediaComprehension,
     episodeComprehension,
+    episodeComprehensionTotals,
     loadEpisodeComprehension,
     loadOverview,
     loadWordSets,

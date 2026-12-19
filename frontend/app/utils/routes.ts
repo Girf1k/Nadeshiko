@@ -176,28 +176,36 @@ export function buildMediaSearchPath(
   return `${base}?${params.toString()}`;
 }
 
-/**
- * Canonical title-browse URL. Use `buildMediaSearchPath` instead when narrowing an existing query; browsing
- * and filtering are not interchangeable.
- */
-/** A title's episode list, by slug. */
+/** A title's overview and episode list, by slug. */
 export function episodeListPath(slug: string): string {
-  return `/media/${encodeURIComponent(slug)}/episodes`;
+  return `/media/${encodeURIComponent(slug)}`;
 }
 
-/** One episode's vocabulary page, beside the episode list (task 72). */
+/** One episode's vocabulary page (`/media/<slug>/episodes/<n>`). */
 export function mediaEpisodePrepPath(slug: string, episode: number): string {
-  return `${episodeListPath(slug)}/${episode}`;
+  return `/media/${encodeURIComponent(slug)}/episodes/${episode}`;
 }
 
-export function buildMediaPath(slug: string, episode?: number | string | null): string {
-  const base = `/media/${encodeURIComponent(slug)}`;
+/** A title's sentences browse URL (`/media/<slug>/sentences`, optionally scoped to one episode). */
+export function buildMediaSentencesPath(slug: string, episode?: number | string | null): string {
+  const base = `/media/${encodeURIComponent(slug)}/sentences`;
   if (episode === undefined || episode === null || `${episode}` === '') return base;
   return `${base}?episode=${encodeURIComponent(`${episode}`)}`;
 }
 
 /**
- * Prefer slug-based browse URLs, falling back to the legacy public-id filter when older payloads lack a slug.
+ * Canonical title overview URL (`/media/<slug>`). When an episode is passed, points to that episode's sentences
+ * (`/media/<slug>/sentences?episode=N`).
+ */
+export function buildMediaPath(slug: string, episode?: number | string | null): string {
+  if (episode !== undefined && episode !== null && `${episode}` !== '') {
+    return buildMediaSentencesPath(slug, episode);
+  }
+  return `/media/${encodeURIComponent(slug)}`;
+}
+
+/**
+ * Prefer slug-based title URLs, falling back to the legacy public-id filter when older payloads lack a slug.
  */
 export function mediaBrowsePath(
   media: { publicId: string; slug?: string | null },
@@ -206,7 +214,15 @@ export function mediaBrowsePath(
   return media.slug ? buildMediaPath(media.slug, episode) : buildMediaSearchPath(media.publicId, episode);
 }
 
-/** `/media/<slug>/episodes`, or null for a title with one episode (a film) or no slug. */
+/** Prefer slug-based sentences browse URLs (`/media/<slug>/sentences`), falling back to `/search?media=`. */
+export function mediaSentencesPath(
+  media: { publicId: string; slug?: string | null },
+  episode?: number | string | null,
+): string {
+  return media.slug ? buildMediaSentencesPath(media.slug, episode) : buildMediaSearchPath(media.publicId, episode);
+}
+
+/** `/media/<slug>` overview link, or null when a title has no slug. */
 export function mediaEpisodesPath(media: { slug?: string | null; episodeCount?: number | null }): string | null {
   return media.slug && (media.episodeCount ?? 0) > 1 ? episodeListPath(media.slug) : null;
 }

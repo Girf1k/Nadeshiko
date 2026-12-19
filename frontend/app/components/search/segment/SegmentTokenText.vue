@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { enrichTokens, type SlimToken, type EnrichedToken } from '~/utils/tokenEnrichment';
+import { matchRuns, enrichTokens, type SlimToken, type EnrichedToken } from '~/utils/tokenEnrichment';
 import { tabStop, tokenKeyAction } from '~/utils/tokenNavigation';
 import {
   cardHeadword,
@@ -78,8 +78,20 @@ const emit = defineEmits<{
   'token-click': [query: string, options?: { contains?: boolean }];
 }>();
 
-const enrichedTokens = computed<EnrichedToken[]>(() => {
-  return enrichTokens(props.tokens, props.highlight);
+const matches = computed(() => props.result?.segment?.textJa?.matchSpans);
+const enrichedTokens = computed(() => enrichTokens(props.tokens, matches.value?.length ? undefined : props.highlight));
+const markedTokens = computed(() => {
+  const spans = matches.value;
+  if (!spans?.length) return null;
+  return enrichedTokens.value.map(token => {
+    let offset = token.b;
+    const parts = furiganaMode.value === 'hidden' ? [{ text: token.displaySurface, reading: '' }] : token.furigana;
+    return parts.map(part => {
+      const runs = matchRuns(part.text, offset, spans);
+      offset += part.text.length;
+      return { reading: part.reading, runs };
+    });
+  });
 });
 
 const { isEnabled: vocabEnabled, markWord, sessionOverrides, level: comprehensionLevel } = useVocabulary();
@@ -1088,7 +1100,14 @@ function reportDictionaryClick(dictionary: DictionaryId, surface: DictionaryLink
         @blur="onTokenHoverEnd"
         @mouseenter="scheduleWarmup(token)"
         @mouseleave="onTokenHoverEnd"
-      ><template v-if="furiganaMode !== 'hidden'"><template v-for="(seg, si) in token.furigana" :key="si"><ruby v-if="seg.reading" :class="{ 'furigana--spoiler': furiganaMode === 'spoiler' }">{{ seg.text }}<rt>{{ seg.reading }}</rt></ruby><template v-else>{{ seg.text }}</template></template></template><template v-else>{{ token.displaySurface }}</template></span>
+      ><template v-if="markedTokens">
+        <template v-for="(part, pi) in markedTokens[tokenIdx]" :key="pi">
+          <ruby v-if="part.reading" :class="{ 'furigana--spoiler': furiganaMode === 'spoiler' }"><span
+            v-for="(run, ri) in part.runs" :key="ri" :class="run.classes"
+          >{{ run.text }}</span><rt>{{ part.reading }}</rt></ruby>
+          <template v-else><span v-for="(run, ri) in part.runs" :key="ri" :class="run.classes">{{ run.text }}</span></template>
+        </template>
+      </template><template v-else-if="furiganaMode !== 'hidden'"><template v-for="(seg, si) in token.furigana" :key="si"><ruby v-if="seg.reading" :class="{ 'furigana--spoiler': furiganaMode === 'spoiler' }">{{ seg.text }}<rt>{{ seg.reading }}</rt></ruby><template v-else>{{ seg.text }}</template></template></template><template v-else>{{ token.displaySurface }}</template></span>
     </template>
 
     <!-- Teleported to the body so the card escapes the sentence's stacking and

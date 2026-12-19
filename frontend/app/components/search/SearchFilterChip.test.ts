@@ -5,7 +5,14 @@ import SearchFilterChip from './SearchFilterChip.vue';
 
 const render = (props: Partial<InstanceType<typeof SearchFilterChip>['$props']> = {}) =>
   mount(SearchFilterChip, {
-    props: { kind: 'exact', label: '食べる', removeLabel: 'remove', editLabel: 'edit', ...props },
+    props: {
+      kind: 'exact',
+      filterTitle: 'Exacta',
+      label: '食べる',
+      removeLabel: 'remove',
+      editLabel: 'edit',
+      ...props,
+    },
     global: { stubs: { UiBaseIcon: true } },
   });
 
@@ -13,14 +20,14 @@ describe('search filter chip', () => {
   test('reads as one key: value block in its key’s colour', () => {
     const wrapper = render();
 
-    expect(wrapper.text().replace(/\s+/g, '')).toBe('exact:食べる');
+    expect(wrapper.text().replace(/\s+/g, '')).toBe('Exacta:食べる');
     expect(wrapper.attributes('style')).toContain('#3fa673');
   });
 
-  test('a ruled-out point reads -grammar:, struck, in Exclude’s colour', () => {
-    const wrapper = render({ kind: 'grammar', negated: true, label: 'から' });
+  test('a ruled-out point uses its localized title, struck, in Exclude’s colour', () => {
+    const wrapper = render({ kind: 'grammar', negated: true, filterTitle: 'Sin gramática', label: 'から' });
 
-    expect(wrapper.text().replace(/\s+/g, '')).toBe('-grammar:から');
+    expect(wrapper.text().replace(/\s+/g, '')).toBe('Singramática:から');
     expect(wrapper.get('.line-through').text()).toBe('から');
     expect(wrapper.attributes('style')).toContain('#e5677a');
   });

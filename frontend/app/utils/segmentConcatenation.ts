@@ -170,10 +170,16 @@ export function buildExpandedTexts(
     ...(after ? [{ field: after.segment.textJa, origin: 'after' as const }] : []),
   ];
 
+  const textJa =
+    concatJapanese(segment.textJa, pieces) ??
+    concatLangField(segment.textJa, before?.segment.textJa, after?.segment.textJa);
+  const prefix = before?.segment.textJa.content;
+  if (prefix && textJa.matchSpans) {
+    const shift = prefix.length + JOIN.length;
+    textJa.matchSpans = textJa.matchSpans.map((span) => ({ ...span, b: span.b + shift, e: span.e + shift }));
+  }
   return {
-    textJa:
-      concatJapanese(segment.textJa, pieces) ??
-      concatLangField(segment.textJa, before?.segment.textJa, after?.segment.textJa),
+    textJa,
     textEn: concatLangField(segment.textEn, before?.segment.textEn, after?.segment.textEn),
     textEs: concatLangField(segment.textEs, before?.segment.textEs, after?.segment.textEs),
   };

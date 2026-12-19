@@ -1,5 +1,6 @@
 import type {
   GetMe,
+  GetGrammarUsage,
   ListExcludedMedia,
   AddExcludedMedia,
   RemoveExcludedMedia,
@@ -11,6 +12,8 @@ import type { t_MediaSummary } from 'generated/models';
 import { assertUser } from '@app/middleware/authentication';
 import { AccountQuotaUsage, Media } from '@app/models';
 import { resolveEffectiveQuota } from '@app/services/quota/effectiveQuota';
+import { AppDataSource } from '@config/database';
+import { readGrammarUsage } from '@app/services/search/grammarAccess';
 import { config } from '@config/config';
 import { NotFoundError } from '@app/errors';
 import { toMediaSummaryDTO } from './mappers/sharedMapper';
@@ -20,6 +23,12 @@ import {
   assertFavoriteMediaWithinCap,
   normalizeMediaPreferences,
 } from './preferencesController';
+
+export const getGrammarUsage: GetGrammarUsage = async (_params, respond, req, res) => {
+  const user = assertUser(req);
+  res.setHeader('Cache-Control', 'private, no-store');
+  return respond.with200().body(await readGrammarUsage(AppDataSource, user));
+};
 
 export const getMe: GetMe = async (_params, respond, req) => {
   const user = assertUser(req);

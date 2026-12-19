@@ -11,6 +11,7 @@ const playerBarHeight = usePlayerBarHeight();
     <a href="#nd-main" class="nd-skip-link">{{ $t('common.skipToContent') }}</a>
     <AuthModalLoginSignUp />
     <LayoutImpersonationBanner />
+    <LayoutTierPreviewBanner />
     <LayoutHeader />
     <!-- Mount the teleport target before pages mount their floating buttons. -->
     <CommonFabDock />
