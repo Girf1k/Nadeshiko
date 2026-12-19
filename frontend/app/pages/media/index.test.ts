@@ -357,7 +357,8 @@ describe('the episode page', () => {
     const wrapper = await render([title('death-note', { episodeCount: 37 })]);
     const links = wrapper.findAll('[data-testid^="media-card-episodes-"]');
     expect(links.length).toBeGreaterThan(0);
-    expect(links[0]!.attributes('data-to')).toContain('/media/death-note/episodes');
+    // Episodes are listed on the title overview; /media/<slug>/episodes redirects there.
+    expect(links[0]!.attributes('data-to')).toBe('/media/death-note');
   });
 
   test('is not offered for a film', async () => {
