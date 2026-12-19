@@ -252,7 +252,6 @@ onBeforeUnmount(() => {
 
 <template>
   <section id="smart-search" class="supporters-band scroll-mt-16" data-testid="support-smart-search">
-    <!-- biome-ignore lint/a11y/noHeaderScope: vue-i18n scope, not a table header -->
     <i18n-t keypath="support.smartSearch.headline" tag="h2" scope="global" data-reveal class="text-center text-3xl font-bold leading-tight tracking-[-0.03em] text-ink md:text-[2.6rem]">
       <template #accent>
         <span class="text-brand">{{ t('support.smartSearch.headlineAccent') }}</span>

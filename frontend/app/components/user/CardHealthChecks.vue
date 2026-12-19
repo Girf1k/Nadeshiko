@@ -898,7 +898,6 @@ const showPartialMapping = computed(
         data-testid="health-partial-mapping"
         class="mb-4"
       >
-        <!-- biome-ignore lint/a11y/noHeaderScope: vue-i18n scope, not a table header -->
         <i18n-t keypath="cardHealth.partialMappingBody" tag="p" scope="global">
           <template #fields>
             <span class="inline-flex flex-wrap items-center gap-1 align-baseline">

@@ -126,7 +126,6 @@ onBeforeUnmount(() => {
       data-testid="support-hero"
     >
       <div class="text-center md:text-start">
-        <!-- biome-ignore lint/a11y/noHeaderScope: vue-i18n scope, not a table header -->
         <i18n-t keypath="supporters.headline" tag="h1" scope="global" class="hero-in text-[2.5rem] font-bold leading-[1.08] tracking-[-0.035em] text-ink md:text-5xl lg:text-[3.5rem]">
           <template #accent>
             <span class="text-brand">{{ t('supporters.headlineAccent') }}</span>

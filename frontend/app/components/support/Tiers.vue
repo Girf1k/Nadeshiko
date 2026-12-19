@@ -136,7 +136,6 @@ const faq = computed(() => [
   >
     <!-- 1. Tier Cards + Status / Linking Strip -->
     <div>
-      <!-- biome-ignore lint/a11y/noHeaderScope: vue-i18n scope, not a table header -->
       <i18n-t id="support-title" keypath="support.allFrom" tag="h2" scope="global" data-reveal class="text-center text-3xl font-bold leading-tight tracking-[-0.03em] text-ink md:text-[2.6rem]">
         <template #price>
           <span class="text-brand">{{ t('support.allFromPrice', { price: formatUsdWhole(lowestPrice) }) }}</span>
@@ -199,7 +198,6 @@ const faq = computed(() => [
             >
             <div>
               <p class="text-lg font-bold tracking-tight text-ink">{{ tierName(tier) }}</p>
-              <!-- biome-ignore lint/a11y/noHeaderScope: vue-i18n scope, not a table header -->
               <i18n-t keypath="support.perMonth" tag="p" scope="global" class="flex items-baseline gap-1 text-sm font-medium text-ink-faint">
                 <template #price>
                   <span class="text-3xl font-black tracking-tight tabular-nums text-ink">{{ formatUsdWhole(tier.priceUsd) }}</span>
@@ -300,7 +298,6 @@ const faq = computed(() => [
           <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-brand/15 text-brand">
             <UiBaseIcon :path="mdiHelpCircleOutline" :size="18" />
           </span>
-          <!-- biome-ignore lint/a11y/noHeaderScope: vue-i18n scope, not a table header -->
           <i18n-t keypath="support.faq.headline" tag="h2" scope="global" class="text-xl font-bold tracking-tight text-ink">
             <template #accent>{{ t('support.faq.headlineAccent') }}</template>
           </i18n-t>
@@ -321,7 +318,6 @@ const faq = computed(() => [
           </summary>
           <div class="px-5 pb-6 text-[15px] leading-relaxed text-ink-muted md:px-7">
             <template v-if="item.a">{{ item.a }}</template>
-            <!-- biome-ignore lint/a11y/noHeaderScope: vue-i18n scope, not a table header -->
             <i18n-t v-else keypath="support.faq.apps.a" tag="span" scope="global">
               <template #terms>
                 <NuxtLink :to="localePath('/terms-and-conditions')" class="text-brand hover:underline">{{
