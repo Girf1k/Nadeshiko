@@ -23,6 +23,23 @@ test('flags the English paywall body copied into Japanese on 96a57536', () => {
   assert.equal(placeholders('Try i+{n}'), placeholders('i+{n} を試す'));
 });
 
+test('flags the supporters demo gloss copied into Japanese on 4e31d1f4', () => {
+  const gloss = 'It sure is hot today!';
+  const errors = copiedSmartSearchCopy({
+    en: { 'support.smartSearch.demo.kyouHot': gloss },
+    es: { 'support.smartSearch.demo.kyouHot': '¡Hoy sí que hace calor!' },
+    ja: { 'support.smartSearch.demo.kyouHot': gloss },
+    id: { 'support.smartSearch.demo.kyouHot': 'Hari ini panas sekali!' },
+    'pt-BR': { 'support.smartSearch.demo.kyouHot': 'Hoje está mesmo quente!' },
+    'zh-CN': { 'support.smartSearch.demo.kyouHot': '今天好热啊！' },
+    'zh-Hant': { 'support.smartSearch.demo.kyouHot': '今天好熱啊！' },
+  });
+  assert.ok(
+    errors.some((error) => error.includes('ja.json support.smartSearch.demo.kyouHot') && error.includes('4e31d1f4')),
+  );
+  assert.equal(errors.filter((error) => error.includes('still the English sentence')).length, 1);
+});
+
 test('the working tree translates Smart Search filter copy', () => {
   assert.deepEqual(findCopiedSmartSearchCopy(repoRoot), []);
 });

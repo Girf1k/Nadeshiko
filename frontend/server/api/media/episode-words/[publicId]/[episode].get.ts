@@ -41,7 +41,7 @@ const handler = defineEventHandler(async (event): Promise<EpisodeWordList> => {
 });
 
 export default defineCachedEventHandler(handler, {
-  name: 'media-episode-words',
+  name: 'media-episode-words-v2',
   swr: true,
   maxAge: CACHE_SECONDS,
   getKey: (event) => {

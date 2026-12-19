@@ -14,14 +14,11 @@ COPY frontend/package.json frontend/
 COPY discord/package.json discord/
 COPY packages/nadeshiko-sdk/package.json packages/nadeshiko-sdk/
 COPY packages/nadeshiko-shared/package.json packages/nadeshiko-shared/
-# Warm the dependency cache in a layer that source edits do not invalidate.
-RUN npm ci --workspace frontend --include-workspace-root --ignore-scripts \
-  && rm -rf node_modules frontend/node_modules
-
-FROM deps AS build
-COPY frontend frontend
-COPY packages/nadeshiko-sdk packages/nadeshiko-sdk
-COPY packages/nadeshiko-shared packages/nadeshiko-shared
+# Install the whole tree here, before any source is copied, so the layer only
+# changes with the lockfile. It used to be reinstalled after `COPY frontend`,
+# which made every frontend commit build and cache a fresh ~400MB node_modules
+# layer; those filled the repository's Actions cache. The workspace symlinks
+# point at packages/*, whose sources arrive in the build stage below.
 # Skip lifecycle scripts: nuxt prepare needs the complete tree; nuxt build prepares it.
 RUN npm ci --ignore-scripts
 
@@ -29,6 +26,13 @@ RUN npm ci --ignore-scripts
 # see install-linux-native-bindings.mjs for the workaround.
 COPY scripts/install-linux-native-bindings.mjs scripts/
 RUN node scripts/install-linux-native-bindings.mjs
+
+FROM deps AS build
+# .dockerignore drops every node_modules, so these copies merge source into the
+# installed tree without replacing frontend/node_modules.
+COPY frontend frontend
+COPY packages/nadeshiko-sdk packages/nadeshiko-sdk
+COPY packages/nadeshiko-shared packages/nadeshiko-shared
 
 # Generate /docs/api from committed specs, not gitignored local build output.
 # Docker ignores .gitignore; .dockerignore excludes that stale output. Redocly runs

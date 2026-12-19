@@ -6,7 +6,7 @@ get:
   summary: List all media
   description: |
     Returns a paginated list of media with full metadata, including cover/banner images, episode counts, and genres.
-    Supports filtering by category and text search.
+    Supports filtering by category, genre, release year, season, format and title.
 
   security:
     - ApiKey: [READ_MEDIA]
@@ -31,6 +31,28 @@ get:
         type: string
         enum: [ANIME, JDRAMA, YOUTUBE, AUDIOBOOK]
         example: ANIME
+    - name: genre
+      in: query
+      description: Exact genre name
+      schema:
+        type: string
+    - name: year
+      in: query
+      description: Release year
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 9999
+    - name: season
+      in: query
+      description: Airing season
+      schema:
+        type: string
+    - name: format
+      in: query
+      description: Airing format
+      schema:
+        type: string
     - name: query
       in: query
       description: Search term to match against media names (English, Japanese, romaji)

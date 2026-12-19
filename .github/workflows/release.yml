@@ -74,6 +74,15 @@ jobs:
       # build-backend below validates and publishes this exact Dockerfile in
       # parallel. Do not repeat the same image build inside the checks job.
       backend_image: false
+      # The staging evidence that release-backend requires already proves the
+      # suites passed: staging deploys only after a complete checks run of the
+      # same SHA. Repeating them only lengthened the release. Lint and codegen
+      # still run (they are ungated and finish before the image builds). The
+      # incident bypass has no staging run behind it, so it runs everything.
+      backend: ${{ inputs.skip_staging == true }}
+      frontend: ${{ inputs.skip_staging == true }}
+      discord: ${{ inputs.skip_staging == true }}
+      sdk: ${{ inputs.skip_staging == true }}
 
   # Producing immutable SHA images does not mutate production. Start both as
   # soon as the exact SHA's staging evidence is known, in parallel with checks,
@@ -492,43 +501,29 @@ jobs:
           echo "::add-mask::${E2E_CI_BYPASS_SECRET}"
           echo "E2E_CI_BYPASS_SECRET=${E2E_CI_BYPASS_SECRET}" >> "$GITHUB_ENV"
 
-      # ONE setup-node, not two -- see the note on the same block in
-      # staging-release.yml. The second one pinned a literal '22' with no cache
-      # and silently won over NODE_VERSION.
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+      # The same cached install the checks use (it pins NODE_VERSION once; a
+      # second setup-node pinning a literal '22' once silently won here). The
+      # suite needs nothing Nuxt generates, so `--ignore-scripts` is fine.
+      - name: Set up the workspace
+        uses: ./.github/actions/setup-workspace
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: npm
 
-      - name: Install dependencies
-        run: npm ci
+      # The suite drives the runner image's Google Chrome: playwright.config.ts
+      # picks /usr/bin/google-chrome whenever it exists, and smoke runs only the
+      # Chromium projects. Downloading Playwright's own Chromium and its apt
+      # dependencies therefore installed a browser nothing launched, and the apt
+      # step depended on the Ubuntu mirror: usually 27s, once 357s. A runner
+      # image without Chrome falls back to the old install, with a warning.
+      - name: Use the runner's Google Chrome
         working-directory: frontend
-
-      # Cached for the reason spelled out in staging-release.yml: Chromium is
-      # ~130MB, pinned by the lockfile, and was downloaded fresh on every run.
-      # Keyed on the version Playwright reports, so a bump invalidates it by
-      # itself.
-      - name: Resolve the Playwright version
-        id: playwright
-        run: echo "version=$(npx playwright --version | sed 's/Version //')" >> "$GITHUB_OUTPUT"
-        working-directory: frontend
-
-      - name: Cache the Playwright browser
-        id: playwright-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
-
-      - name: Install the Playwright browser
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps chromium
-        working-directory: frontend
-
-      - name: Install the Playwright system dependencies
-        if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: npx playwright install-deps chromium
-        working-directory: frontend
+        run: |
+          if command -v google-chrome >/dev/null; then
+            google-chrome --version
+          else
+            echo "::warning::The runner image has no Google Chrome; installing Playwright's Chromium."
+            npx playwright install --with-deps chromium
+          fi
 
       # SMOKE SUBSET, not the whole suite, and the reason is production's HTML
       # rate limiter: 20 renders per minute per IP, with no bypass by design

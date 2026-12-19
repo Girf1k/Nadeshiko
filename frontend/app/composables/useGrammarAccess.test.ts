@@ -6,7 +6,7 @@ vi.stubGlobal('useState', <T>(key: string, init: () => T) => {
   if (!states.has(key)) states.set(key, ref(init()));
   return states.get(key) as Ref<T>;
 });
-const user = reactive({ isLoggedIn: true });
+const user = reactive({ isLoggedIn: true, userId: '1' });
 vi.stubGlobal('userStore', () => user);
 
 const { activeGrammarComboKey, grammarComboKey, readGrammarAccessOutcome, useGrammarAccess } = await import(
@@ -15,6 +15,8 @@ const { activeGrammarComboKey, grammarComboKey, readGrammarAccessOutcome, useGra
 
 beforeEach(() => {
   states.clear();
+  user.userId = '1';
+  vi.stubGlobal('userStore', () => user);
   user.isLoggedIn = true;
 });
 
@@ -92,4 +94,29 @@ describe('useGrammarAccess', () => {
     expect(useGrammarAccess().outcomeFor(b)).toBeNull();
     expect(useGrammarAccess().outcomeFor(null)).toBeNull();
   });
+});
+
+test('reads usage without spending, allows repeats and isolates accounts', async () => {
+  const usage = { day: new Date().toISOString().slice(0, 10), unlimited: false, limit: 5, combos: ['a|', 'b|', 'c|'] };
+  const fetchUsage = vi.fn().mockResolvedValue(usage);
+  vi.stubGlobal('$fetch', fetchUsage);
+  const access = useGrammarAccess();
+  expect(access.quota.value).toBeNull();
+  await access.refresh();
+  expect(fetchUsage).toHaveBeenCalledWith('/v1/user/grammar-usage', { retry: 0 });
+  expect(access.quota.value?.remaining).toBe(2);
+  access.record('trial', 'a|');
+  access.record('trial', 'd|');
+  access.record('trial', 'e|');
+  await access.refresh();
+  expect(access.quota.value?.remaining).toBe(0);
+  expect(access.gateFor('a|')).toBe('trial-available');
+  expect(access.gateFor('f|')).toBe('locked-patreon');
+  user.userId = '2';
+  expect(access.quota.value).toBeNull();
+  expect(access.gateFor('f|')).toBe('trial-available');
+  fetchUsage.mockResolvedValue({ ...usage, unlimited: true, combos: [] });
+  await access.refresh();
+  expect(access.quota.value).toBeNull();
+  expect(access.gateFor('f|')).toBeNull();
 });

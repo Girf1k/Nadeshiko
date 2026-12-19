@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import {
   mdiGrid,
+  mdiMagnify,
+  mdiChevronDown,
+  mdiClose,
   mdiFormatListBulletedSquare,
   mdiArrowRight,
   mdiFormatListNumbered,
@@ -109,26 +112,25 @@ const filterCategory = computed(() => normalizeCategory(route.query.category));
 // Changing search/category drops the opaque cursor and starts again at page one.
 const pageCursor = computed(() => (typeof route.query.cursor === 'string' ? route.query.cursor : undefined));
 
-const filterCategoryLabel = computed(() => {
-  switch (filterCategory.value) {
-    case 'ANIME':
-      return t('searchContainer.categoryAnime');
-    case 'JDRAMA':
-      return t('searchContainer.categoryLiveaction');
-    case 'YOUTUBE':
-      return t('searchContainer.categoryYoutube');
-    case 'AUDIOBOOK':
-      return t('searchContainer.categoryAudiobook');
-    default:
-      return t('searchContainer.categoryAll');
-  }
-});
+const filterKeys = ['category', 'genre', 'year', 'season', 'format'] as const;
+type FilterKey = (typeof filterKeys)[number];
+type MediaBrowseParams = Partial<Record<FilterKey | 'view' | 'query', string>>;
 
-type MediaBrowseParams = {
-  view?: unknown;
-  query?: unknown;
-  category?: unknown;
-};
+const filters = computed(() => ({
+  category: filterCategory.value,
+  genre: normalizeQuery(route.query.genre),
+  year: /^[1-9]\d{0,3}$/.test(normalizeQuery(route.query.year)) ? String(route.query.year) : '',
+  season: normalizeQuery(route.query.season),
+  format: normalizeQuery(route.query.format),
+}));
+
+const apiFilters = computed(() => ({
+  category: filters.value.category || undefined,
+  genre: filters.value.genre || undefined,
+  year: Number(filters.value.year) || undefined,
+  season: filters.value.season || undefined,
+  format: filters.value.format || undefined,
+}));
 
 const buildQueryParams = (params: MediaBrowseParams = {}) => {
   const nextView = normalizeView(params.view ?? currentView.value);
@@ -139,18 +141,31 @@ const buildQueryParams = (params: MediaBrowseParams = {}) => {
     view: nextView,
     query: nextQuery || undefined,
     category: nextCategory || undefined,
+    genre: (params.genre ?? filters.value.genre) || undefined,
+    year: (params.year ?? filters.value.year) || undefined,
+    season: (params.season ?? filters.value.season) || undefined,
+    format: (params.format ?? filters.value.format) || undefined,
   };
 };
 
 // Crawlers do not scroll; a real next-page link also supports readers without JS.
 // Use the initial response's opaque cursor, not appended pagination state or a guessed
 // backend cursor format. Hide the link after scrolling appends a page.
-// canonical.ts preserves cursor so catalogue pages have distinct canonical URLs.
+// canonical.ts preserves cursor and category (and drops view), so omit view here to keep crawl URLs canonical.
 const nextPageLink = computed(() => {
   const cursor = initialResponse.value?.cursor;
   if (!cursor) return null;
-  return localePath({ path: '/media', query: { ...buildQueryParams(), cursor } });
+  const { view: _view, ...canonicalQuery } = buildQueryParams();
+  return localePath({ path: '/media', query: { ...canonicalQuery, cursor } });
 });
+
+const categoryLinks = computed(() => [
+  { key: '' as const, label: t('searchContainer.categoryAll'), to: localePath('/media') },
+  { key: 'ANIME' as const, label: t('searchContainer.categoryAnime'), to: localePath({ path: '/media', query: { category: 'ANIME' } }) },
+  { key: 'JDRAMA' as const, label: t('searchContainer.categoryLiveaction'), to: localePath({ path: '/media', query: { category: 'JDRAMA' } }) },
+  { key: 'YOUTUBE' as const, label: t('searchContainer.categoryYoutube'), to: localePath({ path: '/media', query: { category: 'YOUTUBE' } }) },
+  { key: 'AUDIOBOOK' as const, label: t('searchContainer.categoryAudiobook'), to: localePath({ path: '/media', query: { category: 'AUDIOBOOK' } }) },
+]);
 
 const updateUrl = async (params: MediaBrowseParams = {}) => {
   const nextQuery = buildQueryParams(params);
@@ -181,12 +196,12 @@ const {
   error,
   refresh,
 } = await useAsyncData(
-  () => `search-media-${searchQuery.value}-${filterCategory.value}-${pageCursor.value ?? 'first'}`,
+  () => `search-media-${JSON.stringify([searchQuery.value, apiFilters.value, pageCursor.value])}`,
   async () => {
     const raw = await sdk.listMedia({
       query: searchQuery.value || undefined,
       take: pageSize,
-      category: filterCategory.value || undefined,
+      ...apiFilters.value,
       cursor: pageCursor.value,
     });
     const list = raw?.media ?? [];
@@ -222,6 +237,7 @@ const {
     }
 
     return {
+      options: raw?.filters,
       media: list,
       hasMore: raw?.pagination?.hasMore ?? false,
       cursor: raw?.pagination?.cursor ?? null,
@@ -230,10 +246,10 @@ const {
     };
   },
   {
-    watch: [searchQuery, filterCategory, pageCursor],
     server: true,
     lazy: false,
     default: () => ({
+      options: undefined,
       media: [] as Media[],
       hasMore: false,
       cursor: null as string | null,
@@ -301,6 +317,11 @@ const myListFiltered = computed(() => {
   const term = searchQuery.value.trim().toLowerCase();
   return (myListMedia.value ?? []).filter((m) => {
     if (filterCategory.value && m.category !== filterCategory.value) return false;
+    const { genre, year, season, format } = apiFilters.value;
+    if (genre && !m.genres?.includes(genre)) return false;
+    if (year && m.seasonYear !== year) return false;
+    if (season && m.seasonName !== season) return false;
+    if (format && m.airingFormat !== format) return false;
     if (!term) return true;
     return [m.nameEn, m.nameJa, m.nameRomaji].some((name) => name?.toLowerCase().includes(term));
   });
@@ -570,7 +591,7 @@ watch(searchQuery, (value) => {
 });
 
 // Cancel pending URL pushes on unmount so they cannot navigate the reader back here.
-const { start: scheduleUrlUpdate } = useTimeoutFn(
+const { start: scheduleUrlUpdate, stop: cancelUrlUpdate } = useTimeoutFn(
   (value: string) => {
     updateUrl({ query: value.trim() });
   },
@@ -579,6 +600,7 @@ const { start: scheduleUrlUpdate } = useTimeoutFn(
 );
 
 watch(query, (value) => {
+  cancelUrlUpdate();
   if (value === searchQuery.value) {
     return;
   }
@@ -607,7 +629,7 @@ const loadMore = async () => {
         cursor: cursor ?? undefined,
         query: searchQuery.value || undefined,
         take: pageSize,
-        category: filterCategory.value || undefined,
+        ...apiFilters.value,
       });
       return {
         media: raw?.media ?? [],
@@ -625,9 +647,40 @@ const loadMore = async () => {
   media.value = [...media.value, ...outcome.page.media];
 };
 
-const handleFilterChange = (category: string) => {
-  updateUrl({ category });
-};
+const filterOptions = computed(() => {
+  const options = initialResponse.value?.options;
+  return {
+    category: [...allowedFilterTypes],
+    genre: options?.genres ?? [],
+    year: options?.years.map(String) ?? [],
+    season: ['WINTER', 'SPRING', 'SUMMER', 'FALL'].filter((s) => options?.seasons.includes(s)),
+    format: options?.formats ?? [],
+  };
+});
+const activeFilters = computed(() => filterKeys.filter((key) => filters.value[key]));
+
+function optionLabel(key: FilterKey, value: string) {
+  if (key === 'category') return categoryLabel(value);
+  if ((key === 'season' && ['WINTER', 'SPRING', 'SUMMER', 'FALL'].includes(value)) ||
+      (key === 'format' && value === 'MOVIE')) return t(`mediaBrowse.filters.${value}`);
+  return value.replaceAll('_', ' ');
+}
+
+function changeFilter(key: FilterKey, value: string) {
+  cancelUrlUpdate();
+  const params: MediaBrowseParams = { [key]: value, query: query.value.trim() };
+  // Switching categories can invalidate a format or season specific to the previous catalog.
+  if (key === 'category' && value) {
+    Object.assign(params, { genre: '', year: '', season: '', format: '' });
+  }
+  updateUrl(params);
+}
+
+function clearFilters() {
+  cancelUrlUpdate();
+  if (!searchQuery.value) query.value = '';
+  updateUrl({ category: '', genre: '', year: '', season: '', format: '', query: '' });
+}
 
 const trackMediaSelected = (mediaInfo: Media, viewMode: string) => {
   const posthog = usePostHog();
@@ -644,7 +697,7 @@ const onSentinelVisible = () => {
   }
 };
 
-watch([searchQuery, filterCategory], () => {
+watch([searchQuery, ...filterKeys.map((key) => () => filters.value[key])], () => {
   scrollToTop();
 });
 
@@ -673,58 +726,46 @@ watch(
           {{ $t('animeList.fullListTitle') }}
         </h1>
       </div>
-      <input
-        v-model="query"
-        data-testid="media-search-input"
-        class="nd-input mb-4 h-12 text-base"
-        :placeholder="$t('searchpage.main.labels.searchmain')"
-      />
-      <div class="flex items-center mb-4">
-        <SearchDropdownContainer class="" dropdownId="nd-dropdown-with-header" teleport>
-          <template #default>
-            <!-- A dedicated test ID avoids matching a header dropdown by position. -->
-            <SearchDropdownMainButton dropdownId="nd-dropdown-with-header" testId="media-category-dropdown">
-              {{ filterCategoryLabel }}
-            </SearchDropdownMainButton>
-          </template>
-          <template #content>
-            <SearchDropdownContent>
-              <SearchDropdownItem
-                :text="$t('searchContainer.categoryAll')"
-                @click="handleFilterChange('')"
-                :selected="filterCategory === ''"
-              />
-              <SearchDropdownItem
-                :text="$t('searchContainer.categoryAnime')"
-                @click="handleFilterChange('ANIME')"
-                :selected="filterCategory === 'ANIME'"
-              />
-              <SearchDropdownItem
-                :text="$t('searchContainer.categoryLiveaction')"
-                @click="handleFilterChange('JDRAMA')"
-                :selected="filterCategory === 'JDRAMA'"
-              />
-              <SearchDropdownItem
-                :text="$t('searchContainer.categoryYoutube')"
-                @click="handleFilterChange('YOUTUBE')"
-                :selected="filterCategory === 'YOUTUBE'"
-              />
-              <SearchDropdownItem
-                :text="$t('searchContainer.categoryAudiobook')"
-                @click="handleFilterChange('AUDIOBOOK')"
-                :selected="filterCategory === 'AUDIOBOOK'"
-              />
-              <div v-if="hasHiddenContent" class="nd-menu-divider"></div>
-              <SearchDropdownItem
-                v-if="hasHiddenContent"
-                :text="showHidden ? $t('mediaBrowse.hideHiddenMedia') : $t('mediaBrowse.showHiddenMedia')"
-                :iconPath="mdiEyeOff"
-                @click="showHidden = !showHidden"
-                :selected="showHidden"
-              />
-            </SearchDropdownContent>
-          </template>
-        </SearchDropdownContainer>
+      <div class="catalog-filters mb-5 mt-3 grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
+        <label class="min-w-0">
+          <span class="mb-2 block text-sm font-semibold text-ink">{{ t('mediaBrowse.filters.search') }}</span>
+          <span class="relative flex items-center">
+            <UiBaseIcon :path="mdiMagnify" class="pointer-events-none absolute left-3 text-ink-muted" size="19" />
+            <input v-model="query" type="search" data-testid="media-search-input"
+              class="catalog-field pl-9 pr-2 md:pl-10 md:pr-3" :placeholder="t('mediaBrowse.filters.placeholder')" />
+          </span>
+        </label>
+        <label v-for="key in filterKeys" :key="key" class="min-w-0">
+          <span class="mb-2 block text-sm font-semibold text-ink">{{ t(`mediaBrowse.filters.${key}`) }}</span>
+          <span class="relative flex items-center">
+            <select :value="filters[key]" :data-testid="`media-${key}-dropdown`"
+              :disabled="!filterOptions[key].length && !filters[key]"
+              class="catalog-field appearance-none truncate pl-3 pr-9 disabled:opacity-50"
+              :class="{ selected: filters[key] }"
+              @change="changeFilter(key, ($event.target as HTMLSelectElement).value)">
+              <option value="">{{ key === 'category' ? t('searchContainer.categoryAll') : t('mediaBrowse.filters.any') }}</option>
+              <option v-if="filters[key] && !filterOptions[key].includes(filters[key])" :value="filters[key]" selected>
+                {{ optionLabel(key, filters[key]) }}
+              </option>
+              <option v-for="value in filterOptions[key]" :key="value" :value="value" :selected="filters[key] === value">{{ optionLabel(key, value) }}</option>
+            </select>
+            <UiBaseIcon :path="mdiChevronDown" class="pointer-events-none absolute right-2 text-ink-muted" size="19" />
+          </span>
+        </label>
+      </div>
+      <div class="mb-5 flex flex-wrap items-center gap-2">
+        <button v-for="key in activeFilters" :key="key" type="button" @click="changeFilter(key, '')"
+          class="inline-flex max-w-full items-center gap-1 rounded-md bg-brand/15 px-2.5 py-1 text-sm font-semibold text-brand hover:bg-brand/25">
+          <span class="truncate">{{ optionLabel(key, filters[key]) }}</span>
+          <UiBaseIcon :path="mdiClose" size="15" w="w-4" h="h-4" />
+        </button>
+        <button v-if="activeFilters.length || searchQuery" type="button" class="px-2 text-sm text-ink-muted hover:text-ink"
+          @click="clearFilters">{{ t('mediaBrowse.filters.clear') }}</button>
+        <button v-if="hasHiddenContent" type="button" class="inline-flex items-center gap-1 text-sm text-ink-muted hover:text-ink"
+          :aria-pressed="showHidden" @click="showHidden = !showHidden">
+          <UiBaseIcon :path="mdiEyeOff" size="16" />
+          {{ showHidden ? t('mediaBrowse.hideHiddenMedia') : t('mediaBrowse.showHiddenMedia') }}
+        </button>
         <button
           v-if="vocabEnabled && vocabHasProfile"
           type="button"
@@ -758,13 +799,14 @@ watch(
           <UiBaseIcon :path="mdiPlaylistCheck" w="w-4" h="h-4" size="16" />
           <span>{{ t('mediaBrowse.myList') }}</span>
         </button>
-        <div class="ml-auto gap-2 flex">
-          <UiButtonPrimaryAction data-testid="grid-view-button" @click="setGridView">
-            <UiBaseIcon :path="mdiGrid" />
-          </UiButtonPrimaryAction>
-          <UiButtonPrimaryAction data-testid="list-view-button" @click="setListView">
-            <UiBaseIcon :path="mdiFormatListBulletedSquare" />
-          </UiButtonPrimaryAction>
+        <div class="ml-auto flex gap-1 rounded-lg bg-surface-lift p-1">
+          <button v-for="view in (['grid', 'list'] as const)" :key="view" type="button"
+            :data-testid="`${view}-view-button`" :aria-label="t(`mediaBrowse.filters.${view}`)"
+            :aria-pressed="currentView === view" class="flex size-8 items-center justify-center rounded-md"
+            :class="currentView === view ? 'bg-brand/15 text-brand' : 'text-ink-muted hover:text-ink'"
+            @click="view === 'grid' ? setGridView() : setListView()">
+            <UiBaseIcon :path="view === 'grid' ? mdiGrid : mdiFormatListBulletedSquare" size="20" />
+          </button>
         </div>
       </div>
       <div
@@ -833,6 +875,7 @@ watch(
           >
             <NuxtLink
               data-testid="media-card"
+              class="absolute inset-0"
               :to="localePath(mediaBrowsePath(mediaInfo))"
               @click="trackMediaSelected(mediaInfo, 'grid')"
             >
@@ -841,6 +884,9 @@ watch(
                 :alt="mediaName(mediaInfo) || mediaInfo.nameEn || mediaInfo.nameRomaji || mediaInfo.nameJa || 'Media cover image'"
               />
             </NuxtLink>
+            <span v-if="mediaReleaseLabel(mediaInfo)" class="pointer-events-none absolute bottom-2 left-2 rounded-md bg-black/80 px-2 py-1 text-xs font-semibold text-white">
+              {{ [optionLabel('format', mediaInfo.airingFormat || ''), mediaReleaseLabel(mediaInfo)].filter(Boolean).join(' · ') }}
+            </span>
             <button type="button"
               v-if="user.isAdmin"
               class="absolute top-2 right-2 w-7 h-7 flex items-center justify-center rounded bg-neutral-900/70 text-white hover:bg-neutral-900/90 transition-colors"
@@ -856,7 +902,7 @@ watch(
           </NuxtLink>
           <div class="text-center mt-1 mb-5 justify-center flex flex-col items-center">
             <h3 class="text-sm text-center font-medium dark:text-gray-300">
-              {{ mediaInfo.segmentCount }} {{ $t('animeList.sentenceCount') }}
+              {{ formatNumber(mediaInfo.segmentCount) }} {{ $t('animeList.sentenceCount') }}
             </h3>
             <h3 class="text-sm text-center font-medium dark:text-gray-300">
               <NuxtLink
@@ -946,6 +992,10 @@ watch(
               <div class="flex min-w-0 flex-1 flex-col">
                 <div class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm text-ink-muted tabular-nums">
                   <span class="font-medium text-ink">{{ categoryLabel(mediaInfo.category) }}</span>
+                  <template v-if="mediaInfo.airingFormat && !hasSquareCover(mediaInfo)">
+                    <span class="text-ink-faint">·</span>
+                    <span>{{ optionLabel('format', mediaInfo.airingFormat) }}</span>
+                  </template>
                   <template v-if="mediaReleaseLabel(mediaInfo)">
                     <span class="text-ink-faint">·</span>
                     <span>{{ mediaReleaseLabel(mediaInfo) }}</span>
@@ -1292,7 +1342,7 @@ watch(
 
       <CommonInfiniteScrollObserver v-if="hasMore && !loading && !myListOnly" root-margin="200px" @intersect="onSentinelVisible" />
 
-      <!-- Crawlable/no-JS pagination; hide after infinite scroll takes over. -->
+      <!-- Crawlable/no-JS pagination and category sub-indexes; hide next-page link after infinite scroll takes over. -->
       <div v-if="nextPageLink && media.length <= pageSize && !myListOnly" class="mt-6 text-center">
         <NuxtLink
           :to="nextPageLink"
@@ -1301,6 +1351,22 @@ watch(
           {{ $t('mediaBrowse.nextPage') }} &rarr;
         </NuxtLink>
       </div>
+
+      <nav
+        v-if="!myListOnly"
+        aria-label="Media categories"
+        data-testid="media-category-links"
+        class="mt-6 flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs text-white/35"
+      >
+        <NuxtLink
+          v-for="cat in categoryLinks"
+          :key="cat.key || 'all'"
+          :to="cat.to"
+          :class="filterCategory === cat.key ? 'text-white/70 underline' : 'hover:text-white/60 transition-colors'"
+        >
+          {{ cat.label }}
+        </NuxtLink>
+      </nav>
 
       <MediaModalMediaEdit
         v-if="user.isAdmin"
@@ -1311,3 +1377,32 @@ watch(
       />
     </div>
 </template>
+
+<style scoped>
+@media (min-width: 1100px) {
+  .catalog-filters {
+    grid-template-columns: minmax(0, 1.65fr) repeat(2, minmax(0, 1.1fr)) minmax(0, .85fr) repeat(2, minmax(0, 1fr));
+  }
+}
+
+.catalog-field {
+  @apply h-11 w-full min-w-0 rounded-lg border border-hairline bg-surface-lift text-sm text-ink-muted shadow-sm transition-colors;
+}
+
+.catalog-field:focus-visible {
+  @apply border-brand outline-none ring-2 ring-brand/25;
+}
+
+.catalog-field.selected, input.catalog-field {
+  @apply text-ink;
+}
+
+select.catalog-field {
+  cursor: pointer;
+  color-scheme: dark;
+}
+
+.catalog-field:hover:not(:disabled) {
+  @apply border-brand/50;
+}
+</style>

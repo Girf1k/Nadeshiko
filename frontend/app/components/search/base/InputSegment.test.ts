@@ -33,6 +33,13 @@ const grammarPoints = ref<SearchableGrammarPoint[]>([
 ]);
 
 vi.stubGlobal('useI18n', () => ({ t: (k: string) => k, locale: ref('en') }));
+const dictionary = vi.fn().mockResolvedValue({ entry: null, others: [] });
+vi.stubGlobal('$fetch', dictionary);
+const searchMedia = vi.fn().mockResolvedValue({ media: [] });
+vi.stubGlobal('useNadeshikoSdk', () => ({ searchMedia }));
+vi.stubGlobal('useMediaName', () => ({ mediaName: (m: { nameEn: string }) => m.nameEn }));
+vi.stubGlobal('useHiddenMedia', () => ({ isMediaHidden: () => false }));
+vi.stubGlobal('useHiddenCategories', () => ({ visibleCategories: ref(['ANIME']) }));
 vi.stubGlobal('useRoute', () => route);
 // `currentRoute`, not `useRoute()`: this component reads the router's own ref so
 // it updates when a navigation is CONFIRMED rather than when it starts.
@@ -57,6 +64,8 @@ vi.stubGlobal('useEventListener', useEventListener);
 vi.stubGlobal('onClickOutside', vi.fn());
 vi.stubGlobal('useDebounceFn', (fn: unknown) => fn);
 vi.stubGlobal('navigateSearchSentence', vi.fn());
+const capture = vi.fn();
+vi.stubGlobal('usePostHog', () => ({ capture }));
 const user = reactive({ isLoggedIn: true, preferences: {} });
 vi.stubGlobal('userStore', () => user);
 const openLoginModal = vi.fn();
@@ -105,9 +114,11 @@ function render(items: ReturnType<typeof recent>[] = []) {
       mocks: { $t: (k: string) => k },
       stubs: {
         SearchCommandMenu: {
+          name: 'SearchCommandMenu',
           props: [
             'mode',
             'filterOptions',
+            'suggestions',
             'recents',
             'recentRows',
             'showRecentsSection',
@@ -163,6 +174,7 @@ function render(items: ReturnType<typeof recent>[] = []) {
             </ul>
           </div>`,
         },
+        CommonBaseModal: { template: '<div role="dialog"><slot /></div>' },
         SearchModalBatch: true,
         SearchFilterChip: {
           props: ['kind', 'negated', 'label', 'removeLabel', 'editLabel', 'locked', 'lockedLabel'],
@@ -221,6 +233,256 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
+describe('word and title suggestions', () => {
+  const media = [{ publicId: 'death-note', slug: 'death-note', category: 'ANIME', nameEn: 'Death Note' }];
+  const answer = {
+    entry: { headword: '死', reading: 'シ', entries: [{ senses: [{ definitions: [{ lang: 'en', text: 'death' }] }] }] },
+    others: [],
+  };
+
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  test.each(['death note', 'DEATH N', 'Death Note!'])('prioritizes a title for %s', async (term) => {
+    dictionary.mockResolvedValue(answer);
+    searchMedia.mockResolvedValueOnce({ media });
+    route.params = { query: '' };
+    const wrapper = render([recent('death note')]);
+    await input(wrapper).setValue(term);
+    await vi.advanceTimersByTimeAsync(250);
+    expect(rowsShown(wrapper)).toEqual([]);
+    const menu = wrapper.getComponent({ name: 'SearchCommandMenu' });
+    expect(menu.props('suggestions')[0].kind).toBe('media');
+    dictionary.mockResolvedValue({ entry: null, others: [] });
+  });
+
+  test('a sentence with no matches leaves Enter in charge', async () => {
+    route.params = { query: '' };
+    const wrapper = render([recent('今日はいい天気ですね。')]);
+    await input(wrapper).setValue('今日はいい天気ですね。');
+    await vi.advanceTimersByTimeAsync(250);
+    expect(wrapper.find('[data-testid="command-menu"]').exists()).toBe(false);
+    expect(dictionary).not.toHaveBeenCalled();
+    await input(wrapper).trigger('keydown', { key: 'Enter' });
+    await flush();
+    expect(lastTarget()?.path).toBe(`/search/${encodeURIComponent('今日はいい天気ですね。')}`);
+  });
+
+  test('a grammar pattern outranks a word but plain Enter still searches sentences', async () => {
+    dictionary.mockResolvedValueOnce({ entry: { headword: 'から' }, others: [] });
+    const wrapper = render();
+    await input(wrapper).setValue('から');
+    await vi.advanceTimersByTimeAsync(250);
+    expect(wrapper.getComponent({ name: 'SearchCommandMenu' }).props('suggestions')).toMatchObject([
+      { kind: 'grammar', locked: false, point: { searchSlug: 'kara-because' } },
+      { kind: 'word', word: { headword: 'から' } },
+    ]);
+    await input(wrapper).trigger('keydown', { key: 'Enter' });
+    await flush();
+    expect(lastTarget()?.path).toBe(`/search/${encodeURIComponent('から')}`);
+  });
+
+  test('an explicit selection replaces romaji with a chip and keeps existing filters', async () => {
+    route.query = { len: '5-20' };
+    const wrapper = render();
+    await input(wrapper).setValue('temoii');
+    await arrow(wrapper, 'ArrowDown');
+    await input(wrapper).trigger('keydown', { key: 'Enter' });
+    await flush();
+    expect(value(wrapper)).toBe('');
+    expect(wrapper.get('[data-testid="search-chip-grammar"]').attributes('data-value')).toBe('te-mo-ii');
+    expect(wrapper.get('[data-testid="search-filter-count"]').text()).toBe('2');
+    expect(navigateTo).not.toHaveBeenCalled();
+    await input(wrapper).trigger('keydown', { key: 'Enter' });
+    await flush();
+    expect(lastTarget()?.query).toMatchObject({ grammar: 'te-mo-ii', len: '5-20' });
+  });
+
+  test('counts the visible limit once per opening across typing and separates the inline CTA', async () => {
+    useGrammarAccess().record('limited-patreon', 'other|');
+    const wrapper = render();
+    await input(wrapper).setValue('てもいい');
+    const menu = () => wrapper.getComponent({ name: 'SearchCommandMenu' });
+    expect(capture).not.toHaveBeenCalled();
+    menu().vm.$emit('limit-visible', 'suggestions');
+    await input(wrapper).setValue('から');
+    menu().vm.$emit('limit-visible', 'suggestions');
+    menu().vm.$emit('limit-cta', 'suggestions');
+    expect(capture.mock.calls).toEqual([
+      ['grammar_paywall_shown', { source: 'suggestions' }],
+      ['grammar_paywall_cta_clicked', { source: 'suggestions' }],
+    ]);
+    await input(wrapper).trigger('keydown', { key: 'Escape' });
+    await input(wrapper).setValue('てもいい');
+    menu().vm.$emit('limit-visible', 'suggestions');
+    expect(capture).toHaveBeenCalledTimes(3);
+  });
+
+  test('records a repeat without sending the pattern or showing a dialog', async () => {
+    useGrammarAccess().record('trial', 'te-mo-ii|');
+    useGrammarAccess().record('limited-patreon', 'other|');
+    const wrapper = render();
+    await input(wrapper).setValue('てもいい');
+    await arrow(wrapper, 'ArrowDown');
+    await input(wrapper).trigger('keydown', { key: 'Enter' });
+    await flush();
+    expect(capture.mock.calls.filter(([name]) => name.startsWith('grammar_'))).toEqual([
+      ['grammar_repeat_selected', { source: 'suggestions' }],
+    ]);
+    expect(capture).toHaveBeenCalledWith('search_suggestion_selected', {
+      type: 'grammar',
+      position: 1,
+      category_position: 1,
+      method: 'keyboard',
+      query_length: 4,
+      locked: false,
+    });
+  });
+
+  test('only opens the Plus dialog when an exhausted reader chooses a locked suggestion', async () => {
+    useGrammarAccess().record('limited-patreon', 'other|');
+    const wrapper = render();
+    await input(wrapper).setValue('てもいい');
+    await arrow(wrapper, 'ArrowDown');
+    expect(wrapper.find('#grammar-limit-title').exists()).toBe(false);
+    await input(wrapper).trigger('keydown', { key: 'Enter' });
+    await flush();
+    expect(wrapper.get('[role="dialog"]').text()).toContain('searchFilters.grammarComboSeePatreon');
+    expect(wrapper.find('[data-testid="search-chip-grammar"]').exists()).toBe(false);
+    expect(value(wrapper)).toBe('てもいい');
+    await wrapper.get('[role="dialog"] a').trigger('click');
+    expect(capture).toHaveBeenCalledWith(
+      'search_suggestion_selected',
+      expect.objectContaining({ type: 'grammar', locked: true }),
+    );
+    expect(capture.mock.calls.filter(([name]) => name.startsWith('grammar_'))).toEqual([
+      ['grammar_locked_point_selected', { source: 'suggestions', method: 'keyboard' }],
+      ['grammar_paywall_shown', { source: 'dialog' }],
+      ['grammar_paywall_cta_clicked', { source: 'dialog' }],
+    ]);
+    expect(navigateTo).not.toHaveBeenCalled();
+  });
+
+  test('a locked suggestion opens the access explanation without adding a chip', async () => {
+    user.isLoggedIn = false;
+    const wrapper = render();
+    await input(wrapper).setValue('てもいい');
+    await arrow(wrapper, 'ArrowDown');
+    await input(wrapper).trigger('keydown', { key: 'Enter' });
+    await flush();
+    expect(wrapper.get('[data-testid="command-menu"]').attributes('data-gate')).toBe('locked-sign-in');
+    expect(wrapper.find('[data-testid="search-chip-grammar"]').exists()).toBe(false);
+    expect(navigateTo).not.toHaveBeenCalled();
+  });
+
+  test('groups visible categories across edits, then counts a word click once without query text', async () => {
+    dictionary.mockResolvedValueOnce(answer);
+    searchMedia.mockResolvedValueOnce({ media });
+    const wrapper = render();
+    await input(wrapper).setValue('から');
+    wrapper.getComponent({ name: 'SearchCommandMenu' }).vm.$emit('suggestion-visible', 'grammar');
+    await input(wrapper).setValue('death');
+    await vi.advanceTimersByTimeAsync(250);
+    const menu = wrapper.getComponent({ name: 'SearchCommandMenu' });
+    menu.vm.$emit('suggestion-visible', 'media');
+    menu.vm.$emit('suggestion-visible', 'media');
+    expect(capture).not.toHaveBeenCalled();
+    menu.vm.$emit('select-suggestion', menu.props('suggestions')[0]);
+    await flush();
+    expect(capture.mock.calls).toEqual([
+      ['search_suggestions_shown', { types: ['grammar', 'media', 'word'], outcome: 'selected', selected_type: 'word' }],
+      [
+        'search_suggestion_selected',
+        { type: 'word', position: 1, category_position: 1, query_length: 5, method: 'click', locked: false },
+      ],
+    ]);
+  });
+
+  test('counts dismissals once per opening even if a suggestion scrolls back into view', async () => {
+    const wrapper = render();
+    for (const term of ['から', 'てもいい']) {
+      await input(wrapper).setValue(term);
+      const menu = wrapper.getComponent({ name: 'SearchCommandMenu' });
+      menu.vm.$emit('suggestion-visible', 'grammar');
+      menu.vm.$emit('suggestion-visible', 'grammar');
+      await input(wrapper).trigger('keydown', { key: 'Escape' });
+    }
+    expect(capture.mock.calls).toEqual(
+      Array(2).fill(['search_suggestions_shown', { types: ['grammar'], outcome: 'closed', selected_type: null }]),
+    );
+  });
+
+  test('plain Enter submits the typed term even when both sources answer', async () => {
+    dictionary.mockResolvedValueOnce(answer);
+    searchMedia.mockResolvedValueOnce({ media });
+    const wrapper = render();
+    await input(wrapper).setValue('death');
+    await vi.advanceTimersByTimeAsync(250);
+    const menu = wrapper.getComponent({ name: 'SearchCommandMenu' });
+    expect(menu.props('suggestions')).toMatchObject([
+      { kind: 'word', word: { headword: '死', reading: 'し' } },
+      { kind: 'media', title: 'Death Note' },
+    ]);
+    menu.vm.$emit('suggestion-visible', 'word');
+    await input(wrapper).trigger('keydown', { key: 'Enter' });
+    await flush();
+    expect(lastTarget()?.path).toBe('/search/death');
+    expect(capture.mock.calls).toEqual([
+      ['search_suggestions_shown', { types: ['word'], outcome: 'sentence_enter', selected_type: null }],
+    ]);
+  });
+
+  test('the keyboard can pick a title when the dictionary fails', async () => {
+    dictionary.mockRejectedValueOnce(new Error('unavailable'));
+    searchMedia.mockResolvedValueOnce({ media });
+    const wrapper = render();
+    await input(wrapper).setValue('death');
+    await vi.advanceTimersByTimeAsync(250);
+    await arrow(wrapper, 'ArrowDown');
+    await input(wrapper).trigger('keydown', { key: 'Enter' });
+    await flush();
+    expect(push).toHaveBeenCalledWith('/media/death-note');
+    expect(capture).toHaveBeenCalledWith('search_suggestion_selected', {
+      type: 'media',
+      position: 1,
+      category_position: 1,
+      query_length: 5,
+      method: 'keyboard',
+      locked: false,
+    });
+    expect(navigateTo).not.toHaveBeenCalled();
+  });
+
+  test('a late title response cannot replace suggestions for the next term', async () => {
+    let finish!: (response: { media: typeof media }) => void;
+    searchMedia.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    const wrapper = render();
+    await input(wrapper).setValue('death');
+    await vi.advanceTimersByTimeAsync(250);
+    await input(wrapper).setValue('猫');
+    await vi.advanceTimersByTimeAsync(250);
+    finish({ media });
+    await flush();
+    expect(wrapper.find('[data-testid="command-menu"]').exists()).toBe(false);
+  });
+
+  test('neither IME text nor a grammar operator starts a lookup', async () => {
+    const wrapper = render();
+    await input(wrapper).trigger('compositionstart');
+    await input(wrapper).setValue('た');
+    await vi.advanceTimersByTimeAsync(250);
+    await input(wrapper).trigger('compositionend');
+    await input(wrapper).setValue('grammar:n5');
+    await vi.advanceTimersByTimeAsync(250);
+    expect(searchMedia).not.toHaveBeenCalled();
+    expect(dictionary).not.toHaveBeenCalled();
+  });
+});
+
 describe('the box itself', () => {
   test('starts from the query in the URL', () => {
     expect((input(render()).element as HTMLInputElement).value).toBe('word');
@@ -274,12 +536,15 @@ describe('the box itself', () => {
     route.query = { match: 'contains', grammar: 'te-mo-ii' };
     const wrapper = render();
 
+    expect(wrapper.get('[data-testid="search-filter-count"]').text()).toBe('2');
     await wrapper.get('[data-testid="search-chip-grammar"] [data-testid="search-chip-remove"]').trigger('click');
     await flush();
+    expect(wrapper.get('[data-testid="search-filter-count"]').text()).toBe('1');
     expect(lastTarget()?.query).toEqual({ match: 'contains' });
 
     await wrapper.get('[data-testid="search-chip-contains"] [data-testid="search-chip-remove"]').trigger('click');
     await flush();
+    expect(wrapper.find('[data-testid="search-filter-count"]').exists()).toBe(false);
     expect(lastTarget()?.query).toBeUndefined();
   });
 });
@@ -337,6 +602,7 @@ describe('typed operators', () => {
     const wrapper = render();
     await input(wrapper).trigger('focus');
 
+    await wrapper.get('[data-testid="search-filters-toggle"]').trigger('click');
     await wrapper.get('[data-filter="exact"]').trigger('click');
     await flush();
 
@@ -354,13 +620,14 @@ describe('typed operators', () => {
     await flush();
 
     expect(value(wrapper)).toBe('食べる');
-    expect(wrapper.get('[data-testid="command-menu"]').attributes('data-mode')).not.toBe('grammar');
+    expect(wrapper.find('[data-testid="command-menu"]').exists()).toBe(false);
   });
 
   test('picking grammar starts a grammar: token and lists the points', async () => {
     const wrapper = render();
     await input(wrapper).trigger('focus');
 
+    await wrapper.get('[data-testid="search-filters-toggle"]').trigger('click');
     await wrapper.get('[data-filter="grammar"]').trigger('click');
     await flush();
 
@@ -369,12 +636,12 @@ describe('typed operators', () => {
     expect(loadGrammar).toHaveBeenCalled();
   });
 
-  test('a half-typed key narrows the keys and Tab completes it', async () => {
+  test('Tab completes a half-typed key without listing filters', async () => {
     const wrapper = render();
     await input(wrapper).trigger('focus');
     await input(wrapper).setValue('gr');
 
-    expect(wrapper.findAll('[data-filter]').map((n) => n.attributes('data-filter'))).toEqual(['grammar']);
+    expect(wrapper.findAll('[data-filter]')).toHaveLength(0);
     await input(wrapper).trigger('keydown', { key: 'Tab' });
     await flush();
 
@@ -597,21 +864,30 @@ describe('typing, copying and pasting a search', () => {
 });
 
 describe('opening the contextual command menu', () => {
-  test('focusing the box offers filters and recents', async () => {
+  test('an empty box stays closed without history', async () => {
+    route.params = { query: '' };
+    const wrapper = render();
+    await input(wrapper).trigger('focus');
+    expect(wrapper.find('[data-testid="command-menu"]').exists()).toBe(false);
+  });
+
+  test('focusing the box offers recents without filters', async () => {
+    route.params = { query: '' };
     const wrapper = render([recent('猫'), recent('犬')]);
 
     await input(wrapper).trigger('focus');
 
     expect(wrapper.find('[data-testid="command-menu"]').exists()).toBe(true);
+    expect(wrapper.findAll('[data-filter]')).toHaveLength(0);
     expect(rowsShown(wrapper)).toEqual(['猫', '犬']);
   });
 
-  test('opens filters even when history is empty', async () => {
+  test('no empty menu while waiting for suggestions without history', async () => {
     const wrapper = render([]);
 
     await input(wrapper).trigger('focus');
 
-    expect(wrapper.find('[data-testid="command-menu"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="command-menu"]').exists()).toBe(false);
     expect(wrapper.find('[data-testid="recents"]').exists()).toBe(false);
   });
 
@@ -639,6 +915,7 @@ describe('opening the contextual command menu', () => {
     };
 
     test('the browser handing focus back to the box does not open it', async () => {
+      route.params = { query: '' };
       const wrapper = render([recent('猫')]);
       (input(wrapper).element as HTMLInputElement).focus();
       await new Promise((r) => setTimeout(r, 0));
@@ -651,6 +928,7 @@ describe('opening the contextual command menu', () => {
     });
 
     test('a real focus afterwards still opens it', async () => {
+      route.params = { query: '' };
       const wrapper = render([recent('猫')]);
       (input(wrapper).element as HTMLInputElement).focus();
       await new Promise((r) => setTimeout(r, 0));
@@ -664,7 +942,36 @@ describe('opening the contextual command menu', () => {
     });
   });
 
+  test('the filter button toggles an exclusive menu and preserves the typed term', async () => {
+    route.params = { query: '' };
+    const wrapper = render([recent('猫')]);
+    await input(wrapper).setValue('gr');
+    const toggle = wrapper.get('[data-testid="search-filters-toggle"]');
+    await toggle.trigger('click');
+    expect(toggle.attributes('aria-expanded')).toBe('true');
+    expect(wrapper.findAll('[data-filter]')).toHaveLength(5);
+    expect(rowsShown(wrapper)).toEqual([]);
+    await toggle.trigger('click');
+    expect(toggle.attributes('aria-expanded')).toBe('false');
+    expect(value(wrapper)).toBe('gr');
+    await toggle.trigger('click');
+    await wrapper.get('[data-filter="exact"]').trigger('click');
+    await flush();
+    expect(value(wrapper)).toBe('exact:gr');
+  });
+
+  test('back from the grammar submenu returns to the filters', async () => {
+    const wrapper = render();
+    await input(wrapper).setValue('猫 grammar:n5');
+    await flush();
+    wrapper.getComponent({ name: 'SearchCommandMenu' }).vm.$emit('exit-grammar');
+    await flush();
+    expect(value(wrapper)).toBe('猫');
+    expect(wrapper.findAll('[data-filter]')).toHaveLength(5);
+  });
+
   test('an arrow opens it too', async () => {
+    route.params = { query: '' };
     const wrapper = render([recent('猫')]);
 
     await arrow(wrapper, 'ArrowDown');
@@ -675,6 +982,7 @@ describe('opening the contextual command menu', () => {
 
 describe('keyboard navigation across filters and recents', () => {
   async function open(items: ReturnType<typeof recent>[]) {
+    route.params = { query: '' };
     const wrapper = render(items);
     await input(wrapper).trigger('focus');
     return wrapper;
@@ -687,11 +995,13 @@ describe('keyboard navigation across filters and recents', () => {
     expect(activeRow(wrapper)).toBeNull();
   });
 
-  test('down walks enabled filters then recents and returns to typing at the end', async () => {
+  test('down walks only the visible filters and returns to typing at the end', async () => {
     // Not a wrap to the first row: the query is a position in this list, and
     // skipping past it means the box can never be got back to with the keyboard.
     const wrapper = await open([recent('猫')]);
 
+    await wrapper.get('[data-testid="search-filters-toggle"]').trigger('click');
+    expect(rowsShown(wrapper)).toEqual([]);
     await arrow(wrapper, 'ArrowDown');
     expect(activeRow(wrapper)).toBe('search-filter-exact');
     await arrow(wrapper, 'ArrowDown');
@@ -703,8 +1013,7 @@ describe('keyboard navigation across filters and recents', () => {
     await arrow(wrapper, 'ArrowDown');
     expect(activeRow(wrapper)).toBe('search-filter-len');
     await arrow(wrapper, 'ArrowDown');
-    expect(activeRow(wrapper)).toBe('search-recent-0');
-    await arrow(wrapper, 'ArrowDown');
+
     expect(activeRow(wrapper)).toBeNull();
   });
 
@@ -827,6 +1136,7 @@ describe('telling a screen reader', () => {
 
 describe('recent searches keep their chips', () => {
   test('each row shows its filters as chips', async () => {
+    route.params = { query: '' };
     const wrapper = render([recent('食べる grammar:te-mo-ii -grammar:kara-because')]);
     await input(wrapper).trigger('focus');
 
@@ -842,6 +1152,7 @@ describe('recent searches keep their chips', () => {
   });
 
   test('running one brings its chips back and searches with them', async () => {
+    route.params = { query: '' };
     const wrapper = render([recent('食べる exact:"て いる" grammar:te-mo-ii')]);
     await input(wrapper).trigger('focus');
 
@@ -875,7 +1186,7 @@ describe('on a phone', () => {
 describe('the placeholder', () => {
   test('is the plain one on an empty bar', () => {
     route.params = { query: '' };
-    expect(input(render()).attributes('placeholder')).toBe('common.searchAnything');
+    expect(input(render()).attributes('placeholder')).toBe('searchSuggestions.placeholder');
   });
 });
 
@@ -886,6 +1197,7 @@ describe('reporting how filters were made', () => {
     route.params = { query: '食べる' };
     const wrapper = render();
     await input(wrapper).trigger('focus');
+    await wrapper.get('[data-testid="search-filters-toggle"]').trigger('click');
     await wrapper.get('[data-filter="exact"]').trigger('click');
     await flush();
     await input(wrapper).setValue(`${value(wrapper)} grammar:te-mo-ii`);
@@ -897,6 +1209,7 @@ describe('reporting how filters were made', () => {
   });
 
   test('re-running a recent search reports nothing: no filter was made', async () => {
+    route.params = { query: '' };
     const wrapper = render([recent('食べる grammar:te-mo-ii')]);
     await input(wrapper).trigger('focus');
 
@@ -954,6 +1267,7 @@ describe('picking a length by name', () => {
     const wrapper = render();
     await input(wrapper).trigger('focus');
 
+    await wrapper.get('[data-testid="search-filters-toggle"]').trigger('click');
     await wrapper.get('[data-filter="len"]').trigger('click');
     await flush();
 
@@ -1081,6 +1395,7 @@ describe('combining grammar points: a patron feature, with one free try a day', 
     const wrapper = render();
 
     expect(wrapper.get('[data-testid="search-chip-grammar"]').attributes('data-locked')).toBe('true');
+    expect(wrapper.find('[data-testid="search-filter-count"]').exists()).toBe(false);
   });
 });
 

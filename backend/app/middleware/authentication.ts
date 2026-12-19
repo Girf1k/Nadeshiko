@@ -1,4 +1,4 @@
-import { ApiKeyKind, ApiPermission, AuthType, User } from '@app/models';
+import { ApiKeyKind, ApiPermission, AuthType, User, UserRoleType } from '@app/models';
 import {
   AuthCredentialsExpiredError,
   AuthCredentialsInvalidError,
@@ -12,6 +12,7 @@ import { logger } from '@config/log';
 import { fromNodeHeaders } from 'better-auth/node';
 import { trace } from '@opentelemetry/api';
 import { recordApiLastSeen } from '@app/services/auth/lastSeen';
+import { bindAdminTierPreviewUser } from '@app/services/admin/tierPreview';
 import {
   getCachedApiKey,
   getCachedUser,
@@ -84,6 +85,9 @@ export const requireSessionAuth = async (req: Request, res: Response, next: Next
 
     const impersonatedBy = (sessionData.session as { impersonatedBy?: unknown } | undefined)?.impersonatedBy;
     await attachAuthPayloadToRequest(req, userId, AuthType.SESSION, undefined, impersonatedBy);
+    if (req.user?.role === UserRoleType.ADMIN && !impersonatedBy) {
+      bindAdminTierPreviewUser(req.user.id);
+    }
     next();
   } catch (error) {
     if (isKnownAuthError(error)) {
@@ -162,10 +166,7 @@ function parseApiKeyMetadata(rawMetadata: unknown): Record<string, unknown> | nu
 }
 
 type MappedApiKeyError =
-  | AuthCredentialsInvalidError
-  | AuthCredentialsExpiredError
-  | RateLimitExceededError
-  | QuotaExceededError;
+  AuthCredentialsInvalidError | AuthCredentialsExpiredError | RateLimitExceededError | QuotaExceededError;
 const BETTER_AUTH_API_KEY_ERROR_FACTORIES: Record<string, () => MappedApiKeyError> = {
   RATE_LIMITED: () => new RateLimitExceededError('API key rate limit exceeded. Please try again later.', 'key_burst'),
   USAGE_EXCEEDED: () =>

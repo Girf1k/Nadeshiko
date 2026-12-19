@@ -111,8 +111,10 @@ try {
     throw Error('must reuse across releases');
   });
   await start();
+  const redirectResponse = await request('/sitemap.xml');
+  assert.equal(redirectResponse.status, 301, '/sitemap.xml');
+  assert.equal(redirectResponse.headers.location, '/sitemap_index.xml', '/sitemap.xml');
   const paths = [
-    '/sitemap.xml',
     '/sitemap_index.xml',
     ...['en', 'es', 'zh', 'zh-hant', 'id', 'pt-BR', 'ru'].map((l) => `/__sitemap__/${l}.xml`),
   ];

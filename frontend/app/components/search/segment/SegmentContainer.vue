@@ -10,9 +10,10 @@ import {
   buildSentencePath,
   buildWordSearchPath,
   decodeSearchQuery,
-  mediaBrowsePath,
+  mediaSentencesPath,
   searchScopeQuery,
 } from '~/utils/routes';
+import { matchRuns } from '~/utils/tokenEnrichment';
 import { escapeCorpusText, segmentTextHtml } from '~/utils/safeHighlight';
 import { episodeLabel } from '~/utils/media';
 
@@ -336,7 +337,7 @@ const mediaFilterLink = (media: SearchResult['media'], episodeNumber?: number) =
   localePath(
     currentSearchQuery.value
       ? buildMediaSearchPath(media.publicId, episodeNumber, currentSearchQuery.value)
-      : mediaBrowsePath(media, episodeNumber),
+      : mediaSentencesPath(media, episodeNumber),
   );
 const sentenceLink = (segmentPublicId: string) => localePath(buildSentencePath(segmentPublicId));
 
@@ -520,6 +521,9 @@ watch(playingVideoId, (id) => {
                     class="leading-snug"
                     @token-click="handleTokenSearch"
                   />
+                  <template v-else-if="result.segment.textJa.matchSpans?.length">
+                    <span v-for="(run, i) in matchRuns(result.segment.textJa.content, 0, result.segment.textJa.matchSpans)" :key="i" :class="run.classes">{{ run.text }}</span>
+                  </template>
                   <span v-else class="leading-snug" v-html="segmentTextHtml(result.segment.textJa)"></span>
                 </slot>
                 <CommonYomitanStop />
@@ -781,6 +785,19 @@ watch(playingVideoId, (id) => {
   </div>
 </template>
 <style>
+.nd-sentence-ja .nd-word-hit,
+.nd-sentence-ja .nd-grammar-hit {
+  text-decoration-line: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 2px;
+}
+.nd-sentence-ja .nd-grammar-hit {
+  color: light-dark(#7441b9, #c19aff);
+}
+/* Word colour wins on overlap. The underline follows the text colour. */
+.nd-sentence-ja .nd-word-hit {
+  color: light-dark(#c92f32, #ff7976);
+}
 .image-container {
   position: relative;
 }

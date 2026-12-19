@@ -66,6 +66,9 @@ async function seedBoundaryMedia() {
       nameEn: 'Boundary Spy x Family',
       coverUrl: '/media/boundary/spy-x-family/cover.webp',
       category: 'ANIME',
+      seasonYear: first.seasonYear,
+      airingFormat: first.airingFormat,
+      episodeCount: first.episodeCount,
     },
     secondSummary: {
       publicId: second.publicId,
@@ -75,6 +78,9 @@ async function seedBoundaryMedia() {
       nameEn: 'Boundary Another Show',
       coverUrl: '/media/boundary/another-show/cover.webp',
       category: 'JDRAMA',
+      seasonYear: second.seasonYear,
+      airingFormat: second.airingFormat,
+      episodeCount: second.episodeCount,
     },
   };
 }

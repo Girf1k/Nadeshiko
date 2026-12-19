@@ -1454,6 +1454,9 @@ const overview = shallowRef<HealthOverview | null>(null);
 // Keep the last summary while a tab reloads its list; a different profile or deck starts over.
 watch(trackingKey, () => { overview.value = null; });
 function showFromOverview(target: RescueTab | 'all') {
+  attentionFilter.value = 'all';
+  cleanupFilter.value = 'all';
+  progressFilter.value = null;
   selectTab(target);
 }
 // Prioritize the first screen while Anki is still reading the cached queue.
@@ -2397,11 +2400,21 @@ async function revertAnkiUpdate(record: LeechUndoRecord) {
   }
 }
 
+const openingAnki = ref(false);
 async function openInAnki(noteId: number) {
+  if (openingAnki.value) return;
+  openingAnki.value = true;
   try {
-    await anki.guiBrowse(`nid:${noteId}`);
+    const cards = await anki.guiBrowse(`nid:${noteId}`);
+    if (!cards?.length) {
+      useToastError(t('cardHealth.ankiOpenFailed'), POSITION.TOP_RIGHT);
+      return;
+    }
+    useToastSuccess(t('cardHealth.ankiOpened'), POSITION.TOP_RIGHT);
   } catch (error) {
-    handleApiError('mining.leeches.openAnki', error);
+    handleApiError('mining.leeches.openAnki', error, { toastKey: 'cardHealth.ankiOpenFailed' });
+  } finally {
+    openingAnki.value = false;
   }
 }
 
@@ -2703,7 +2716,7 @@ onBeforeUnmount(() => {
       :availability="matchesAvailability" :availability-of="availabilityOf" @attention-rows="attentionRows = $event" @candidates="candidates = $event" @sequence="extendSession"
       :availability-pending="availabilityCounts.checking > 0" :availability-message="t('cardHealth.availability.none')"
       :reviews="reviews" :snapshots="noteSnapshotByNoteId" :snapshot-time="lastChecked" :undo-disabled="!ankiConnected || checkingAnki || locked || openingNote"
-      @show-issues="rescueTab = $event" @overview="$event && (overview = $event)" @attention="attentionCount = $event" @due="dueCount = $event" @total="allCardsCount = $event" @issues="issueCount = $event"
+      @show-issues="cleanupFilter = 'all'; rescueTab = $event" @overview="$event && (overview = $event)" @attention="attentionCount = $event" @due="dueCount = $event" @total="allCardsCount = $event" @issues="issueCount = $event"
       @open="openInAnki" @review="openEditor" @undo="undoReview"
       @visible="visiblePage" @stop="stopPreview">
       <template #filters>
@@ -2868,7 +2881,7 @@ onBeforeUnmount(() => {
           <button type="button" data-testid="compare-rescue" :disabled="!canCompare" class="disabled:opacity-50" :aria-pressed="comparing && canCompare" @click="comparing = true">{{ t('accountSettings.anki.preview') }}</button>
         </fieldset>
         <button v-if="selectedItem && ankiConnected && activeNoteId" type="button" class="nd-btn-ghost"
-          data-testid="open-in-anki" :title="t('mining.leeches.openInAnki')" :aria-label="t('mining.leeches.openInAnki')"
+          data-testid="open-in-anki" :disabled="openingAnki" :aria-busy="openingAnki" :title="t('mining.leeches.openInAnki')" :aria-label="t('mining.leeches.openInAnki')"
           @click="openInAnki(activeNoteId)">
           <UiBaseIcon :path="mdiOpenInNew" size="16" />
           <span class="hidden sm:inline">{{ t('mining.leeches.openInAnki') }}</span>

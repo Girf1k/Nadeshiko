@@ -253,6 +253,24 @@
     "forgetError": "No se pudo borrar el registro de ese título. Inténtalo de nuevo."
   },
   "mediaBrowse": {
+    "filters": {
+      "search": "Buscar",
+      "placeholder": "Buscar por título",
+      "category": "Categoría",
+      "genre": "Género",
+      "year": "Año",
+      "season": "Temporada",
+      "format": "Formato",
+      "any": "Cualquiera",
+      "clear": "Limpiar todo",
+      "grid": "Cuadrícula",
+      "list": "Lista",
+      "WINTER": "Invierno",
+      "SPRING": "Primavera",
+      "SUMMER": "Verano",
+      "FALL": "Otoño",
+      "MOVIE": "Película"
+    },
     "nextPage": "Página siguiente",
     "showHiddenMedia": "Mostrar títulos ocultos",
     "hideHiddenMedia": "Volver a ocultar títulos",
@@ -553,7 +571,6 @@
         "video": "Vídeo {number}",
         "hiddenMediaBadge": "Oculto",
         "hiddenMediaBadgeTitle": "Este título está en tu lista de ocultos",
-        "searchmain": "Buscar títulos",
         "copiedcontent": "Copiado al portapapeles",
         "errorcopiedcontent": "No se pudo copiar. Inténtalo de nuevo.",
         "copiedsharingurl": "Enlace copiado al portapapeles",
@@ -1544,6 +1561,12 @@
     "hiddenMediaImageAlt": "Ilustración de contenido oculto",
     "noResultsImageAlt": "Ilustración de búsqueda sin resultados"
   },
+  "searchSuggestions": {
+    "allMedia": "Ver todas",
+    "placeholder": "Buscar palabras, frases u obras",
+    "words": "Palabras",
+    "media": "Obras"
+  },
   "searchRecents": {
     "title": "Búsquedas recientes",
     "seeAll": "Ver todo",
@@ -1555,6 +1578,14 @@
     "clearError": "No se pudieron borrar tus búsquedas recientes. Inténtalo de nuevo."
   },
   "searchFilters": {
+    "chip": {
+      "exact": "Exacta",
+      "contains": "Contiene",
+      "exclude": "Excluir",
+      "grammar": "Gramática",
+      "grammarExclude": "Sin gramática",
+      "len": "Longitud"
+    },
     "grammarWordLabel": "Aplicada a una palabra",
     "grammarWordOptional": "Opcional",
     "grammarWordPlaceholder": "Ej.: 食べる",
@@ -1564,11 +1595,15 @@
     "grammarWordApply": "Aplicar",
     "title": "Filtros",
     "activeBadge": "Activo",
-    "exactTitle": "Frase o forma exacta",
+    "exactTitle": "Coincidencia exacta",
+    "exactDescription": "Busca el texto tal como lo escribiste.",
     "exactDisabledWithContains": "Desactiva Contiene para usar coincidencia exacta",
-    "containsTitle": "Dentro de otras palabras",
-    "excludeTitle": "Excluir una palabra",
-    "grammarTitle": "Punto de gramática",
+    "containsTitle": "Contiene",
+    "containsDescription": "Busca dentro de otras palabras.",
+    "excludeTitle": "Excluir palabras",
+    "excludeDescription": "Omite frases con estas palabras.",
+    "grammarTitle": "Gramática",
+    "grammarDescription": "Busca un patrón gramatical.",
     "grammarNoMatches": "No hay puntos de gramática que coincidan",
     "grammarLevelAll": "Todos",
     "grammarLevelNonJlpt": "No JLPT",
@@ -1580,7 +1615,8 @@
     "announceAdded": "Filtro {filter} agregado",
     "announceRemoved": "Filtro {filter} quitado",
     "announceEditing": "Editando filtro {filter}",
-    "lenTitle": "Largo de la frase",
+    "lenTitle": "Longitud",
+    "lenDescription": "Filtra por número de caracteres.",
     "lenVeryShort": "Muy cortas",
     "lenShort": "Cortas",
     "lenMedium": "Medianas",
@@ -1592,7 +1628,11 @@
     "lenExactly": "exactamente {n} caracteres",
     "grammarComboTrial": "Tienes 5 búsquedas por gramática gratis al día — ilimitadas en Patreon.",
     "grammarComboLockedSignIn": "Inicia sesión para tener 5 búsquedas por gramática gratis al día, o desbloquea ilimitadas en Patreon.",
-    "grammarComboLockedPatreon": "Ya usaste tus 5 búsquedas por gramática gratis de hoy. Desbloquea ilimitadas en Patreon.",
+    "grammarDailyLimit": "Llegaste al límite diario",
+    "grammarRepeatHint": "Puedes repetir tus búsquedas de hoy o buscar sin límite con Plus.",
+    "grammarRemaining": "{remaining}/{total} disponibles hoy",
+    "grammarReusable": "Puedes repetirla",
+    "grammarComboLockedPatreon": "Agotaste las búsquedas gratuitas de hoy. Con Plus puedes buscar sin límite.",
     "grammarComboSignIn": "Iniciar sesión",
     "grammarComboSeePatreon": "Consigue Plus",
     "grammarChipLocked": "No aplicado: la búsqueda por gramática requiere cuenta (5/día gratis) o Patreon",
@@ -2898,7 +2938,8 @@
       "inbox": "Bandeja",
       "people": "Personas",
       "communication": "Mensajes",
-      "system": "Sistema"
+      "system": "Sistema",
+      "testing": "Pruebas"
     },
     "jumpTo": "Ir a…",
     "site": "Sitio",
@@ -3421,10 +3462,8 @@
     "noResults": "Sin resultados"
   },
   "mediaEpisodes": {
-    "find": "Buscar episodio",
     "next": "Siguiente",
     "seen": "Visto",
-    "unseen": "Sin ver",
     "charsPerMinute": "{count} car./min",
     "uniqueWords": "{count} palabra | {count} palabras",
     "difficulty": {
@@ -3440,17 +3479,15 @@
     "difficultyLabel": "Dificultad",
     "episode": "Episodio",
     "chars": "{count} car.",
-    "view": "Vista",
-    "views": {
-      "table": "Tabla",
-      "cards": "Tarjetas"
-    },
     "sort": {
       "number": "Por número",
       "easiest": "Más fáciles",
       "hardest": "Más difíciles",
       "shortest": "Más cortos"
-    }
+    },
+    "coverage": "Cobertura",
+    "unique": "Únicas",
+    "sentences": "Frases"
   },
   "myKanji": {
     "sync": "Sincronizar repasos",
@@ -3489,6 +3526,8 @@
     "days": "{n} días"
   },
   "cardHealth": {
+    "ankiOpened": "Tarjeta abierta en Anki",
+    "ankiOpenFailed": "No se pudo abrir la tarjeta. Verifica que Anki esté abierto e inténtalo de nuevo.",
     "availability": {
       "label": "Oraciones disponibles",
       "ready": "Con alternativas",
@@ -3735,10 +3774,20 @@
       "unsuspended": "Tarjeta reactivada"
     }
   },
+  "episodePlan": {
+    "title": "Frases que puedes entender",
+    "sample": "Muestra gratuita",
+    "upgrade": "Ver Nadeshiko Plus",
+    "method": "Mira cómo crece tu comprensión a medida que aprendes más palabras.",
+    "guess": "Mira cuántas frases de este episodio ya puedes entender.",
+    "setup": "Añadir mi vocabulario",
+    "unlockedBadge": "+{count} frases",
+    "inExplain": "i+N es la cantidad de palabras que aún no conoces en una frase."
+  },
   "episodePrep": {
     "understand": "Entiendes",
     "all": "Todas",
-    "whereSaid": "Dónde salen",
+    "whereSaid": "Dónde aparecen las palabras nuevas",
     "words": "Palabras",
     "kanji": "Kanji",
     "sortLabel": "Ordenar",
@@ -3763,13 +3812,13 @@
       "useful": "Más útiles",
       "order": "Orden del episodio",
       "episode": "Más repetidas",
-      "rare": "Menos comunes"
+      "rare": "Menos comunes",
+      "impact": "Desbloquea más frases"
     },
     "reveal": "Mostrar",
     "showMore": "Ver {count} más",
     "search": "Buscar palabra o significado",
     "rankTitle": "Puesto en frecuencia",
-    "breadcrumb": "Ruta",
     "word": "Palabra",
     "meaning": "Significado",
     "count": "Veces",
@@ -3777,6 +3826,48 @@
     "known": "Sabida",
     "toLearn": "Por aprender",
     "allWords": "Todas",
-    "viewLabel": "Mostrar"
+    "viewLabel": "Mostrar",
+    "whereSaidHint": "Haz clic en cualquier tramo para filtrar las palabras de ese momento.",
+    "whereSaidAll": "Vocabulario a lo largo del episodio",
+    "whereSaidAllHint": "Haz clic en cualquier tramo para filtrar las palabras de ese momento.",
+    "freqTitle": "Vocabulario por frecuencia",
+    "freqHint": "Qué tan comunes son estas palabras en japonés. Haz clic en una banda para filtrar.",
+    "freqBands": {
+      "1k": "Top 1k",
+      "3k": "1k–3k",
+      "6k": "3k–6k",
+      "15k": "6k–15k",
+      "rare": "15k+"
+    },
+    "reuseTitle": "Reutilización en la serie",
+    "reuseHint": "Qué tanto vuelven a salir estas palabras en otros capítulos. Haz clic para filtrar.",
+    "reuseBands": {
+      "key": "Clave de la serie",
+      "recurring": "Recurrentes",
+      "only": "Solo aquí",
+      "reused": "repetidas"
+    }
+  },
+  "adminTierPreview": {
+    "title": "Simular tier",
+    "description": "Navega por Nadeshiko como un usuario sin Plus o de otro tier para probar límites, paywalls y funciones usando tu propia cuenta.",
+    "chooseTitle": "Elige un tier para simular",
+    "realAccountTitle": "Cuenta real (Admin)",
+    "realAccountDesc": "Desactiva la simulación y usa tus permisos y tier reales de administrador.",
+    "realAccountBadge": "Cuenta real",
+    "activeBadge": "Simulando {name}",
+    "freeTier": "Sin Plus",
+    "plusTier": "Plus",
+    "quota": "{count} API/mes",
+    "boosts": "{count} boosts/mes",
+    "banner": "Simulando tier: {name}",
+    "switch": "Cambiar tier",
+    "exit": "Salir",
+    "saveError": "No se pudo actualizar el tier simulado. Inténtalo de nuevo.",
+    "notesTitle": "Cómo funciona la simulación",
+    "noteAdminKept": "Tus permisos de administrador siguen activos para que siempre puedas volver aquí a cambiar o salir.",
+    "noteScope": "Afecta a Smart Search, desglose i+N por episodio, Card Health, cuota de API, combinaciones de gramática, diccionarios personalizados, temas, alertas de palabras y boosts de solicitudes.",
+    "noteBrowserOnly": "Se guarda en una cookie HttpOnly solo en este navegador durante 12 horas; no modifica tu cuenta en la base de datos ni afecta a otros usuarios.",
+    "openSite": "Ir al catálogo"
   }
 }

@@ -6,6 +6,12 @@ const COMPOSITE_ID_PATTERN = /^[0-9]+(?:[_-][0-9]+)+$/;
 // into /__other. routeNormalization.test.ts checks parity.
 export const LOCALES = new Set(['en', 'es', 'ja', 'zh', 'zh-hant', 'id', 'pt-BR', 'ru']);
 
+export const CRAWL_GUARD_SURFACES = ['sentence', 'search', 'kanji'];
+
+export const CRAWL_GUARD_PATH = new RegExp(
+  `^/(${[...LOCALES].join('|')})/(${CRAWL_GUARD_SURFACES.join('|')})/[^/]+/?$`,
+);
+
 const STATIC_PAGES = new Set([
   '/',
   '/blog',
@@ -78,6 +84,7 @@ const STATIC_PAGES = new Set([
   '/admin/usage',
   '/admin/dictionaries',
   '/admin/audit',
+  '/admin/preview',
   '/user/admin',
   '/user/admin/announcement',
   '/user/admin/reports',
@@ -109,6 +116,8 @@ const ROUTE_PATTERNS = [
   [/^\/og\/kanji-index\/[^/]+$/, '/og/kanji-index/:file'],
   // Media slugs need an explicit bounded label. Use :id to merge with the existing numeric-media series.
   [/^\/media\/[^/]+$/, '/media/:id'],
+  [/^\/media\/[^/]+\/sentences$/, '/media/:id/sentences'],
+  [/^\/media\/[^/]+\/episodes\/[^/]+$/, '/media/:id/episodes/:episode'],
   [/^\/media\/[^/]+\/episodes$/, '/media/:id/episodes'],
   [/^\/admin\//, '/admin/:slug'],
   // Known catch-all pages stay exact via STATIC_PAGES; bound unlisted /mining, /user and /settings pages to one series each.

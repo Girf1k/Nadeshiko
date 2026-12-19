@@ -33,7 +33,7 @@ vi.stubGlobal('useFeatureNudges', () => ({ afterVocabImport }));
 const fetchMock = vi.fn();
 vi.stubGlobal('$fetch', fetchMock);
 
-import { useVocabulary, type VocabularyOverview } from './useVocabulary';
+import { setPageLeavingForTest, useVocabulary, type VocabularyOverview } from './useVocabulary';
 
 function makeOverview(overrides: Partial<VocabularyOverview> = {}): VocabularyOverview {
   return {
@@ -197,6 +197,18 @@ describe('useVocabulary', () => {
     fetchMock.mockResolvedValueOnce({ matched: 12 }).mockResolvedValueOnce(ov);
     const jitenRes = await vocab.importJitenFile(jitenFile);
     expect(jitenRes).toEqual({ matched: 12 });
+
+    // An FSRS backup is sent without its review logs.
+    const backupFile = {
+      text: async () =>
+        JSON.stringify({ userId: 'u', cards: [{ w: 1, r: 0, s: 2, du: 9, lr: 1, ca: 1, l: [{ ra: 3 }] }] }),
+    } as unknown as File;
+    fetchMock.mockResolvedValueOnce({ matched: 1 }).mockResolvedValueOnce(ov);
+    await vocab.importJitenFile(backupFile);
+    expect(fetchMock).toHaveBeenCalledWith('/v1/user/vocabulary/import/jiten', {
+      method: 'POST',
+      body: { cards: [{ w: 1, s: 2, du: 9, lr: 1 }] },
+    });
 
     // saveAlias
     fetchMock.mockResolvedValueOnce({}).mockResolvedValueOnce({ items: [] }).mockResolvedValueOnce(ov);
@@ -557,6 +569,42 @@ describe('useVocabulary', () => {
       expect.anything(),
       expect.objectContaining({ toastKey: false }),
     );
+  });
+
+  test('does not report a silent Anki refresh cut off by leaving the page', async () => {
+    const vocab = useVocabulary();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(async (_url: string, init?: { body?: string }) => {
+        const req = JSON.parse(init?.body ?? '{}') as { action: string };
+        if (req.action === 'findCards') return { ok: true, json: async () => ({ result: [1], error: null }) };
+        return {
+          ok: true,
+          json: async () => ({
+            result: [{ cardId: 1, note: 1, interval: 3, reps: 2, queue: 2, fields: { Expression: { value: '猫' } } }],
+            error: null,
+          }),
+        };
+      }),
+    );
+    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    setPageLeavingForTest(true);
+
+    try {
+      const res = await vocab.importFromAnkiConnect({
+        serverAddress: 'http://127.0.0.1:8765',
+        decksQuery: 'deck:Mining',
+        wordField: 'Expression',
+        matureIntervalDays: 21,
+        silent: true,
+        incremental: true,
+      });
+      expect(res).toBeNull();
+      expect(posthogCapture).not.toHaveBeenCalledWith('vocabulary_import_failed', expect.anything());
+      expect(handleApiError).not.toHaveBeenCalled();
+    } finally {
+      setPageLeavingForTest(false);
+    }
   });
 
   test('supports text, JPDB, WaniKani imports, bulk marks, dismissing non-words, and clearing a source', async () => {

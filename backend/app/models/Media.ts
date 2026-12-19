@@ -202,6 +202,21 @@ export class Media extends BaseEntity {
     return Media.inFlightInfoMap;
   }
 
+  static async getBrowseFilters(category?: CategoryType) {
+    return Cache.getOrCompute(MEDIA_INFO_CACHE, `filters:${category ?? 'all'}`, MEDIA_INFO_TTL_MS, async () => {
+      const qb = Media.createQueryBuilder('m').select(['m.genres', 'm.seasonYear', 'm.seasonName', 'm.airingFormat']);
+      if (category) qb.where({ category });
+      const rows = await qb.getMany();
+      const distinct = (values: string[]) => [...new Set(values.filter((v) => v && v !== 'NONE'))].sort();
+      return {
+        genres: distinct(rows.flatMap((m) => m.genres)),
+        years: [...new Set(rows.map((m) => m.seasonYear).filter((year) => year > 0))].sort((a, b) => b - a),
+        seasons: distinct(rows.map((m) => m.seasonName)),
+        formats: distinct(rows.map((m) => m.airingFormat)),
+      };
+    });
+  }
+
   static async getGlobalStats(): Promise<MediaGlobalStats> {
     const cached = Cache.get<MediaGlobalStats>(MEDIA_INFO_CACHE, 'globalStats');
     if (cached) return cached;

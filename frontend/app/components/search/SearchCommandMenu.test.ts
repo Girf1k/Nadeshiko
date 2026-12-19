@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { mount } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 import { describe, expect, test, vi } from 'vitest';
 import { ref } from 'vue';
 import type { SearchableGrammarPoint } from '~/utils/grammar';
@@ -12,6 +12,7 @@ vi.stubGlobal('useI18n', () => ({
 }));
 vi.stubGlobal('useLocalePath', () => (path: string) => path);
 
+import MediaCountLabel from '../media/MediaCountLabel.vue';
 import SearchCommandMenu from './SearchCommandMenu.vue';
 import SearchOperatorPill from './SearchOperatorPill.vue';
 
@@ -41,14 +42,65 @@ function render(overrides: Partial<Props> = {}) {
       ...overrides,
     } as Props,
     global: {
-      components: { SearchOperatorPill },
+      mocks: { $t: (key: string, params?: { count: number }) => (params ? key + params.count : key) },
+      components: { SearchOperatorPill, MediaCountLabel },
       stubs: { UiBaseIcon: true, NuxtLink: { props: ['to'], template: '<a :href="to"><slot /></a>' } },
     },
   });
 }
 
 describe('main view', () => {
-  test('lists each filter as the key to type, in its colour, with what it does', () => {
+  test('grammar suggestions show the pattern, level and meaning and can be picked', async () => {
+    const item = {
+      kind: 'grammar' as const,
+      id: 'search-grammar-nagara',
+      locked: false,
+      point: point('nagara', { pattern: '〜ながら', meaning: 'while doing' }),
+    };
+    const wrapper = render({ term: 'nagara', suggestions: [item], filterOptions: [] });
+    const row = wrapper.get('[data-testid="search-suggestion-grammar"]');
+    expect(row.text()).toContain('〜ながらN5while doing');
+    await row.trigger('click');
+    expect(wrapper.emitted('select-suggestion')?.[0]).toEqual([item]);
+  });
+
+  test('shows word readings, meanings and clickable cover art before filters', async () => {
+    const wrapper = render({
+      term: 'death',
+      suggestions: [
+        { kind: 'word', id: 'w', word: { headword: '死', reading: 'し', gloss: 'death', jlpt: 'N3' } },
+        {
+          kind: 'media',
+          id: 'm',
+          title: 'Death Note',
+          category: 'Anime',
+          media: {
+            nameJa: 'デスノート',
+            nameRomaji: 'Death Note',
+            nameEn: 'Death Note',
+            coverUrl: '/cover.jpg',
+            publicId: 'dn',
+            slug: 'death-note',
+            seasonYear: 2006,
+            episodeCount: 37,
+            airingFormat: 'TV',
+            category: 'ANIME',
+          },
+        },
+      ],
+    });
+    const rows = wrapper.findAll('[role="option"]');
+    expect(rows[0]?.text()).toContain('死しN3death');
+    expect(rows[1]?.text()).toContain('2006');
+    expect(rows[1]?.text()).toContain('animeList.episodeCount37');
+    expect(wrapper.text()).toContain('searchSuggestions.allMedia');
+    expect(wrapper.find('[data-testid="search-sentences"]').exists()).toBe(false);
+    expect(rows[1]?.get('img').attributes('src')).toBe('/cover.jpg');
+    await rows[1]?.trigger('click');
+    expect(wrapper.emitted('select-suggestion')?.[0]?.[0]).toMatchObject({ id: 'm' });
+  });
+
+  test('aligns the colored operator before each filter name and explanation', () => {
     const wrapper = render();
 
     const rows = wrapper.findAll('[data-testid^="search-filter-option-"]');
@@ -62,8 +114,10 @@ describe('main view', () => {
     const exact = wrapper.get('[data-testid="search-filter-option-exact"]');
     expect(exact.text()).toContain('searchFilters.exactTitle');
     expect(exact.get('[data-operator]').attributes('style')).toContain('--op');
-    // A row is its key and its title: no sentence under it unless it carries state.
-    expect(exact.text()).toBe('exact:searchFilters.exactTitle');
+    for (const row of rows) {
+      const kind = row.get('[data-operator]').attributes('data-operator');
+      expect(row.text()).toBe(`${kind}:searchFilters.${kind}TitlesearchFilters.${kind}Description`);
+    }
   });
 
   test('an applied filter is marked', () => {
@@ -446,4 +500,80 @@ describe('a word belonging to its grammar filter', () => {
     expect(render(props).get('[data-testid="search-grammar-apply"]').attributes('disabled')).toBeDefined();
     expect(render(props).get('[role="alert"]').text()).toContain('searchFilters.grammarWordInvalid');
   });
+});
+
+test('shows usage and only offers Plus once the free searches are spent', async () => {
+  const wrapper = render({
+    filterOptions: [],
+    grammarQuota: { remaining: 2, total: 5 },
+    suggestions: [
+      { kind: 'grammar', id: 'a', point: point('a'), locked: false },
+      { kind: 'grammar', id: 'b', point: point('b'), locked: true },
+    ],
+  });
+  expect(wrapper.get('[data-testid="grammar-quota"]').text()).toContain('grammarRemaining');
+  expect(wrapper.find('a[href="/plus"]').exists()).toBe(false);
+  await wrapper.setProps({ grammarQuota: { remaining: 0, total: 5 } });
+  expect(wrapper.get('a[href="/plus"]').text()).toContain('grammarComboSeePatreon');
+  expect(wrapper.get('[role="status"]').text()).toContain('grammarDailyLimit');
+  expect(wrapper.get('[role="status"]').text()).toContain('grammarRepeatHint');
+  expect(wrapper.findAll('[data-testid="grammar-limit"]')).toHaveLength(1);
+  await wrapper.get('a[href="/plus"]').trigger('click');
+  expect(wrapper.emitted('limit-cta')).toEqual([['suggestions']]);
+  expect(wrapper.get('#a').text()).toContain('grammarReusable');
+  expect(wrapper.get('#b').text()).not.toContain('grammarReusable');
+});
+
+test('only counts a visible limit, including a picker that runs out while open', async () => {
+  const callbacks = new Map<Element, (ratio: number) => void>();
+  const original = window.IntersectionObserver;
+  class Observer {
+    constructor(private callback: IntersectionObserverCallback) {}
+    observe(target: Element) {
+      callbacks.set(target, (ratio) =>
+        this.callback(
+          [{ target, isIntersecting: ratio > 0, intersectionRatio: ratio } as IntersectionObserverEntry],
+          this as unknown as IntersectionObserver,
+        ),
+      );
+    }
+    disconnect() {
+      callbacks.clear();
+    }
+  }
+  vi.stubGlobal('IntersectionObserver', Observer);
+  const wrapper = render({
+    filterOptions: [],
+    grammarQuota: { remaining: 0, total: 5 },
+    suggestions: [{ kind: 'grammar', id: 'a', point: point('a'), locked: true }],
+  });
+  try {
+    await flushPromises();
+    const rowVisible = callbacks.get(wrapper.get('#a').element);
+    rowVisible?.(0.1);
+    expect(wrapper.emitted('suggestion-visible')).toBeUndefined();
+    rowVisible?.(0.5);
+    expect(wrapper.emitted('suggestion-visible')).toEqual([['grammar']]);
+    const notify = callbacks.get(wrapper.get('[data-testid="grammar-limit"]').element);
+    expect(notify).toBeDefined();
+    notify?.(0.25);
+    expect(wrapper.emitted('limit-visible')).toBeUndefined();
+    notify?.(0.5);
+    expect(wrapper.emitted('limit-visible')).toEqual([['suggestions']]);
+    await wrapper.setProps({ mode: 'grammar', grammarComboGate: 'trial-available', grammarPoints: [point('a')] });
+    await flushPromises();
+    expect(callbacks.size).toBe(0);
+    await wrapper.setProps({ grammarComboGate: 'locked-patreon', lockedGrammarSlugs: ['a'] });
+    await flushPromises();
+    callbacks.get(wrapper.get('[data-testid="search-grammar-combo-gate"]').element)?.(1);
+    expect(wrapper.emitted('limit-visible')).toEqual([['suggestions'], ['picker']]);
+    await wrapper.get('[data-testid="search-grammar-item"]').trigger('click');
+    await wrapper.get('[data-testid="search-grammar-item"]').trigger('click');
+    expect(wrapper.emitted('locked-point')).toHaveLength(1);
+    await wrapper.get('[data-testid="search-grammar-combo-patreon"]').trigger('click');
+    expect(wrapper.emitted('limit-cta')).toEqual([['picker']]);
+  } finally {
+    wrapper.unmount();
+    vi.stubGlobal('IntersectionObserver', original);
+  }
 });

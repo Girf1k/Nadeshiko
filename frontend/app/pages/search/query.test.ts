@@ -265,15 +265,30 @@ describe('what the page tells crawlers', () => {
     });
   });
 
-  // Word x title x episode is a combinatorial URL space Google crawls and drops; the unscoped word
-  // page and the episode page are the ones meant to rank.
+  // Filtered search URLs are a combinatorial URL space Google crawls and drops; the unscoped word
+  // page and the media/episode pages are the ones meant to rank.
   test.each([
-    { label: 'scoped to a title', query: { media: 'm1' }, rule: 'noindex, follow' },
-    { label: 'scoped to an episode', query: { media: 'm1', episode: '3' }, rule: 'noindex, follow' },
-    { label: 'with only a category', query: { category: 'anime' }, rule: undefined },
-  ])('a word search $label', async ({ query, rule }) => {
+    { label: 'scoped to a title', path: '/en/search/cat', query: { media: 'm1' }, rule: 'noindex, follow' },
+    {
+      label: 'scoped to an episode',
+      path: '/en/search/cat',
+      query: { media: 'm1', episode: '3' },
+      rule: 'noindex, follow',
+    },
+    { label: 'filtered by category', path: '/en/search/cat', query: { category: 'anime' }, rule: 'noindex, follow' },
+    { label: 'sorted explicitly', path: '/en/search/cat', query: { sort: 'random' }, rule: 'noindex, follow' },
+    { label: 'filtered by match mode', path: '/en/search/cat', query: { match: 'contains' }, rule: 'noindex, follow' },
+    { label: 'filtered by grammar', path: '/en/search/cat', query: { grammar: 'te-iru' }, rule: 'noindex, follow' },
+    { label: 'filtered by length', path: '/en/search/cat', query: { len: '5-20' }, rule: 'noindex, follow' },
+    {
+      label: 'bare search with category filter',
+      path: '/en/search',
+      query: { category: 'anime' },
+      rule: 'noindex, follow',
+    },
+  ])('a search $label', async ({ path, query, rule }) => {
     vi.stubGlobal('useI18n', () => mediaMetaI18n);
-    await render(hits(12), '/en/search/cat', query);
+    await render(hits(12), path, query);
 
     expect(capturedRobots).toEqual([rule]);
   });

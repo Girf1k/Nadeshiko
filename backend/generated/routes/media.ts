@@ -411,6 +411,7 @@ export type GetEpisodeWordsResponder = {
     durationMs: number;
     episode: number;
     segments: number;
+    tokenCount?: number | null;
     unlisted: {
       count: number;
       id: number;
@@ -428,8 +429,10 @@ export type GetEpisodeWordsResponder = {
       gloss: string | null;
       headword: string;
       id: number;
+      jlpt?: number | null;
       kana: boolean;
       name: boolean;
+      pos?: string[];
       reading: string | null;
       segments: string[];
       seriesEpisodes: number;
@@ -563,6 +566,10 @@ export function createMediaRouter(
     take: z.coerce.number().min(1).max(40).optional().default(20),
     cursor: z.string().optional(),
     category: z.enum(['ANIME', 'JDRAMA', 'YOUTUBE', 'AUDIOBOOK']).optional(),
+    genre: z.string().optional(),
+    year: z.coerce.number().min(1).max(9999).optional(),
+    season: z.string().optional(),
+    format: z.string().optional(),
     query: z.string().optional(),
   });
 
@@ -1639,9 +1646,12 @@ export function createMediaRouter(
               times: z.array(z.coerce.number()),
               segments: z.array(z.string()),
               firstEpisode: z.coerce.number(),
+              jlpt: z.coerce.number().nullable().optional(),
+              pos: z.array(z.string()).optional(),
               seriesEpisodes: z.coerce.number(),
             }),
           ),
+          tokenCount: z.coerce.number().nullable().optional(),
           unlisted: z.array(z.object({ id: z.coerce.number(), count: z.coerce.number() })),
         }),
       ],
@@ -1670,6 +1680,7 @@ export function createMediaRouter(
               durationMs: number;
               episode: number;
               segments: number;
+              tokenCount?: number | null;
               unlisted: {
                 count: number;
                 id: number;
@@ -1687,8 +1698,10 @@ export function createMediaRouter(
                 gloss: string | null;
                 headword: string;
                 id: number;
+                jlpt?: number | null;
                 kana: boolean;
                 name: boolean;
+                pos?: string[];
                 reading: string | null;
                 segments: string[];
                 seriesEpisodes: number;

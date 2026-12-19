@@ -1223,6 +1223,9 @@ export const s_MediaSummary = z.object({
   nameEn: z.string().min(1),
   coverUrl: z.string().min(1),
   category: s_Category,
+  seasonYear: z.coerce.number().optional(),
+  airingFormat: z.string().optional(),
+  episodeCount: z.coerce.number().optional(),
 });
 
 export const s_MediaUpdateRequest = z.object({
@@ -1309,6 +1312,9 @@ export const s_Segment = z.object({
   textJa: z.object({
     content: z.string().min(1).max(500),
     highlight: z.string().min(1).nullable(),
+    matchSpans: z
+      .array(z.object({ b: z.coerce.number().min(0), e: z.coerce.number().min(1), kind: z.enum(['word', 'grammar']) }))
+      .optional(),
     tokens: z.array(s_Token).nullable(),
   }),
   textEn: z.object({
@@ -1562,6 +1568,14 @@ export const s_MediaListResponse = z.object({
   media: z.array(s_Media),
   pagination: s_CursorPagination,
   stats: s_MediaGlobalStats,
+  filters: z
+    .object({
+      genres: z.array(z.string()),
+      years: z.array(z.coerce.number()),
+      seasons: z.array(z.string()),
+      formats: z.array(z.string()),
+    })
+    .optional(),
 });
 
 export const s_Report = z.object({

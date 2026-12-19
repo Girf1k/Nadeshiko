@@ -24,7 +24,6 @@ defineEmits<{ toggle: [] }>();
   >
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
       <span>
-        <!-- biome-ignore lint/a11y/noHeaderScope: vue-i18n scope, not a table header -->
         <i18n-t scope="global" keypath="searchContainer.containsActive" tag="span">
           <template #query><span lang="ja" class="font-semibold text-white">{{ query }}</span></template>
         </i18n-t>

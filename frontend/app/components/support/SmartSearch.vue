@@ -7,7 +7,10 @@
  * reduced motion). Sentences, frames and counts are real, for a reader who knows JLPT N5, N4 and the 1.5k starter set.
  * "All" counts what the four levels hold together.
  */
-const { t } = useI18n();
+const { t, locale } = useI18n();
+// The gloss translates the Japanese line above it into the reader's language. In Japanese it would only restate that
+// line, so a Japanese reader sees the line and its show.
+const showGloss = computed(() => locale.value !== 'ja');
 const { prefersReducedMotion } = useMotionPreference();
 
 type Level = 0 | 1 | 2 | 3;
@@ -249,7 +252,6 @@ onBeforeUnmount(() => {
 
 <template>
   <section id="smart-search" class="supporters-band scroll-mt-16" data-testid="support-smart-search">
-    <!-- biome-ignore lint/a11y/noHeaderScope: vue-i18n scope, not a table header -->
     <i18n-t keypath="support.smartSearch.headline" tag="h2" scope="global" data-reveal class="text-center text-3xl font-bold leading-tight tracking-[-0.03em] text-ink md:text-[2.6rem]">
       <template #accent>
         <span class="text-brand">{{ t('support.smartSearch.headlineAccent') }}</span>
@@ -343,8 +345,11 @@ onBeforeUnmount(() => {
                 <span v-for="(part, j) in item.parts" :key="j" :class="part.isNew ? 'demo-new' : undefined">{{ part.text }}</span>
               </p>
               <p class="mt-0.5 text-[13px] leading-snug text-ink-muted">
-                {{ t(`support.smartSearch.demo.${item.id}`) }}
-                <span class="text-ink-faint">· {{ item.show }}</span>
+                <template v-if="showGloss">
+                  <span data-testid="support-smart-search-gloss">{{ t(`support.smartSearch.demo.${item.id}`) }}</span>
+                  <span class="text-ink-faint"> · {{ item.show }}</span>
+                </template>
+                <span v-else class="text-ink-faint">{{ item.show }}</span>
               </p>
             </div>
             <span class="mt-1 shrink-0 self-start rounded border border-hairline px-1.5 py-0.5 text-xs leading-none text-ink-muted tabular-nums">i+{{ item.level }}</span>

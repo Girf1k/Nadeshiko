@@ -1,9 +1,15 @@
 import type { Request, Response } from 'express';
 import type { z } from 'zod/v4';
+import { isSmartSearchFilterAllowed } from '@brigadasos/nadeshiko-shared/smartSearchAccess';
 import { s_SearchRequest } from 'generated/schemas';
 import { AppDataSource } from '@config/database';
 import { logger } from '@config/log';
 import { Media } from '@app/models';
+import {
+  computeEpisodeImpact,
+  getFirstRatedEpisodeNumber,
+  loadEpisodeSentenceProfiles,
+} from '@app/services/media/episodeImpact';
 import { type EpisodeComprehensionStats, SegmentDocument } from '@app/services/search/SegmentDocument';
 import {
   buildComprehensionFilterClause,
@@ -554,11 +560,66 @@ export async function getMediaComprehension(req: Request, res: Response): Promis
   res.json({ media: result, revision: vocab.revision });
 }
 
+interface EpisodeComprehensionTotals {
+  totalRated: number;
+  i0Count: number;
+  i1Count: number;
+  i2Count: number;
+}
+
+type EpisodeComprehensionPayload =
+  | EpisodeComprehensionStats
+  | (Omit<EpisodeComprehensionStats, 'i0Count' | 'i1Count' | 'i2Count'> & {
+      i0Count: null;
+      i1Count: null;
+      i2Count: null;
+      locked: true;
+    });
+
+const EMPTY_EPISODE_TOTALS: EpisodeComprehensionTotals = { totalRated: 0, i0Count: 0, i1Count: 0, i2Count: 0 };
+
+/**
+ * Whole-title totals and the first rated episode stay free so readers can check title fit and try i+N on episode 1.
+ * Later episodes keep `knownWordPct` and word counts for the episode table while redacting i+N counts until Plus.
+ */
+function buildEpisodeComprehensionPayload(
+  episodes: Record<string, EpisodeComprehensionStats>,
+  unlimited: boolean,
+): { episodes: Record<string, EpisodeComprehensionPayload>; totals: EpisodeComprehensionTotals } {
+  const totals: EpisodeComprehensionTotals = { totalRated: 0, i0Count: 0, i1Count: 0, i2Count: 0 };
+  let firstRatedKey: string | null = null;
+  let firstRatedNum = Number.POSITIVE_INFINITY;
+  for (const [key, stats] of Object.entries(episodes)) {
+    totals.totalRated += stats.totalRated;
+    totals.i0Count += stats.i0Count;
+    totals.i1Count += stats.i1Count;
+    totals.i2Count += stats.i2Count;
+    if (stats.totalRated > 0) {
+      const num = Number(key);
+      if (Number.isFinite(num) && num < firstRatedNum) {
+        firstRatedNum = num;
+        firstRatedKey = key;
+      }
+    }
+  }
+  if (unlimited) return { episodes, totals };
+  const masked: Record<string, EpisodeComprehensionPayload> = {};
+  for (const [key, stats] of Object.entries(episodes)) {
+    if (stats.totalRated === 0 || key === firstRatedKey) {
+      masked[key] = stats;
+    } else {
+      const { i0Count: _i0, i1Count: _i1, i2Count: _i2, ...rest } = stats;
+      masked[key] = { ...rest, i0Count: null, i1Count: null, i2Count: null, locked: true };
+    }
+  }
+  return { episodes: masked, totals };
+}
+
 const episodeCompCache = new Map<string, { value: Record<string, EpisodeComprehensionStats>; expiresAt: number }>();
 
 /**
- * Per-episode comprehension for one title (`% known words`, i+0 / i+1 / i+2 counts), keyed by episode number. Cached
- * per `(user, revision, title)` like the title stats.
+ * Per-episode comprehension for one title (`% known words`, i+0 / i+1 / i+2 counts), keyed by episode number, plus
+ * whole-title totals. Cached unmasked per `(user, revision, title)` and filtered against Plus access on every read.
  */
 export async function getMediaEpisodeComprehension(req: Request, res: Response): Promise<void> {
   const user = req.user;
@@ -572,11 +633,15 @@ export async function getMediaEpisodeComprehension(req: Request, res: Response):
     return;
   }
 
-  const vocab = await getCachedUserVocabulary(AppDataSource, user.id, user.vocabularyRevision ?? 0);
+  const [access, vocab] = await Promise.all([
+    resolveUserSmartSearchAccess(user),
+    getCachedUserVocabulary(AppDataSource, user.id, user.vocabularyRevision ?? 0),
+  ]);
+  const unlimited = isSmartSearchFilterAllowed(access);
   const cacheKey = `${user.id}:${vocab.revision}:${publicId}`;
   const hit = episodeCompCache.get(cacheKey);
   if (hit && hit.expiresAt > Date.now()) {
-    res.json({ episodes: hit.value, revision: vocab.revision });
+    res.json({ ...buildEpisodeComprehensionPayload(hit.value, unlimited), revision: vocab.revision });
     return;
   }
 
@@ -585,7 +650,7 @@ export async function getMediaEpisodeComprehension(req: Request, res: Response):
     .where('m.publicId = :pid', { pid: publicId })
     .getOne();
   if (!media) {
-    res.json({ episodes: {}, revision: vocab.revision });
+    res.json({ episodes: {}, totals: EMPTY_EPISODE_TOTALS, revision: vocab.revision });
     return;
   }
 
@@ -613,5 +678,68 @@ export async function getMediaEpisodeComprehension(req: Request, res: Response):
     if (oldest !== undefined) episodeCompCache.delete(oldest);
   }
 
-  res.json({ episodes, revision: vocab.revision });
+  res.json({ ...buildEpisodeComprehensionPayload(episodes, unlimited), revision: vocab.revision });
+}
+
+/**
+ * Greedy sentence-unlock order, projection curve (greedy vs frequency), and milestones for one episode.
+ * Follows the same Opción A rule as `getMediaEpisodeComprehension`: the first rated episode is a free sample,
+ * later episodes return `{ locked: true }` for free readers without loading or leaking sentence profiles.
+ */
+export async function getMediaEpisodeImpact(req: Request, res: Response): Promise<void> {
+  const user = req.user;
+  if (!user) {
+    res.status(401).json({ code: 'UNAUTHORIZED', detail: 'Sign in required.' });
+    return;
+  }
+  const body = req.body as { mediaPublicId?: unknown; episode?: unknown } | undefined;
+  const publicId = typeof body?.mediaPublicId === 'string' ? body.mediaPublicId.trim() : '';
+  const episode = typeof body?.episode === 'number' ? body.episode : Number(body?.episode);
+  if (!publicId || !Number.isInteger(episode) || episode < 0) {
+    res
+      .status(400)
+      .json({ code: 'INVALID_REQUEST', detail: 'mediaPublicId and non-negative integer episode are required.' });
+    return;
+  }
+
+  const [access, vocab, media] = await Promise.all([
+    resolveUserSmartSearchAccess(user),
+    getCachedUserVocabulary(AppDataSource, user.id, user.vocabularyRevision ?? 0),
+    Media.createQueryBuilder('m').select(['m.id', 'm.publicId']).where('m.publicId = :pid', { pid: publicId }).getOne(),
+  ]);
+
+  if (!media) {
+    res.json({
+      locked: false,
+      isSample: false,
+      totalRated: 0,
+      readable: 0,
+      unknownWords: 0,
+      learnNext: [],
+      projection: [],
+      milestones: [],
+      revision: vocab.revision,
+    });
+    return;
+  }
+
+  const unlimited = isSmartSearchFilterAllowed(access);
+  let isSample = false;
+  if (!unlimited) {
+    const firstEpisode = await getFirstRatedEpisodeNumber(media.id);
+    if (firstEpisode === null || episode !== firstEpisode) {
+      res.json({ locked: true, isSample: false, revision: vocab.revision });
+      return;
+    }
+    isSample = true;
+  }
+
+  const slot = await smartSearchSemaphore.run(() => loadEpisodeSentenceProfiles(media.id, episode));
+  if (slot.busy) {
+    res.status(503).json({ code: 'SMART_SEARCH_BUSY', detail: 'Smart Search is busy; try again shortly.' });
+    return;
+  }
+
+  const impact = computeEpisodeImpact(slot.value, vocab.knownSet, new Set(vocab.ignoredIds));
+  res.json({ locked: false, isSample, ...impact, revision: vocab.revision });
 }

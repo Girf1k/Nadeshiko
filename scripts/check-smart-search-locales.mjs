@@ -6,6 +6,9 @@
  * and left as English in ja, id, pt-BR, zh-CN, and zh-Hant. `comprehensionFilter.off` ("Off")
  * was English in every locale, including Spanish. Key parity does not catch that.
  *
+ * 4e31d1f4 copied the supporters-page sentence glosses (`support.smartSearch.demo`) into ja.json
+ * as the English sentence. es, id, pt-BR, zh-CN, and zh-Hant were translated in that same commit.
+ *
  * `vocabulary.startTrial` and `vocabulary.trialDaysLeft` are part of the check when they exist.
  * #722 deletes them (Patreon owns the trial). A translation has to keep the same `{placeholders}`.
  */
@@ -49,7 +52,10 @@ export function placeholders(text) {
  */
 export function isSmartSearchCopy(key) {
   return (
-    key === 'vocabulary.startTrial' || key === 'vocabulary.trialDaysLeft' || key.startsWith('comprehensionFilter.')
+    key === 'vocabulary.startTrial' ||
+    key === 'vocabulary.trialDaysLeft' ||
+    key.startsWith('comprehensionFilter.') ||
+    key.startsWith('support.smartSearch.demo.')
   );
 }
 
@@ -71,10 +77,10 @@ export function copiedSmartSearchCopy(flat) {
         continue;
       }
       if (value === en) {
-        errors.push(
-          `${locale}.json ${key} is still the English sentence (${JSON.stringify(en)}). ` +
-            'On 96a57536 ja, id, pt-BR, zh-CN, and zh-Hant copied the filter and trial copy, and every locale left "Off" in English.',
-        );
+        const why = key.startsWith('support.smartSearch.demo.')
+          ? 'Translate the supporters demo gloss. 4e31d1f4 copied this English sentence into ja.json; es, id, pt-BR, zh-CN, and zh-Hant were already translated.'
+          : 'On 96a57536 ja, id, pt-BR, zh-CN, and zh-Hant copied the filter and trial copy, and every locale left "Off" in English.';
+        errors.push(`${locale}.json ${key} is still the English sentence (${JSON.stringify(en)}). ${why}`);
         continue;
       }
       if (

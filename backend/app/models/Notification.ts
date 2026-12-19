@@ -3,12 +3,7 @@ import type { User } from './User';
 
 /** What the bell can say. Each kind is declared in `notificationRegistry`. */
 export type NotificationKind =
-  | 'word-available'
-  | 'word-digest'
-  | 'request-update'
-  | 'report-resolved'
-  | 'site-announcement'
-  | 'admin-message';
+  'word-available' | 'word-digest' | 'request-update' | 'report-resolved' | 'site-announcement' | 'admin-message';
 
 /**
  * One entry in a reader's notification centre (task 52). The payload is whatever the site needs to draw it (words,

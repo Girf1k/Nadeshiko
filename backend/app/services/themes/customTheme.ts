@@ -1,6 +1,8 @@
 import { AccessDeniedError } from '@app/errors';
 import { PATREON_QUOTA_STALE_MS, PatreonConnection } from '@app/models';
 import { type User, type UserPreferences, UserRoleType } from '@app/models/User';
+import { getActiveTierPreview, isPreviewTierPatron } from '@app/services/admin/tierPreview';
+import { loadAssignedAndPatreonTiers } from '@app/services/quota/effectiveQuota';
 
 /**
  * Custom themes are a patron perk: any paid Patreon tier (`PatreonConnection.active`), or an admin, which is how a
@@ -12,6 +14,10 @@ import { type User, type UserPreferences, UserRoleType } from '@app/models/User'
  * counting, so a revoked grant or stopped workers cannot leave the perk on forever.
  */
 export async function canUseCustomTheme(user: Pick<User, 'id' | 'role'>): Promise<boolean> {
+  if (getActiveTierPreview(user)) {
+    const { assignedTier, patreonTier } = await loadAssignedAndPatreonTiers(user);
+    return isPreviewTierPatron(patreonTier ?? assignedTier);
+  }
   if (user.role === UserRoleType.ADMIN) return true;
   return isCurrentPatron(await PatreonConnection.findOneBy({ userId: user.id }));
 }

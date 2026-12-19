@@ -34,7 +34,63 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Promoting a commit that main already took through staging needs no second
+  # staging pass: `verify-staging-e2e.yml` accepts any staging run of the SHA
+  # in which both deploys and E2E passed. This run starts only after main's
+  # (same concurrency group), so its evidence is already settled. Skipping
+  # `changes` and `checks` skips everything after them. A hotfix pushed
+  # straight to production has no such run and goes through staging in full.
+  #
+  # No job-level `if` on purpose: a skipped job makes GitHub skip every job
+  # downstream of it, even through jobs with their own `if`, so a skipped
+  # `evidence` would stop main's staging release. The script decides instead.
+  evidence:
+    runs-on: ubuntu-latest
+    outputs:
+      verified: ${{ steps.find.outputs.verified }}
+    steps:
+      - name: Find a staging run that already verified this commit
+        id: find
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        with:
+          script: |
+            if (context.eventName !== 'push' || context.ref !== 'refs/heads/production') {
+              core.setOutput('verified', 'false');
+              return;
+            }
+            const requiredJobs = ['deploy-backend', 'deploy-frontend', 'e2e'];
+            const { data } = await github.rest.actions.listWorkflowRuns({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              workflow_id: 'staging-release.yml',
+              head_sha: context.sha,
+              status: 'completed',
+              per_page: 20,
+            });
+
+            for (const run of data.workflow_runs) {
+              if (run.id === context.runId) continue;
+              const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRun, {
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                run_id: run.id,
+                filter: 'latest',
+                per_page: 100,
+              });
+              const verified = requiredJobs.every((name) =>
+                jobs.some((job) => job.name === name && job.conclusion === 'success'),
+              );
+              if (verified) {
+                core.notice(`Staging already verified ${context.sha} in ${run.html_url}; nothing to redeploy.`);
+                core.setOutput('verified', 'true');
+                return;
+              }
+            }
+            core.setOutput('verified', 'false');
+
   changes:
+    needs: evidence
+    if: needs.evidence.outputs.verified != 'true'
     runs-on: ubuntu-latest
     outputs:
       backend: ${{ steps.filter.outputs.backend }}
@@ -134,6 +190,8 @@ jobs:
               - 'backend/docs/generated/openapi-sdk.yaml'
 
   checks:
+    needs: evidence
+    if: needs.evidence.outputs.verified != 'true'
     uses: ./.github/workflows/checks.yml
     with:
       ref: ${{ github.sha }}
@@ -473,50 +531,29 @@ jobs:
           echo "::add-mask::${E2E_CI_BYPASS_SECRET}"
           echo "E2E_CI_BYPASS_SECRET=${E2E_CI_BYPASS_SECRET}" >> "$GITHUB_ENV"
 
-      # ONE setup-node, not two. There were two, and the second -- pinning
-      # node-version to a literal '22' with no `cache` -- silently won, so the
-      # suite ran on whatever '22' resolved to rather than on NODE_VERSION, and
-      # the npm cache configured by the first was set up for a Node that was then
-      # replaced. Deleting the second is what makes the pin above true.
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+      # The same cached install the checks use (it pins NODE_VERSION once; a
+      # second setup-node pinning a literal '22' once silently won here). The
+      # suite needs nothing Nuxt generates, so `--ignore-scripts` is fine.
+      - name: Set up the workspace
+        uses: ./.github/actions/setup-workspace
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: npm
 
-      - name: Install dependencies
-        run: npm ci
+      # The suite drives the runner image's Google Chrome: playwright.config.ts
+      # picks /usr/bin/google-chrome whenever it exists, and smoke runs only the
+      # Chromium projects. Downloading Playwright's own Chromium and its apt
+      # dependencies therefore installed a browser nothing launched, and the apt
+      # step depended on the Ubuntu mirror: usually 27s, once 357s. A runner
+      # image without Chrome falls back to the old install, with a warning.
+      - name: Use the runner's Google Chrome
         working-directory: frontend
-
-      # Split out from the install, and cached, because it was the larger half of
-      # a 59s step and none of it changes between runs: Chromium is ~130MB
-      # downloaded fresh every time for a browser pinned by the lockfile. Keyed on
-      # the version Playwright itself reports, so a dependency bump invalidates it
-      # automatically and a stale browser can never be paired with a new client.
-      - name: Resolve the Playwright version
-        id: playwright
-        run: echo "version=$(npx playwright --version | sed 's/Version //')" >> "$GITHUB_OUTPUT"
-        working-directory: frontend
-
-      - name: Cache the Playwright browser
-        id: playwright-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-chromium-${{ runner.os }}-${{ steps.playwright.outputs.version }}
-
-      - name: Install the Playwright browser
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps chromium
-        working-directory: frontend
-
-      # The cache holds the browser, not the apt packages it links against, and
-      # those live outside any path a cache can carry. Cheap on a hit -- the
-      # runner image already ships most of them -- but not free, and skipping it
-      # would fail at launch rather than at install.
-      - name: Install the Playwright system dependencies
-        if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: npx playwright install-deps chromium
-        working-directory: frontend
+        run: |
+          if command -v google-chrome >/dev/null; then
+            google-chrome --version
+          else
+            echo "::warning::The runner image has no Google Chrome; installing Playwright's Chromium."
+            npx playwright install --with-deps chromium
+          fi
 
       - name: Run E2E tests
         run: bash scripts/run-e2e.sh staging

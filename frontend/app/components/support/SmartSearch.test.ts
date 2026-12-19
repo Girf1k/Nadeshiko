@@ -3,9 +3,10 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { describe, expect, test, vi } from 'vitest';
 import { ref } from 'vue';
 
+const locale = ref('en');
 vi.stubGlobal('useI18n', () => ({
   t: (k: string, p?: Record<string, unknown>) => (p ? `${k}(${JSON.stringify(p)})` : k),
-  locale: ref('en'),
+  locale,
 }));
 const capture = vi.fn();
 vi.stubGlobal('usePostHog', () => ({ capture }));
@@ -141,6 +142,29 @@ describe('SupportSmartSearch', () => {
         expect(marks(row).some((mark) => mark.includes('勇気'))).toBe(true);
         frameOk(row);
       }
+    }
+  });
+
+  test('glosses each sentence, but not in Japanese, where the gloss would repeat the line', async () => {
+    const wrapper = mountSection();
+    await flushPromises();
+    for (const row of rows(wrapper)) {
+      expect(row.get('[data-testid="support-smart-search-gloss"]').text()).toMatch(/^support\.smartSearch\.demo\.\w+$/);
+    }
+
+    locale.value = 'ja';
+    try {
+      const ja = mountSection();
+      await flushPromises();
+      expect(rows(ja)).toHaveLength(3);
+      for (const row of rows(ja)) {
+        expect(row.find('[data-testid="support-smart-search-gloss"]').exists()).toBe(false);
+        expect(row.text()).not.toContain('support.smartSearch.demo.');
+        expect(row.text()).not.toContain('·');
+        expect(row.text()).toMatch(/Bocchi the Rock!|Cyberpunk|Hinamatsuri|Death Note|Suzume|17\.3/);
+      }
+    } finally {
+      locale.value = 'en';
     }
   });
 });

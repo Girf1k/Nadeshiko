@@ -28,15 +28,7 @@ export const NAME_TO_VOCAB_STATE: Readonly<Record<VocabStateName, VocabStateCode
 };
 
 export type VocabSourceName =
-  | 'manual'
-  | 'word_set'
-  | 'frequency'
-  | 'anki'
-  | 'jiten'
-  | 'jpdb'
-  | 'wanikani'
-  | 'text'
-  | 'export';
+  'manual' | 'word_set' | 'frequency' | 'anki' | 'jiten' | 'jpdb' | 'wanikani' | 'text' | 'export';
 
 export type WordSetStateCode = typeof VOCAB_STATE.KNOWN | typeof VOCAB_STATE.IGNORED;
 

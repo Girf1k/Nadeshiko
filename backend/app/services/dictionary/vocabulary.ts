@@ -41,7 +41,7 @@ export function glossSummary(glosses: Array<{ text: string }> | null): string | 
 
 /** The spelling, reading, furigana, meaning and rank query shared by the JLPT lists and the episode word lists.
  * `wordsCte` selects the `word_id`s to describe; `$2` is the sense language. Names keep their kana-only spellings. */
-function summarySql(wordsCte: string, orderBy: string): string {
+function summarySql(wordsCte: string, orderBy: string, episode = false): string {
   return `WITH picked AS (${wordsCte}), words AS (
        SELECT p.word_id, w.source,
               (SELECT f.text FROM dict.form f WHERE f.word_id = p.word_id AND NOT f.kana AND f.active
@@ -76,7 +76,14 @@ function summarySql(wordsCte: string, orderBy: string): string {
               (SELECT se.glosses FROM dict.sense se WHERE se.word_id = s.word_id AND se.lang = $2 ORDER BY se.idx LIMIT 1),
               (SELECT se.glosses FROM dict.sense se WHERE se.word_id = s.word_id AND se.lang = 'eng' ORDER BY se.idx LIMIT 1)
             ) AS glosses,
-            fr.rank
+            fr.rank${
+              episode
+                ? `,
+            (SELECT j.level FROM dict.jlpt j WHERE j.word_id = s.word_id) AS jlpt,
+            ARRAY(SELECT DISTINCT tag FROM dict.sense se CROSS JOIN LATERAL unnest(se.pos) AS tag
+                  WHERE se.word_id = s.word_id AND se.lang = 'eng' ORDER BY tag) AS pos`
+                : ''
+            }
        FROM shown s
        LEFT JOIN dict.frequency fr ON fr.word_id = s.word_id
       ORDER BY ${orderBy}`;
@@ -110,6 +117,8 @@ export async function jlptVocabulary(
 
 /** A word as a word list shows it, keyed by its dictionary id. */
 export interface WordSummary extends Omit<VocabularyWord, 'id'> {
+  jlpt: number | null;
+  pos: string[];
   id: number;
   /** A JMnedict entry: a person's or place's name. */
   name: boolean;
@@ -123,8 +132,8 @@ export async function wordSummaries(
   locale: 'en' | 'es',
 ): Promise<WordSummary[]> {
   if (wordIds.length === 0) return [];
-  const rows: Array<VocabularyRow & { source: string }> = await dataSource.query(
-    summarySql(`SELECT unnest($1::int[]) AS word_id`, 's.word_id'),
+  const rows: Array<VocabularyRow & { source: string; jlpt: number | null; pos: string[] }> = await dataSource.query(
+    summarySql(`SELECT unnest($1::int[]) AS word_id`, 's.word_id', true),
     [[...new Set(wordIds)], senseLanguage(locale)],
   );
   return rows.map((row) => ({
@@ -134,6 +143,8 @@ export async function wordSummaries(
     furigana: row.furigana,
     gloss: glossSummary(row.glosses),
     frequency: row.rank,
+    jlpt: row.jlpt,
+    pos: row.pos,
     name: row.source === 'jmnedict',
   }));
 }

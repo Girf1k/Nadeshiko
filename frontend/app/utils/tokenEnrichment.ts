@@ -1,5 +1,28 @@
 import { toHiragana } from '#shared/utils/wordEntry';
 
+export type MatchSpan = { b: number; e: number; kind: 'word' | 'grammar' };
+
+/** Split only the displayed text, keeping dictionary tokens and ruby readings intact. */
+export function matchRuns(text: string, offset: number, spans: readonly MatchSpan[]) {
+  const cuts = new Set([offset, offset + text.length]);
+  for (const { b, e } of spans) {
+    if (b > offset && b < offset + text.length) cuts.add(b);
+    if (e > offset && e < offset + text.length) cuts.add(e);
+  }
+  const bounds = [...cuts].sort((a, b) => a - b);
+  return bounds.slice(1).map((end, i) => {
+    const start = bounds[i] ?? offset;
+    const hits = spans.filter((s) => s.b <= start && end <= s.e);
+    return {
+      text: text.slice(start - offset, end - offset),
+      classes: {
+        'nd-word-hit': hits.some((s) => s.kind === 'word'),
+        'nd-grammar-hit': hits.some((s) => s.kind === 'grammar'),
+      },
+    };
+  });
+}
+
 export interface SlimToken {
   s: string;
   d: string;

@@ -1,12 +1,10 @@
 <script setup lang="ts">
 import { mdiClose, mdiLockOutline } from '@mdi/js';
-import { OPERATOR_HUES, operatorLabel, type SearchOperatorKind } from '~/utils/searchPopover';
+import { OPERATOR_HUES, type SearchOperatorKind } from '~/utils/searchPopover';
 
 /**
- * An applied filter inside the search bar, read as one block: the key in its colour and bold, the value as plain
- * text, on a filled tile (`exact: 食べる`, `grammar: 〜ている`). The menu's pill for the same key wears the same
- * colour, so what was picked is visibly what is now applied. A ruled-out point reads `-grammar:` in Exclude's colour,
- * its value struck through.
+ * Applied filters use the menu's operator colors with localized titles. The underlying
+ * query, clipboard and editor keep the original operator syntax.
  *
  * Clicking the chip (not its ×) asks to edit it: the bar turns it back into the text it came from.
  *
@@ -15,6 +13,7 @@ import { OPERATOR_HUES, operatorLabel, type SearchOperatorKind } from '~/utils/s
  */
 const props = defineProps<{
   kind: SearchOperatorKind;
+  filterTitle: string;
   negated?: boolean;
   /** The value as the reader reads it: the phrase, the word, a grammar point's pattern. */
   label: string;
@@ -32,7 +31,7 @@ const emit = defineEmits<{ remove: []; edit: [] }>();
 
 <template>
   <span
-    class="group/chip inline-flex max-w-[16rem] shrink-0 items-center rounded-md bg-lift-strong text-sm leading-6 transition-colors hover:bg-[color-mix(in_srgb,var(--op)_18%,var(--lift-strong))]"
+    class="group/chip inline-flex max-w-[min(100%,20rem)] shrink-0 items-center rounded-md bg-[color-mix(in_srgb,var(--op)_12%,transparent)] ring-1 ring-inset ring-[color-mix(in_srgb,var(--op)_25%,transparent)] text-sm leading-6 transition-colors hover:bg-[color-mix(in_srgb,var(--op)_18%,var(--lift-strong))]"
     :style="{ '--op': OPERATOR_HUES[props.negated ? 'exclude' : props.kind] }"
     :data-operator="props.kind"
     :data-negated="props.negated || undefined"
@@ -56,8 +55,8 @@ const emit = defineEmits<{ remove: []; edit: [] }>();
         class="shrink-0 text-ink-faint"
         data-testid="search-chip-lock"
       />
-      <span class="shrink-0 font-semibold text-[color-mix(in_srgb,var(--op)_70%,var(--ink))]">
-        {{ operatorLabel(props.kind, props.negated) }}:
+      <span class="shrink-0 text-[13px] font-semibold text-[color-mix(in_srgb,var(--op)_70%,var(--ink))]">
+        {{ props.filterTitle }}{{ props.label ? ':' : '' }}
       </span>
       <span
         v-if="props.label"

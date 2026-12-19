@@ -1,0 +1,30 @@
+get:
+  tags: [User]
+  x-internal: true
+  operationId: getGrammarUsage
+  summary: Read today's grammar allowance without claiming a search
+  security:
+    - SessionCookie: []
+  responses:
+    "200":
+      description: Current account's grammar filters reusable today (UTC)
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [day, unlimited, limit, combos]
+            properties:
+              day:
+                type: string
+              unlimited:
+                type: boolean
+              limit:
+                type: integer
+              combos:
+                type: array
+                items:
+                  type: string
+    "401":
+      $ref: "../../components/responses/Unauthorized.yaml"
+    "403":
+      $ref: "../../components/responses/Forbidden.yaml"

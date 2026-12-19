@@ -127,6 +127,27 @@ afterEach(() => {
 });
 
 describe('reading the page’s state out of the URL', () => {
+  test('combines catalog filters and preserves them in the next page link', async () => {
+    route.query = { query: 'bocchi', category: 'ANIME', genre: 'Music', year: '2022', season: 'FALL', format: 'TV' };
+    const wrapper = await render([title('bocchi')], 'next');
+    expect(listMedia).toHaveBeenCalledWith(expect.objectContaining({ ...route.query, year: 2022 }));
+    const next = wrapper.findAll('a').find((link) => link.text().includes('mediaBrowse.nextPage'));
+    expect(JSON.parse(next!.attributes('data-to')!).query).toMatchObject({ ...route.query, cursor: 'next' });
+  });
+
+  test('removing a filter resets pagination while retaining the other filters', async () => {
+    route.query = { category: 'ANIME', year: '2022', cursor: 'next' };
+    const wrapper = await render();
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === '2022')!
+      .trigger('click');
+    const next = push.mock.calls.at(-1)?.[0].query;
+    expect(next.category).toBe('ANIME');
+    expect(next.year).toBeUndefined();
+    expect(next.cursor).toBeUndefined();
+  });
+
   test('defaults to the list', async () => {
     const wrapper = await render();
 
@@ -267,13 +288,26 @@ describe('paging', () => {
     expect((await render([title('a')], null)).html()).not.toContain('cursor');
   });
 
-  test('and carries the current filters into it', async () => {
-    route.query = { category: 'ANIME', query: 'bo' };
+  test('and carries the current filters into it without non-canonical view params', async () => {
+    route.query = { category: 'ANIME', query: 'bo', view: 'grid' };
     const wrapper = await render([title('a')], 'CUR');
 
     const next = wrapper.findAll('a').find((a) => a.attributes('data-to')?.includes('CUR'));
     expect(next?.attributes('data-to')).toContain('ANIME');
     expect(next?.attributes('data-to')).toContain('bo');
+    expect(next?.attributes('data-to')).not.toContain('view');
+  });
+
+  test('exposes crawlable category sub-index links', async () => {
+    const wrapper = await render([title('a')], null);
+    const links = wrapper.get('[data-testid="media-category-links"]').findAll('a');
+    const targets = links.map((a) => a.attributes('data-to'));
+
+    expect(targets).toContain('/media');
+    expect(targets.some((t) => t?.includes('ANIME'))).toBe(true);
+    expect(targets.some((t) => t?.includes('JDRAMA'))).toBe(true);
+    expect(targets.some((t) => t?.includes('YOUTUBE'))).toBe(true);
+    expect(targets.some((t) => t?.includes('AUDIOBOOK'))).toBe(true);
   });
 });
 
@@ -323,7 +357,8 @@ describe('the episode page', () => {
     const wrapper = await render([title('death-note', { episodeCount: 37 })]);
     const links = wrapper.findAll('[data-testid^="media-card-episodes-"]');
     expect(links.length).toBeGreaterThan(0);
-    expect(links[0]!.attributes('data-to')).toContain('/media/death-note/episodes');
+    // Episodes are listed on the title overview; /media/<slug>/episodes redirects there.
+    expect(links[0]!.attributes('data-to')).toBe('/media/death-note');
   });
 
   test('is not offered for a film', async () => {

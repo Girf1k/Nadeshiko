@@ -1,4 +1,4 @@
-import { buildMediaPath, splitLocalePrefix } from '~/utils/routes';
+import { buildMediaSentencesPath, splitLocalePrefix } from '~/utils/routes';
 
 /**
  * Where a change to the "which title am I looking at" filter should land.
@@ -20,10 +20,10 @@ export function useMediaScope() {
   const localePath = useLocalePath();
   const { setQuery, scrollToTop } = useQuerySync();
 
-  /** True on `/media/<slug>`, where the title is the path. Not on `/media` itself. */
+  /** True on `/media/<slug>/sentences`, where the title is the path. Not on `/media` or `/media/<slug>` overview. */
   const isMediaPage = computed(() => {
     const { localizedPath } = splitLocalePrefix(route.path);
-    return localizedPath.startsWith('/media/');
+    return /^\/media\/[^/]+\/sentences$/.test(localizedPath);
   });
 
   /** The word being searched, if any. A title browse has none. */
@@ -64,8 +64,8 @@ export function useMediaScope() {
       return;
     }
 
-    // Browsing: the title becomes the subject, so it gets its own indexable URL.
-    void router.push({ path: localePath(buildMediaPath(slug)) });
+    // Browsing: the title's sentences get their own indexable URL.
+    void router.push({ path: localePath(buildMediaSentencesPath(slug)) });
     scrollToTop();
   };
 

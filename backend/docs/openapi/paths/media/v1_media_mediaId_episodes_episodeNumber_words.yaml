@@ -119,9 +119,21 @@ get:
                         type: string
                     firstEpisode:
                       type: integer
+                    jlpt:
+                      type: integer
+                      nullable: true
+                    pos:
+                      type: array
+                      items:
+                        type: string
+                      description: Dictionary part-of-speech tags across senses.
                     seriesEpisodes:
                       type: integer
                       description: Episodes of the title that say it.
+              tokenCount:
+                type: integer
+                nullable: true
+                description: Non-symbol parser units including grammatical words and repetitions. Null for incomplete parsing.
               unlisted:
                 type: array
                 description: Words the dictionary no longer lists; they still count in coverage.

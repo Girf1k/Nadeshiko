@@ -244,6 +244,8 @@ paths:
     $ref: "./paths/user/v1_user_familiar_media_mediaPublicId.yaml"
   "/v1/user/reports":
     $ref: "./paths/user/v1_user_reports.yaml"
+  "/v1/user/grammar-usage":
+    $ref: "./paths/user/v1_user_grammar_usage.yaml"
   "/v1/user/preferences":
     $ref: "./paths/user/v1_user_preferences.yaml"
   "/v1/user/activity":

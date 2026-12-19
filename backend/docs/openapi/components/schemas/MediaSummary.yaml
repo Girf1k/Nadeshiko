@@ -1,5 +1,5 @@
 type: object
-description: Slim media item returned by autocomplete (names + cover only)
+description: Slim media item returned by autocomplete with cover and release details
 required:
   - publicId
   - slug
@@ -42,3 +42,12 @@ properties:
     example: "https://cdn.example.com/media/anime/bakuman/cover.webp"
   category:
     $ref: "./Category.yaml"
+  seasonYear:
+    type: integer
+    description: Release year
+  airingFormat:
+    type: string
+    description: Format of the title, such as TV or MOVIE
+  episodeCount:
+    type: integer
+    description: Number of available episodes, chapters or videos

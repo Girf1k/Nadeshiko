@@ -77,7 +77,7 @@ if (import.meta.client) {
       class="font-medium tabular-nums"
       :class="stats.knownWordPct >= 80 ? 'text-emerald-400' : 'text-ink'"
     >{{ Math.round(stats.knownWordPct) }}%</span>
-    <template v-if="stats.i1Count > 0">
+    <template v-if="!stats.locked && stats.i1Count !== null && stats.i1Count > 0">
       <span aria-hidden="true">·</span>
       <button
         type="button"

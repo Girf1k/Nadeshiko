@@ -36,6 +36,9 @@ export const toMediaSummaryDTO = (media: Media): t_MediaSummary => ({
   nameRomaji: media.nameRomaji,
   nameEn: media.nameEn,
   coverUrl: getMediaCoverUrl(media),
+  seasonYear: media.seasonYear,
+  airingFormat: media.airingFormat,
+  episodeCount: media.episodeCount,
   category: media.category as t_MediaSummary['category'],
 });
 
@@ -71,6 +74,7 @@ export const toMediaBaseDTO = (media: Media): t_Media => ({
   description: media.description ?? null,
   seasonName: media.seasonName as t_Media['seasonName'],
   seasonYear: media.seasonYear,
-  // Use the record’s modification time for sitemap `lastmod`, never airing dates or a build timestamp.
-  updatedAt: media.updatedAt ? media.updatedAt.toISOString() : null,
+  // Use the record's modification time (or creation time when never edited) for sitemap `lastmod`, never airing dates
+  // or a build timestamp.
+  updatedAt: (media.updatedAt ?? media.createdAt)?.toISOString() ?? null,
 });

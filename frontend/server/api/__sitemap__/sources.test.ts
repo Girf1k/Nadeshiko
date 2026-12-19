@@ -102,10 +102,10 @@ describe('the episode source', () => {
     catalogue.episodes.m1 = [{ episodeNumber: 1 }, { episodeNumber: 2 }, { episodeNumber: 3 }];
 
     expect(locs(await run(episodesSource))).toEqual([
-      '/en/media/oshi-no-ko?episode=1',
-      '/en/media/oshi-no-ko?episode=2',
-      '/en/media/oshi-no-ko?episode=3',
-      '/en/media/oshi-no-ko/episodes',
+      '/en/media/oshi-no-ko/sentences',
+      '/en/media/oshi-no-ko/sentences?episode=1',
+      '/en/media/oshi-no-ko/sentences?episode=2',
+      '/en/media/oshi-no-ko/sentences?episode=3',
       '/en/media/oshi-no-ko/episodes/1',
       '/en/media/oshi-no-ko/episodes/2',
       '/en/media/oshi-no-ko/episodes/3',
@@ -120,9 +120,9 @@ describe('the episode source', () => {
     catalogue.episodes.m1 = [{ episodeNumber: 0 }, { episodeNumber: 1 }];
 
     expect(locs(await run(episodesSource))).toEqual([
-      '/en/media/oshi-no-ko?episode=0',
-      '/en/media/oshi-no-ko?episode=1',
-      '/en/media/oshi-no-ko/episodes',
+      '/en/media/oshi-no-ko/sentences',
+      '/en/media/oshi-no-ko/sentences?episode=0',
+      '/en/media/oshi-no-ko/sentences?episode=1',
       '/en/media/oshi-no-ko/episodes/0',
       '/en/media/oshi-no-ko/episodes/1',
     ]);
@@ -175,8 +175,8 @@ describe('the episode source', () => {
     catalogue.episodes.m2 = [{ episodeNumber: 1 }];
 
     expect(locs(await run(episodesSource))).toEqual([
-      '/en/media/fine?episode=1',
-      '/en/media/fine/episodes',
+      '/en/media/fine/sentences',
+      '/en/media/fine/sentences?episode=1',
       '/en/media/fine/episodes/1',
     ]);
   });
@@ -186,8 +186,8 @@ describe('the episode source', () => {
     catalogue.episodes.m1 = [{ episodeNumber: 1 }];
 
     expect(locs(await run(episodesSource, { locale: 'es' }))).toEqual([
-      '/es/media/oshi-no-ko?episode=1',
-      '/es/media/oshi-no-ko/episodes',
+      '/es/media/oshi-no-ko/sentences',
+      '/es/media/oshi-no-ko/sentences?episode=1',
       '/es/media/oshi-no-ko/episodes/1',
     ]);
   });

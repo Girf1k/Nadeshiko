@@ -181,7 +181,6 @@ function selectRecentCategory(category: Category | null): void {
                                             </div>
                                         </div>
 
-                                        <!-- biome-ignore lint/a11y/noHeaderScope: vue-i18n scope, not a table header -->
                                         <i18n-t keypath="home.nadeDbDescription" tag="p" scope="global" class="ml-2 pt-5 text-base text-pretty">
                                             <template #sentenceMining>
                                                 <a

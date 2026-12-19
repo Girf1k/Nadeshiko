@@ -1,4 +1,5 @@
 import { computed } from 'vue';
+import { isSmartSearchFilterAllowed } from '@brigadasos/nadeshiko-shared/smartSearchAccess';
 import { userStore } from '~/stores/auth';
 import { apiErrorFields, handleApiError } from '~/utils/apiError';
 import { authIntentStorage } from '~/utils/authAnalytics';
@@ -123,13 +124,23 @@ export interface MediaComprehensionStats {
   avgDifficulty?: number | null;
 }
 
-/** One episode's comprehension for the reader (task 67). */
-export interface EpisodeComprehensionStats {
-  knownWordPct: number;
+/** Whole-title i+N sentence totals (always returned even when later episodes are Plus-gated). */
+export interface SentenceComprehensionTotals {
+  totalRated: number;
   i0Count: number;
   i1Count: number;
   i2Count: number;
+}
+
+/** One episode's comprehension for the reader (task 67). */
+export interface EpisodeComprehensionStats {
+  knownWordPct: number;
+  /** Null when gated to Plus on episodes after the first rated episode. */
+  i0Count: number | null;
+  i1Count: number | null;
+  i2Count: number | null;
   totalRated: number;
+  locked?: boolean;
   /** Distinct words the episode says (ignored ones left out), and how many the reader knows. */
   uniqueWords: number;
   uniqueKnown: number;
@@ -165,6 +176,52 @@ class AnkiImportFailedError extends Error {
 function captureVocabEvent(event: string, properties: Record<string, unknown> = {}): void {
   if (!import.meta.client) return;
   usePostHog()?.capture(event, properties);
+}
+
+/**
+ * Set while the page is being left. Leaving cancels the requests in flight, which then fail with "Failed to fetch"
+ * even though the server already took them: a background Anki refresh caught that way was applied all the same.
+ */
+let pageLeaving = false;
+let pageLeaveHooked = false;
+
+function hookPageLeave(): void {
+  if (pageLeaveHooked || typeof window === 'undefined') return;
+  pageLeaveHooked = true;
+  window.addEventListener('beforeunload', () => {
+    pageLeaving = true;
+    // The page may stay after all (a cancelled navigation, a download link).
+    setTimeout(() => {
+      pageLeaving = false;
+    }, 5_000);
+  });
+  window.addEventListener('pagehide', () => {
+    pageLeaving = true;
+  });
+  window.addEventListener('pageshow', () => {
+    pageLeaving = false;
+  });
+}
+
+/** For tests. */
+export function setPageLeavingForTest(value: boolean): void {
+  pageLeaving = value;
+}
+
+/**
+ * An FSRS backup carries every card's review logs, which can push it past the API's body limit. The import reads only
+ * the word, its state and its schedule, so send just those.
+ */
+export function slimBackupPayload(parsed: Record<string, unknown>): Record<string, unknown> {
+  if (!Array.isArray(parsed?.cards)) return parsed;
+  return {
+    cards: (parsed.cards as Array<Record<string, unknown>>).map((card) => ({
+      w: card?.w,
+      s: card?.s,
+      du: card?.du,
+      lr: card?.lr,
+    })),
+  };
 }
 
 /**
@@ -217,12 +274,17 @@ export function useVocabulary() {
   const autoRefreshAttempted = useState<boolean>('vocab-anki-auto-refresh-tried', () => false);
   const mediaComprehension = useState<Record<string, MediaComprehensionStats>>('vocab-media-comprehension', () => ({}));
   const mediaComprehensionRev = useState<number>('vocab-media-comprehension-rev', () => -1);
-  /** Per title, its episodes' comprehension keyed by episode number; reset with the profile revision. */
+  /** Per title, its episodes' comprehension keyed by episode number; reset with revision or Plus access. */
   const episodeComprehension = useState<Record<string, Record<string, EpisodeComprehensionStats>>>(
     'vocab-episode-comprehension',
     () => ({}),
   );
+  const episodeComprehensionTotals = useState<Record<string, SentenceComprehensionTotals>>(
+    'vocab-episode-comprehension-totals',
+    () => ({}),
+  );
   const episodeComprehensionRev = useState<number>('vocab-episode-comprehension-rev', () => -1);
+  const episodeComprehensionUnlimited = useState<boolean | null>('vocab-episode-comprehension-unlimited', () => null);
 
   async function fetchOverview(): Promise<VocabularyOverview | null> {
     loading.value = true;
@@ -508,7 +570,7 @@ export function useVocabulary() {
       const parsed = JSON.parse(text) as Record<string, unknown>;
       const res = await $fetch<{ matched: number }>('/v1/user/vocabulary/import/jiten', {
         method: 'POST',
-        body: parsed,
+        body: slimBackupPayload(parsed),
       });
       captureVocabEvent('vocabulary_import_completed', { source: 'jiten', matched: res.matched, unmatched: 0 });
       await loadOverview(true);
@@ -629,6 +691,7 @@ export function useVocabulary() {
     let noteCount = 0;
     let chunkCount = 0;
     let failedChunk: number | null = null;
+    if (silent) hookPageLeave();
     if (!silent) {
       working.value = true;
       ankiProgress.value = { phase: 'reading', done: 0, total: 0 };
@@ -881,6 +944,9 @@ export function useVocabulary() {
       }
       return { matched: outcome.matched, ambiguous: outcome.ambiguous, unmatched: outcome.unmatched };
     } catch (error) {
+      // A background refresh cut off by leaving the page got no answer, not an error; the next visit refreshes again.
+      const gotResponse = typeof (error as { status?: unknown } | null)?.status === 'number';
+      if (silent && pageLeaving && !gotResponse && !(error instanceof AnkiImportFailedError)) return null;
       // Silent (background) refreshes report too, so a sync that breaks for readers who never open the page shows up.
       captureVocabEvent('vocabulary_import_failed', {
         source: 'anki',
@@ -1006,17 +1072,23 @@ export function useVocabulary() {
   async function loadEpisodeComprehension(mediaPublicId: string | null | undefined): Promise<void> {
     if (!mediaPublicId || !user.isLoggedIn || !overview.value?.enabled || !hasProfile.value) return;
     const rev = overview.value.revision;
-    if (episodeComprehensionRev.value !== rev) {
+    const unlimited = isSmartSearchFilterAllowed(overview.value.access);
+    if (episodeComprehensionRev.value !== rev || episodeComprehensionUnlimited.value !== unlimited) {
       episodeComprehension.value = {};
+      episodeComprehensionTotals.value = {};
       episodeComprehensionRev.value = rev;
+      episodeComprehensionUnlimited.value = unlimited;
     }
     if (episodeComprehension.value[mediaPublicId]) return;
     try {
-      const res = await $fetch<{ episodes: Record<string, EpisodeComprehensionStats> }>(
-        '/v1/search/comprehension/media/episodes',
-        { method: 'POST', body: { mediaPublicId } },
-      );
+      const res = await $fetch<{
+        episodes: Record<string, EpisodeComprehensionStats>;
+        totals?: SentenceComprehensionTotals;
+      }>('/v1/search/comprehension/media/episodes', { method: 'POST', body: { mediaPublicId } });
       episodeComprehension.value = { ...episodeComprehension.value, [mediaPublicId]: res.episodes };
+      if (res.totals) {
+        episodeComprehensionTotals.value = { ...episodeComprehensionTotals.value, [mediaPublicId]: res.totals };
+      }
     } catch {
       // Non-fatal: the episode list renders without numbers.
     }
@@ -1110,6 +1182,7 @@ export function useVocabulary() {
     hasProfile,
     mediaComprehension,
     episodeComprehension,
+    episodeComprehensionTotals,
     loadEpisodeComprehension,
     loadOverview,
     loadWordSets,

@@ -124,6 +124,19 @@
           }
         }
       }
+    },
+    {
+      // vue-i18n's <i18n-t scope="global"> is a component prop. Biome reads every scope
+      // attribute as a table header, so the rule cannot tell them apart. scripts/check-header-scope.mjs
+      // allows scope on th, td, and i18n-t, and rejects a suppression of this rule.
+      "includes": ["**/*.vue"],
+      "linter": {
+        "rules": {
+          "a11y": {
+            "noHeaderScope": "off"
+          }
+        }
+      }
     }
   ],
   "html": {

@@ -2,7 +2,7 @@ import { chromium, type APIResponse } from '@playwright/test';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
-import { e2eBypassHeaders, getE2EBaseUrl } from './env';
+import { chromiumLauncher, e2eBypassHeaders, getE2EBaseUrl } from './env';
 import { e2eAccountForWorker } from './auth';
 
 dotenv.config({ path: resolve(dirname(fileURLToPath(import.meta.url)), '../../backend/.env') });
@@ -27,7 +27,7 @@ export default async function globalTeardown() {
     }
   };
 
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(chromiumLauncher());
   try {
     await Promise.all(
       Array.from({ length: E2E_ACCOUNTS }, async (_, workerIndex) => {

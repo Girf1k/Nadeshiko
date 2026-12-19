@@ -2,10 +2,10 @@ import cluster from 'node:cluster';
 import { createHmac, randomBytes } from 'node:crypto';
 import { channel } from 'node:diagnostics_channel';
 import { isIP } from 'node:net';
+import { CRAWL_GUARD_PATH } from './route-normalization.mjs';
 
 const WINDOW = 3_600_000;
 const TOPIC = 'nadeshiko.sentence.shadow.v1';
-const route = /^\/(en|es|ja|zh|zh-hant|pt-BR|id|ru)\/(sentence|search|kanji)\/[^/]+\/?$/;
 
 // One store per container. A global FIFO bounds both distinct keys and repeated paths.
 // Count repeats so 30 distinct pages out of 100 requests cannot trigger a match.
@@ -64,7 +64,7 @@ export function createWindow(cap = 50000) {
 // Clearance is a correlation hint. Its authenticity cannot be checked at origin.
 export function observation(input, secret) {
   const { path, ip, agent, clearance, session } = input;
-  const match = route.exec(path);
+  const match = CRAWL_GUARD_PATH.exec(path);
   if (!match || !isIP(ip) || !agent || agent.length > 1024 || path.length > 512) return;
   const digest = (...fields) => createHmac('sha256', secret).update(JSON.stringify(fields)).digest('hex').slice(0, 32);
   return {

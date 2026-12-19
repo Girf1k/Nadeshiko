@@ -312,7 +312,7 @@ describe('the episode count', () => {
   test('links to the episode page when the title has more than one', () => {
     const link = render({ slug: 'death-note', episodeCount: 37 }).find('[data-testid="media-header-episodes-link"]');
     expect(link.exists()).toBe(true);
-    expect(link.attributes('to')).toBe('/en/media/death-note/episodes');
+    expect(link.attributes('to')).toBe('/en/media/death-note');
   });
 
   test('stays plain text for a film', () => {

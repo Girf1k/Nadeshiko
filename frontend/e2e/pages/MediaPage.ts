@@ -14,7 +14,7 @@ export class MediaPage {
 
   constructor(page: Page) {
     this.page = page;
-    this.mediaCards = page.getByTestId('media-card');
+    this.mediaCards = page.getByTestId('media-card').or(page.getByTestId('media-card-cover'));
     this.searchInput = page.getByTestId('media-search-input');
     this.categoryDropdown = page.getByTestId('media-category-dropdown');
     this.gridViewButton = page.getByTestId('grid-view-button');
@@ -22,7 +22,7 @@ export class MediaPage {
     this.listItems = page.getByTestId('media-list-item');
     this.heading = page.getByRole('heading', { level: 1 });
     this.mediaGrid = page.getByTestId('media-grid');
-    this.mediaCardContainers = page.getByTestId('media-card-container');
+    this.mediaCardContainers = page.getByTestId('media-card-container').or(this.listItems);
   }
 
   async goto(query?: Record<string, string>) {

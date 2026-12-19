@@ -1,9 +1,12 @@
 <script setup lang="ts">
-import { mdiClose, mdiMagnify, mdiTextSearch } from '@mdi/js';
+import { onBeforeUnmount } from 'vue';
+import { mdiClose, mdiMagnify, mdiTextSearch, mdiTuneVariant } from '@mdi/js';
+import { useSearchSuggestions, type SearchSuggestion } from '~/composables/useSearchSuggestions';
 import GrammarWordInput from '~/components/search/GrammarWordInput.vue';
 import type { SearchableGrammarPoint } from '~/utils/grammar';
 import {
   decodeSearchQuery,
+  mediaBrowsePath,
   MAX_GRAMMAR_FILTERS,
   normalizeSearchQuery,
   parseGrammarParam,
@@ -42,6 +45,8 @@ import {
   resolveGrammarValue,
   SEARCH_COMMAND_LISTBOX_ID,
   suggestOperators,
+  grammarSuggestionKey,
+  suggestGrammarPoints,
   unwrapExact,
   type SearchOperatorKind,
   type SearchToken,
@@ -198,9 +203,15 @@ const valueHint = computed(() => {
   return { kind: token.kind, value: cleanOperatorValue(token.kind, token.value) };
 });
 
-const filterOptions = computed(() => buildFilterOptions({ query: query.value, tokens: tokens.value }));
+const filtersOpen = ref(false);
+const filterOptions = computed(() => filtersOpen.value
+  ? buildFilterOptions({ query: query.value, tokens: tokens.value, completeOperator: false })
+  : []);
+const filtersVisible = computed(() => isMenuOpen.value && (filtersOpen.value || menuMode.value !== 'main'));
 
-const showRecentsSection = computed(() => menuMode.value === 'main' && suggested.value === null);
+const showRecentsSection = computed(() =>
+  menuMode.value === 'main' && !filtersOpen.value && !query.value.trim() && !tokens.value.length && !composing.value,
+);
 const recentItems = computed(() => (isMenuOpen.value && showRecentsSection.value ? recents.narrow(query.value) : []));
 /** What each recent row shows: its words, and its filters as the chips they will come back as. */
 const recentRows = computed(() =>
@@ -232,7 +243,11 @@ const filteredGrammarPoints = computed(() =>
 );
 
 // A key with no value yet needs no menu: the faint hint in the bar says what to type.
-const showMenu = computed(() => isMenuOpen.value && !(menuMode.value === 'value' && !valueHint.value));
+const showMenu = computed(() => {
+  if (!isMenuOpen.value) return false;
+  if (menuMode.value === 'value') return Boolean(valueHint.value);
+  return filtersVisible.value || suggestions.value.length > 0 || recentItems.value.length > 0;
+});
 
 /**
  * The key being typed becomes a chip of its own the moment its colon goes in, the way a chat app turns a command into
@@ -251,6 +266,7 @@ const onInputText = (event: Event) => {
   // Like `v-model`: an IME's text is taken when it is confirmed, not while it is still being composed.
   if ((event as InputEvent).isComposing || composing.value) return;
   query.value = inputHead.value + (event.target as HTMLInputElement).value;
+  if (query.value.trim()) openMenu();
 };
 
 /**
@@ -259,6 +275,17 @@ const onInputText = (event: Event) => {
  */
 const inputScrollLeft = ref(0);
 const parts = computed(() => typedParts(inputText.value));
+const suggestionTerm = computed(() => {
+  if (!isMenuOpen.value || filtersOpen.value || composing.value || menuMode.value !== 'main' || editingGrammarSlug.value) return '';
+  const text = query.value.trim();
+  if (text.length > 100 || parts.value.some((part) => part.part !== 'plain')) return '';
+  return text;
+});
+const lookupSuggestions = useSearchSuggestions(suggestionTerm);
+watch(suggestionTerm, (text) => {
+  if (grammarSuggestionKey(text) && !grammarCatalog.loaded.value) void grammarCatalog.load();
+});
+
 const showTypedPaint = computed(() => !composing.value && parts.value.some((part) => part.part !== 'plain'));
 const GHOST_HINTS: Record<SearchOperatorKind, string> = {
   exact: 'searchFilters.ghost.exact',
@@ -338,7 +365,7 @@ const stopEditingGrammar = () => {
 /** The filter (or grammar) list, and the recents' own list while it is showing: the rows Arrow keys move through. */
 const ariaControls = computed(() =>
   showRecentsSection.value && recentItems.value.length > 0
-    ? `${SEARCH_COMMAND_LISTBOX_ID} ${RECENTS_LISTBOX_ID}`
+    ? RECENTS_LISTBOX_ID
     : SEARCH_COMMAND_LISTBOX_ID,
 );
 const hasActiveChips = computed(() => tokens.value.length > 0);
@@ -359,6 +386,95 @@ const comboWith = (slug: string): string | null => {
   const nextExcluded = pickingExcluded.value ? [...new Set([...excluded, slug])] : excluded;
   return activeGrammarComboKey(nextRequired, nextExcluded);
 };
+
+const suggestions = computed<SearchSuggestion[]>(() => {
+  const other = lookupSuggestions.value;
+  if (grammarAtLimit.value || !suggestionTerm.value) return other;
+  const applied = new Set([...grammarChipSlugs(false), ...grammarChipSlugs(true)]);
+  const matches = suggestGrammarPoints(grammarCatalog.points.value, suggestionTerm.value, applied);
+  if (!matches.length) return other;
+  const grammar = matches.map(({ point }) => {
+    const combo = comboWith(point.searchSlug);
+    return {
+      id: grammarOptionId(point.searchSlug),
+      kind: 'grammar' as const,
+      point,
+      locked: combo !== null && Boolean(grammarAccess.gateFor(combo)?.startsWith('locked')),
+    };
+  });
+  // Keep a strong title match first for ambiguous prefixes.
+  return matches[0]?.exact || other[0]?.kind !== 'media' ? [...grammar, ...other] : [...other, ...grammar];
+});
+
+// Aggregate visible categories until the opening ends: titles and dictionary matches arrive independently.
+type SuggestionKind = SearchSuggestion['kind'];
+type SuggestionOutcome = 'selected' | 'sentence_enter' | 'sentence_button' | 'closed';
+const seenSuggestions = new Set<SuggestionKind>();
+let impressionSent = false;
+function noteSuggestion(kind: SuggestionKind) {
+  if (isMenuOpen.value && !impressionSent) seenSuggestions.add(kind);
+}
+
+function finishSuggestions(outcome: SuggestionOutcome, selected?: SuggestionKind) {
+  if (impressionSent || !seenSuggestions.size) return;
+  impressionSent = true;
+  usePostHog()?.capture('search_suggestions_shown', {
+    types: [...seenSuggestions].sort(),
+    outcome,
+    selected_type: selected ?? null,
+  });
+}
+
+function trackSuggestion(item: SearchSuggestion, method: 'click' | 'keyboard') {
+  const index = suggestions.value.findIndex((row) => row.id === item.id);
+  if (index < 0) return;
+  // A quick click or keyboard selection can beat the observer.
+  noteSuggestion(item.kind);
+  finishSuggestions('selected', item.kind);
+  usePostHog()?.capture('search_suggestion_selected', {
+    type: item.kind,
+    position: index + 1,
+    category_position: suggestions.value.slice(0, index).filter((row) => row.kind === item.kind).length + 1,
+    method,
+    query_length: Array.from(suggestionTerm.value).length,
+    locked: item.kind === 'grammar' && item.locked,
+  });
+}
+
+onBeforeUnmount(() => finishSuggestions('closed'));
+useEventListener(window, 'pagehide', () => finishSuggestions('closed'));
+
+const showGrammarLimit = ref(false);
+type LimitSource = 'suggestions' | 'picker' | 'dialog';
+// Keep impressions across menu re-renders while typing. A new opening starts a new opportunity.
+const seenLimits = new Set<LimitSource>();
+function trackLimitShown(source: LimitSource) {
+  if (seenLimits.has(source)) return;
+  seenLimits.add(source);
+  usePostHog()?.capture('grammar_paywall_shown', { source });
+}
+
+function trackLimitCta(source: LimitSource) {
+  // A fast click can precede IntersectionObserver delivery.
+  trackLimitShown(source);
+  usePostHog()?.capture('grammar_paywall_cta_clicked', { source });
+}
+
+function trackLockedPoint(source: 'picker' | 'suggestions', method: 'click' | 'keyboard') {
+  usePostHog()?.capture('grammar_locked_point_selected', { source, method });
+}
+
+function trackRepeat(source: 'picker' | 'suggestions') {
+  if (grammarAccess.quota.value?.remaining === 0) {
+    usePostHog()?.capture('grammar_repeat_selected', { source });
+  }
+}
+
+const grammarVisible = computed(() => isMenuOpen.value &&
+  (menuMode.value === 'grammar' || suggestions.value.some((item) => item.kind === 'grammar')));
+watch([grammarVisible, () => user.userId, () => user.isLoggedIn], ([visible]) => {
+  if (visible) void grammarAccess.refresh();
+});
 
 /** The points the list shows locked: picking one would make a filter this reader may not search. */
 const lockedGrammarSlugs = computed(() => {
@@ -395,6 +511,10 @@ const grammarLimited = computed(
 const isTokenLocked = (token: SearchToken): boolean => {
   return grammarLimited.value && token.kind === 'grammar';
 };
+const activeFilterCount = computed(() => tokens.value.filter((token) => !isTokenLocked(token)).length);
+const filterButtonLabel = computed(() => activeFilterCount.value
+  ? `${t('searchFilters.title')} (${activeFilterCount.value})`
+  : t('searchFilters.title'));
 
 /** Flat ordered list of navigable option IDs for ArrowUp / ArrowDown in the current popover view. */
 const navigableOptionIds = computed<string[]>(() => {
@@ -410,7 +530,7 @@ const navigableOptionIds = computed<string[]>(() => {
   if (menuMode.value === 'length') return lengthOptions.value.map((option) => lengthOptionId(option.value));
   const enabledFilters = filterOptions.value.filter((opt) => opt.enabled).map((opt) => filterOptionId(opt.kind));
   const recentsIds = showRecentsSection.value ? recentItems.value.map((_, index) => recentOptionId(index)) : [];
-  return [...enabledFilters, ...recentsIds];
+  return [...suggestions.value.map((item) => item.id), ...enabledFilters, ...recentsIds];
 });
 
 /**
@@ -476,17 +596,37 @@ const barAccentClass = computed(() => {
  */
 let ignoreNextFocus = false;
 
+function toggleFilters() {
+  if (filtersVisible.value) {
+    closeMenu();
+    return;
+  }
+  openMenu();
+  filtersOpen.value = menuMode.value === 'main';
+  activeOptionId.value = null;
+  void focusAtEnd();
+}
+
 const openMenu = () => {
   if (isMenuOpen.value) return;
+  seenLimits.clear();
+  seenSuggestions.clear();
+  impressionSent = false;
   isMenuOpen.value = true;
   activeOptionId.value = null;
   // Loaded on the first open rather than on mount: the bar renders on four
   // pages, and a reader who never opens the menu should cost no request.
-  recents.load();
+  if (showRecentsSection.value) recents.load();
 };
 
+watch(showRecentsSection, (visible) => {
+  if (visible && isMenuOpen.value) recents.load();
+});
+
 const closeMenu = () => {
+  finishSuggestions('closed');
   isMenuOpen.value = false;
+  filtersOpen.value = false;
   editingGrammarSlug.value = null;
   typingGrammarWord.value = false;
   activeOptionId.value = null;
@@ -523,10 +663,10 @@ const exitGrammarSubmenu = () => {
   }
   if (editingGrammarSlug.value) {
     editingGrammarSlug.value = null;
-    void focusAtEnd();
-    return;
+  } else if (trailing.value?.kind === 'grammar' || trailing.value?.kind === 'len') {
+    query.value = trailing.value.before;
   }
-  if (trailing.value?.kind === 'grammar' || trailing.value?.kind === 'len') query.value = trailing.value.before;
+  filtersOpen.value = true;
   activeOptionId.value = null;
   void focusAtEnd();
 };
@@ -633,6 +773,7 @@ const navigateSearchSentence = async (
     // page. Not applied when a recent search supplied its own (`options.scope`),
     // and not when the URL already names a title.
     nextQuery = { ...nextQuery, media: props.scopeMediaId };
+    if (route.value.params?.episode != null) nextQuery.episode = route.value.params.episode;
   }
 
   if (built.contains) nextQuery.match = 'contains';
@@ -809,9 +950,10 @@ const editToken = async (index: number, openGrammarEditor = true) => {
   await focusAtEnd();
 };
 
-/** How a chip is named to a screen reader and in its buttons' labels: `exact: 食べる`. */
-const chipName = (token: SearchToken): string =>
-  `${operatorLabel(token.kind, token.negated)}: ${tokenLabel(token)}`.trim();
+const chipTitle = (token: SearchToken) =>
+  t(`searchFilters.chip.${token.negated ? 'grammarExclude' : token.kind}`);
+const chipName = (token: SearchToken) =>
+  tokenLabel(token) ? `${chipTitle(token)}: ${tokenLabel(token)}` : chipTitle(token);
 
 const removeFilterLabel = (token: SearchToken): string => t('searchFilters.removeFilter', { filter: chipName(token) });
 const editFilterLabel = (token: SearchToken): string => t('searchFilters.editFilter', { filter: chipName(token) });
@@ -821,8 +963,9 @@ const applyTypedValue = async () => {
   if (commitTrailingOperator()) await focusAtEnd();
 };
 
-const submitSearch = async () => {
+const submitSearch = async (source?: 'sentence_enter' | 'sentence_button') => {
   if (!(await applyTypedOperators())) return;
+  if (source) finishSuggestions(source);
   closeMenu();
   await navigateSearchSentence();
 };
@@ -844,7 +987,7 @@ const handleSelectFilter = async (kind: SearchOperatorKind) => {
     await focusAtEnd();
     return;
   }
-  query.value = insertOperator(query.value, kind);
+  query.value = insertOperator(query.value, kind, !filtersOpen.value);
   pickedSources.set(kind, 'menu');
   activeOptionId.value = null;
   await focusAtEnd();
@@ -861,6 +1004,7 @@ const toggleGrammarPoint = async (point: SearchableGrammarPoint) => {
       (token) => !(token.kind === 'grammar' && token.value === slug && Boolean(token.negated) === negated),
     );
   } else if (grammarChipSlugs(negated).length < MAX_GRAMMAR_FILTERS) {
+    trackRepeat('picker');
     addToken({ kind: 'grammar', value: slug, ...(negated ? { negated: true } : {}) });
   } else {
     return;
@@ -899,10 +1043,48 @@ const toggleGrammarNegated = async () => {
   await focusAtEnd();
 };
 
-/** Activate whichever option is currently highlighted with the keyboard. Returns true if handled. */
+function chooseSuggestion(item: SearchSuggestion, method: 'click' | 'keyboard' = 'click') {
+  trackSuggestion(item, method);
+  if (item.kind === 'grammar') {
+    if (item.locked) {
+      if (user.isLoggedIn) {
+        trackLockedPoint('suggestions', method);
+        closeMenu();
+        showGrammarLimit.value = true;
+        trackLimitShown('dialog');
+        return;
+      }
+      // Guests can sign in through the grammar picker.
+      query.value = `grammar:${item.point.slug}`;
+      activeOptionId.value = null;
+      void focusAtEnd();
+      return;
+    }
+    trackRepeat('suggestions');
+    query.value = '';
+    pickedSources.set('grammar', 'menu');
+    addToken({ kind: 'grammar', value: item.point.searchSlug });
+    closeMenu();
+    void focusAtEnd();
+    return;
+  }
+  if (item.kind === 'media') {
+    closeMenu();
+    void router.push(localePath(mediaBrowsePath(item.media)));
+    return;
+  }
+  query.value = item.word.headword;
+  void submitSearch();
+}
+
 const activateCurrentOption = (): boolean => {
   const current = activeOptionId.value;
   if (!current) return false;
+  const suggestion = suggestions.value.find((item) => item.id === current);
+  if (suggestion) {
+    chooseSuggestion(suggestion, 'keyboard');
+    return true;
+  }
 
   if (menuMode.value === 'grammar') {
     const point = filteredGrammarPoints.value.find((item) => grammarOptionId(item.slug) === current);
@@ -940,11 +1122,11 @@ const activateCurrentOption = (): boolean => {
  */
 const submitFromInput = () => {
   if (activateCurrentOption()) return;
-  void submitSearch();
+  void submitSearch('sentence_enter');
 };
 
 const submitFromSearchButton = () => {
-  void submitSearch();
+  void submitSearch('sentence_button');
 };
 
 const forgetRecent = (index: number) => {
@@ -992,7 +1174,7 @@ const onInputKeydown = (event: KeyboardEvent) => {
 
   if (event.key === 'Tab') {
     // Tab completes: a half-typed key to the first one it matches, a typed `key:value` to its chip or syntax.
-    const firstSuggested = isMenuOpen.value ? suggested.value?.[0] : undefined;
+    const firstSuggested = isMenuOpen.value && !filtersOpen.value ? suggested.value?.[0] : undefined;
     if (firstSuggested) {
       event.preventDefault();
       query.value = insertOperator(query.value, firstSuggested);
@@ -1030,6 +1212,11 @@ const onInputKeydown = (event: KeyboardEvent) => {
   }
 };
 
+// Keep the highlighted option visible as suggestions push filters further down the menu.
+watch(activeOptionId, (id) => {
+  if (id) document.getElementById(id)?.scrollIntoView?.({ block: 'nearest' });
+}, { flush: 'post' });
+
 // Enter submits, except when it is confirming an IME conversion -- see #399.
 const enterSubmit = useEnterSubmit(submitFromInput);
 
@@ -1049,6 +1236,7 @@ const inputHandlers = {
   },
   compositionend: (event: CompositionEvent) => {
     composing.value = false;
+    openMenu();
     query.value = inputHead.value + (event.target as HTMLInputElement).value;
     void nextTick(syncInputScroll);
   },
@@ -1061,15 +1249,16 @@ const inputHandlers = {
 // A typed key changes what the menu is showing, so a row highlighted before it
 // is no longer the row Enter would take.
 watch(query, () => {
+  filtersOpen.value = false;
   activeOptionId.value = null;
-});
+}, { flush: 'sync' });
 
 const inputPlaceholder = computed(() => {
   if (ghostHint.value) return ghostHint.value;
   if (grammarSlugs.value.length > 0 && !query.value) {
     return t('searchFilters.placeholderWithGrammar');
   }
-  return t('common.searchAnything');
+  return t('searchSuggestions.placeholder');
 });
 
 const showBatchModal = ref(false);
@@ -1080,20 +1269,21 @@ const showBatchModal = ref(false);
   <div class="yomitan-ignore">
     <div
       ref="searchBarRef"
+      :class="{ 'z-[41]': showMenu }"
       class="relative flex space-x-3 rounded-lg shadow-gray-100 dark:border-neutral-500"
     >
       <div class="relative flex-[1_0_0%] self-start">
         <label for="sentence-search-input" class="block text-sm text-ink font-medium"><span
-            class="sr-only">{{ $t('common.searchAnything') }}</span></label>
+            class="sr-only">{{ $t('searchSuggestions.placeholder') }}</span></label>
         <!--
           Unified search box: active filter chips sit beside the real native `<input>` so the IME is never disturbed,
           and the box gives up its bottom corners while the command menu unfurls beneath it.
         -->
         <!-- biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: clicking box padding focuses the native input -->
         <div
-          :class="[showMenu ? 'rounded-b-none' : '', barAccentClass]"
+          :class="[showMenu ? 'rounded-b-none' : '', barAccentClass, hasActiveChips ? 'pr-3' : 'pr-36']"
           @copy="onBarCopy"
-          class="flex min-h-[50px] w-full cursor-text flex-wrap items-center gap-1.5 rounded-lg border border-hairline bg-input-background py-1.5 pl-3 pr-32 text-base text-ink transition-[border-radius,border-color] duration-200 ease-out focus-within:border-open motion-reduce:transition-none md:pr-44"
+          class="flex min-h-[50px] w-full cursor-text flex-wrap items-center gap-1.5 rounded-lg border border-hairline bg-input-background py-1.5 pl-3 text-base text-ink transition-[border-radius,border-color] duration-200 ease-out focus-within:border-open motion-reduce:transition-none md:pr-24"
           @click="inputRef?.focus()"
         >
           <!-- Every applied filter is one `key: value` block, its key in the colour of the menu's pill for it. -->
@@ -1110,7 +1300,7 @@ const showBatchModal = ref(false);
               :style="{ '--op': OPERATOR_HUES.grammar }"
               @click.stop
             >
-              <span class="shrink-0 font-semibold text-[color-mix(in_srgb,var(--op)_70%,var(--ink))]">grammar:</span>
+              <span class="shrink-0 font-semibold text-[color-mix(in_srgb,var(--op)_70%,var(--ink))]">{{ chipTitle(token) }}:</span>
               <span class="shrink-0 text-ink" lang="ja">{{ tokenLabel({ ...token, word: undefined }) }}</span>
               <span class="shrink-0 text-ink-faint">+</span>
               <span class="relative inline-grid items-center">
@@ -1153,6 +1343,7 @@ const showBatchModal = ref(false);
               v-else
               :kind="token.kind"
               :negated="token.negated"
+              :filter-title="chipTitle(token)"
               :label="tokenLabel(token)"
               :remove-label="removeFilterLabel(token)"
               :edit-label="editFilterLabel(token)"
@@ -1165,7 +1356,8 @@ const showBatchModal = ref(false);
             />
           </template>
 
-          <span class="flex min-w-[7rem] flex-1 items-center self-stretch">
+          <span class="flex min-w-[7rem] flex-1 items-center self-stretch"
+            :class="{ 'max-md:basis-full max-md:pr-[8.25rem]': hasActiveChips }">
           <!-- The words typed before the key being typed; Backspace through the value and the key reaches them. -->
           <span
             v-if="pendingKey?.before"
@@ -1242,16 +1434,23 @@ const showBatchModal = ref(false);
           nothing is laid out again per frame. The side and bottom insets leave room for its shadow.
         -->
         <Transition
-          enter-active-class="transition-[clip-path] duration-150 ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none"
-          enter-from-class="[clip-path:inset(0_-3rem_100%_-3rem)]"
+          enter-active-class="transition-[clip-path,opacity] duration-[130ms] ease-out motion-reduce:transition-none"
+          enter-from-class="opacity-70 motion-reduce:opacity-100 [clip-path:inset(0_-3rem_100%_-3rem)]"
           enter-to-class="[clip-path:inset(0_-3rem_-3rem_-3rem)]"
-          leave-active-class="transition-[clip-path] duration-[120ms] ease-[cubic-bezier(0.4,0,1,1)] motion-reduce:transition-none"
+          leave-active-class="transition-[clip-path] duration-100 ease-[cubic-bezier(0.4,0,1,1)] motion-reduce:transition-none"
           leave-from-class="[clip-path:inset(0_-3rem_-3rem_-3rem)]"
           leave-to-class="[clip-path:inset(0_-3rem_100%_-3rem)]"
         >
           <SearchCommandMenu
             v-if="showMenu"
             :mode="menuMode"
+            :suggestions="suggestions"
+            :term="suggestionTerm"
+            @suggestion-visible="noteSuggestion"
+            @select-suggestion="chooseSuggestion"
+            @limit-visible="trackLimitShown"
+            @limit-cta="trackLimitCta"
+            @locked-point="trackLockedPoint('picker', 'click')"
             :filter-options="filterOptions"
             :recents="recentItems"
             :recent-rows="recentRows"
@@ -1269,6 +1468,7 @@ const showBatchModal = ref(false);
             @apply-grammar="applyGrammarSelection"
             :grammar-negated="pickingExcluded"
             @toggle-grammar-negated="toggleGrammarNegated"
+            :grammar-quota="grammarAccess.quota.value"
             :grammar-combo-gate="grammarComboGate"
             :locked-grammar-slugs="[...lockedGrammarSlugs]"
             @sign-in="openLoginModal('grammar_combo')"
@@ -1294,14 +1494,8 @@ const showBatchModal = ref(false);
           />
         </Transition>
 
-        <!--
-          The clear button and the shortcut hint share one strip, the button
-          first so it sits inboard of the hint and the two never overlap: the
-          box reserves both (`pr-32`, and `md:pr-44` where the hint is also
-          showing). The strip stays `pointer-events-none` so the hint cannot
-          swallow a click meant for the field, and only the buttons opt back in.
-        -->
-        <div class="absolute inset-y-0 end-3 flex items-center gap-x-2 pointer-events-none">
+        <div class="absolute end-2 flex items-center md:gap-x-2 pointer-events-none"
+          :class="hasActiveChips ? 'bottom-2 md:inset-y-0' : 'inset-y-0'">
           <button
             v-if="hasAnyContent"
             type="button"
@@ -1311,6 +1505,23 @@ const showBatchModal = ref(false);
             class="pointer-events-auto cursor-pointer inline-flex justify-center items-center rounded-md p-1.5 text-ink-faint hover:text-ink hover:bg-control transition-colors motion-reduce:transition-none"
             @click="clearAll">
             <UiBaseIcon :path="mdiClose" w="w-5" h="h-5" size="20" />
+          </button>
+          <button
+            type="button"
+            data-testid="search-filters-toggle"
+            :aria-label="filterButtonLabel"
+            :title="filterButtonLabel"
+            :aria-expanded="filtersVisible"
+            :aria-controls="filtersVisible ? SEARCH_COMMAND_LISTBOX_ID : undefined"
+            class="relative pointer-events-auto inline-flex cursor-pointer items-center justify-center rounded-md p-1.5 transition-colors hover:bg-control motion-reduce:transition-none"
+            :class="filtersVisible || activeFilterCount ? 'bg-brand/15 text-brand' : 'text-ink-muted hover:text-ink'"
+            @mousedown.prevent
+            @click="toggleFilters">
+            <UiBaseIcon :path="mdiTuneVariant" w="w-5" h="h-5" size="20" />
+            <span v-if="activeFilterCount" aria-hidden="true" data-testid="search-filter-count"
+              class="absolute -right-1 -top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-button-accent-main px-1 text-[11px] font-bold leading-none text-on-accent">
+              {{ activeFilterCount }}
+            </span>
           </button>
           <!--
             Normal search, below `md` only, where the full-size search button is
@@ -1348,22 +1559,6 @@ const showBatchModal = ref(false);
             @click="showBatchModal = true">
             <UiBaseIcon :path="mdiTextSearch" w="w-5" h="h-5" size="20" />
           </button>
-          <span
-            class="hidden md:inline-flex items-center whitespace-nowrap py-3 text-center gap-x-1 text-base text-ink">
-            <kbd
-              class="min-h-[30px] min-w-[30px] inline-flex justify-center items-center py-1 px-1.5 font-mono text-sm rounded-md bg-control border border-hairline text-ink">
-              <svg aria-hidden="true" class="flex-shrink-0 size-4" xmlns="http://www.w3.org/2000/svg" width="24" height="24"
-                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                stroke-linejoin="round">
-                <path d="M9 18v-6H5l7-7 7 7h-4v6H9z"></path>
-              </svg>
-            </kbd>
-            +
-            <kbd
-              class="min-h-[30px] min-w-[30px] inline-flex justify-center items-center py-1 px-1.5 font-mono text-sm rounded-md bg-control border border-hairline text-ink">
-              S
-            </kbd>
-          </span>
         </div>
 
       </div>
@@ -1398,5 +1593,19 @@ const showBatchModal = ref(false);
         </button>
       </div>
     </div>
+    <CommonBaseModal v-if="showGrammarLimit" :open="showGrammarLimit" labelledby="grammar-limit-title"
+      z-index-class="z-90" overlay-class="items-center justify-center bg-fixed-scrim/60 px-4"
+      panel-class="relative w-full max-w-sm rounded-xl border border-hairline bg-background p-6 shadow-xl"
+      @close="showGrammarLimit = false">
+      <button type="button" class="absolute right-4 top-4 rounded p-1 text-ink-muted hover:text-ink"
+        :aria-label="t('common.close')" @click="showGrammarLimit = false">
+        <UiBaseIcon :path="mdiClose" size="18" w="w-5" h="h-5" />
+      </button>
+      <h2 id="grammar-limit-title" class="pr-6 font-semibold text-ink">{{ t('searchFilters.grammarTitle') }}</h2>
+      <p class="my-4 text-sm text-ink-muted">{{ t('searchFilters.grammarComboLockedPatreon') }}</p>
+      <NuxtLink :to="localePath('/plus')" @click="trackLimitCta('dialog')" class="inline-flex rounded-md bg-button-accent-main px-4 py-2 text-sm font-semibold text-on-accent">
+        {{ t('searchFilters.grammarComboSeePatreon') }}
+      </NuxtLink>
+    </CommonBaseModal>
   </div>
 </template>

@@ -97,7 +97,6 @@ const isActive = (tier: SupportTier) => props.activeTierKey === tier.key;
       <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-brand/15 text-brand">
         <UiBaseIcon :path="mdiChartBar" :size="18" />
       </span>
-      <!-- biome-ignore lint/a11y/noHeaderScope: vue-i18n scope, not a table header -->
       <i18n-t keypath="support.limits.headline" tag="h2" scope="global" class="text-xl font-bold tracking-tight text-ink">
         <template #accent>{{ t('support.limits.headlineAccent') }}</template>
       </i18n-t>

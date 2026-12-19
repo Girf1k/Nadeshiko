@@ -1,7 +1,8 @@
 import type { Request } from 'express';
 import type { DataSource } from 'typeorm';
-import { ApiKeyKind, AuthType, User } from '@app/models';
+import { ApiKeyKind, AuthType, User, UserRoleType } from '@app/models';
 import { resolveOptionalSessionUserId } from '@app/middleware/authentication';
+import { bindAdminTierPreviewUser } from '@app/services/admin/tierPreview';
 import { canUseCustomTheme } from '@app/services/themes/customTheme';
 
 /**
@@ -27,6 +28,7 @@ export async function resolveGrammarAccess(req: Request): Promise<GrammarAccess>
     const userId = await resolveOptionalSessionUserId(req);
     if (!userId) return { patron: false, userId: null, viaWeb: true };
     const user = await User.findOne({ where: { id: userId }, select: { id: true, role: true } });
+    if (user?.role === UserRoleType.ADMIN) bindAdminTierPreviewUser(user.id);
     return { patron: user ? await canUseCustomTheme(user) : false, userId: user?.id ?? null, viaWeb: true };
   }
   const viaWeb = req.auth?.type !== AuthType.API_KEY;
@@ -74,6 +76,18 @@ export function isPublicGrammarDemo(
 
 /** Free distinct grammar combinations a signed-in account gets per UTC day. */
 export const DAILY_FREE_GRAMMAR_COMBOS = 5;
+
+export async function readGrammarUsage(ds: DataSource, user: Pick<User, 'id' | 'role'>, now = new Date()) {
+  const day = now.toISOString().slice(0, 10);
+  const unlimited = await canUseCustomTheme(user);
+  const rows: Array<{ combo_key: string }> = unlimited
+    ? []
+    : await ds.query('SELECT combo_key FROM "GrammarComboTrial" WHERE user_id = $1 AND usage_date = $2::date', [
+        user.id,
+        day,
+      ]);
+  return { day, unlimited, limit: DAILY_FREE_GRAMMAR_COMBOS, combos: rows.map((row) => row.combo_key) };
+}
 
 /**
  * Spend (or reuse) one of today's free combinations: true when `comboKey` was already claimed today or fits within

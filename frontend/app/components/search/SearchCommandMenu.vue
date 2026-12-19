@@ -1,14 +1,18 @@
 <script setup lang="ts">
 import {
   mdiArrowLeft,
+  mdiArrowRight,
   mdiCheck,
   mdiClose,
+  mdiCreation,
   mdiGiftOutline,
   mdiHistory,
   mdiKeyboardReturn,
   mdiLockOutline,
 } from '@mdi/js';
+import { useIntersectionObserver } from '@vueuse/core';
 import { ref, watch } from 'vue';
+import type { SearchSuggestion } from '~/composables/useSearchSuggestions';
 import type { SearchableGrammarPoint } from '~/utils/grammar';
 import type { GrammarComboGate } from '~/composables/useGrammarAccess';
 import { MAX_GRAMMAR_FILTERS } from '~/utils/routes';
@@ -27,8 +31,7 @@ import { RECENTS_LISTBOX_ID, recentOptionId, type RecentSearch } from '~/utils/s
 
 /**
  * The search bar's menu, merged visually beneath `InputSegment.vue`. It follows what is being typed:
- * - `main`: the typed keys as pills (`exact:`, `contains:`, `exclude:`, `grammar:`), narrowed to the ones a half-typed
- *   key matches, with recent searches underneath.
+ * - `main`: history when empty, words and titles while typing, or the explicit filter picker.
  * - `value`: a `key:` is being typed; says what to type and what Enter will make of it.
  * - `grammar`: a `grammar:` is being typed; the searchable points its value narrows to, to pick up to
  *   `MAX_GRAMMAR_FILTERS` of (AND).
@@ -36,6 +39,8 @@ import { RECENTS_LISTBOX_ID, recentOptionId, type RecentSearch } from '~/utils/s
 const props = defineProps<{
   mode: 'main' | 'value' | 'grammar' | 'length';
   filterOptions: SearchFilterOption[];
+  suggestions?: SearchSuggestion[];
+  term?: string;
   recents: RecentSearch[];
   /** Each recent's words and filters, read from its stored text (`searchTextToState`), in the same order. */
   recentRows?: Array<{
@@ -60,6 +65,7 @@ const props = defineProps<{
    * How the list treats a pick that would combine grammar points (`useGrammarAccess`): today's free combination on
    * offer, or locked until the reader signs in or becomes a patron. Null when no pick would make a combination.
    */
+  grammarQuota?: { remaining: number; total: number } | null;
   grammarComboGate?: GrammarComboGate | null;
   /** Points whose pick is locked by that gate. */
   lockedGrammarSlugs?: readonly string[];
@@ -76,6 +82,11 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
+  'limit-visible': [source: 'suggestions' | 'picker'];
+  'limit-cta': [source: 'suggestions' | 'picker'];
+  'locked-point': [];
+  'suggestion-visible': [kind: SearchSuggestion['kind']];
+  'select-suggestion': [item: SearchSuggestion];
   'select-filter': [kind: SearchOperatorKind];
   'select-recent': [index: number];
   'forget-recent': [index: number];
@@ -95,7 +106,30 @@ const emit = defineEmits<{
   deactivate: [];
 }>();
 
+// A grammar section below the fold is not an impression until it scrolls into view.
+const suggestionRows = ref<HTMLElement[]>([]);
+const suggestionLimits = ref<HTMLElement[]>([]);
+const pickerBanner = ref<HTMLElement | null>(null);
+useIntersectionObserver(
+  () => [...suggestionRows.value, props.grammarComboGate === 'locked-patreon' ? pickerBanner.value : suggestionLimits.value[0]],
+  (entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting || entry.intersectionRatio < 0.5) continue;
+      const row = props.suggestions?.find((item) => item.id === entry.target.id);
+      if (row && suggestionRows.value.includes(entry.target as HTMLElement)) emit('suggestion-visible', row.kind);
+      if (entry.target === pickerBanner.value && props.grammarComboGate === 'locked-patreon') emit('limit-visible', 'picker');
+      if (entry.target === suggestionLimits.value[0]) emit('limit-visible', 'suggestions');
+    }
+  },
+  { threshold: 0.5 },
+);
+
 const { t } = useI18n();
+const sectionTitles = {
+  word: 'searchSuggestions.words',
+  grammar: 'searchFilters.grammarTitle',
+  media: 'searchSuggestions.media',
+} as const;
 const localePath = useLocalePath();
 
 const selectedSet = computed(() => new Set(props.selectedGrammarSlugs));
@@ -160,6 +194,7 @@ const onGrammarMode = (wantNegated: boolean) => {
 const onGrammarRow = (point: SearchableGrammarPoint) => {
   if (isGrammarLocked(point)) {
     explainedLockSlug.value = explainedLockSlug.value === point.slug ? null : point.slug;
+    if (explainedLockSlug.value && props.grammarComboGate === 'locked-patreon') emit('locked-point');
     return;
   }
   if (isGrammarDisabled(point)) return;
@@ -175,21 +210,9 @@ const COMBO_GATE_MESSAGES: Record<GrammarComboGate, string> = {
 const lockReason = (): string =>
   t(props.grammarComboGate ? COMBO_GATE_MESSAGES[props.grammarComboGate] : 'searchFilters.grammarChipLocked');
 
-const FILTER_TITLES: Record<SearchOperatorKind, string> = {
-  exact: 'searchFilters.exactTitle',
-  contains: 'searchFilters.containsTitle',
-  exclude: 'searchFilters.excludeTitle',
-  grammar: 'searchFilters.grammarTitle',
-  len: 'searchFilters.lenTitle',
-};
-
-/** Only what the row cannot show by itself: why it is off, or how many points are already picked. */
-function filterSubtitle(option: SearchFilterOption): string {
+function filterDescription(option: SearchFilterOption): string {
   if (option.kind === 'exact' && !option.enabled) return t('searchFilters.exactDisabledWithContains');
-  if (option.kind === 'grammar' && props.selectedGrammarSlugs.length > 0) {
-    return `${props.selectedGrammarSlugs.length}/${MAX_GRAMMAR_FILTERS}`;
-  }
-  return '';
+  return t(`searchFilters.${option.kind}Description`);
 }
 
 /** A length in words: "up to 20 characters", "21 to 40 characters". */
@@ -212,7 +235,7 @@ function describeLength(value: string): string {
   <!-- -mt-px hides the shared border; square top corners merge menu and bar. -->
   <!-- biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: child native controls own activation; this container only preserves focus and stops bubbling -->
   <div
-    class="absolute inset-x-0 top-full z-40 -mt-px max-h-[min(65dvh,32rem)] overflow-y-auto overscroll-contain rounded-b-lg border border-t-0 bg-input-background shadow-[0_20px_24px_-8px_rgba(0,0,0,0.6)] transition-[color,background-color,border-color,clip-path] duration-200 ease-out motion-reduce:transition-none"
+    class="absolute inset-x-0 top-full z-[41] -mt-px max-h-[min(65dvh,32rem)] overflow-y-auto overscroll-contain rounded-b-lg border border-t-0 bg-input-background shadow-[0_20px_24px_-8px_rgba(0,0,0,0.6)] transition-[color,background-color,border-color,clip-path] duration-200 ease-out motion-reduce:transition-none"
     :class="accented ? 'border-open' : 'border-hairline'"
     data-testid="search-command-menu"
     @click.stop
@@ -374,6 +397,7 @@ function describeLength(value: string): string {
             ? 'bg-[color-mix(in_srgb,var(--accent)_8%,var(--lift-strong))] text-ink'
             : 'bg-lift-strong text-ink-muted'
         "
+        ref="pickerBanner"
         data-testid="search-grammar-combo-gate"
         :data-gate="grammarComboGate"
       >
@@ -386,7 +410,7 @@ function describeLength(value: string): string {
           :class="grammarComboGate === 'trial-available' ? 'text-accent' : 'text-ink-muted'"
         />
         <span class="min-w-0 flex-1">{{ t(COMBO_GATE_MESSAGES[grammarComboGate]) }}</span>
-        <div class="flex shrink-0 items-center gap-2">
+        <div class="flex shrink-0 flex-wrap items-center gap-2 max-sm:basis-full max-sm:pl-6">
           <button
             v-if="grammarComboGate === 'locked-sign-in'"
             type="button"
@@ -405,6 +429,7 @@ function describeLength(value: string): string {
                 : 'border border-hairline bg-control text-ink hover:bg-surface-hover'
             "
             data-testid="search-grammar-combo-patreon"
+            @click="grammarComboGate === 'locked-patreon' && emit('limit-cta', 'picker')"
           >
             {{ t('searchFilters.grammarComboSeePatreon') }}
           </NuxtLink>
@@ -631,15 +656,109 @@ function describeLength(value: string): string {
       </div>
     </div>
 
-    <!-- MAIN: the keys, then history -->
+    <!-- MAIN: sentence search stays the default until an option is explicitly selected. -->
     <div v-else>
-      <div class="px-4 pb-1 pt-0.5">
-        <span class="text-xs font-medium text-ink-faint">
+      <div v-if="suggestions?.length || filterOptions.length" :id="SEARCH_COMMAND_LISTBOX_ID" role="listbox" :aria-label="t(filterOptions.length ? 'searchFilters.title' : 'searchSuggestions.placeholder')" class="pb-2">
+        <template v-for="(item, index) in suggestions" :key="item.id">
+          <div v-if="suggestions?.[index - 1]?.kind !== item.kind"
+            class="flex items-center justify-between gap-3 px-4 pb-1 pt-3"
+            :class="{ 'mt-2 border-t border-hairline': index > 0 }">
+            <span class="section-heading">{{ t(sectionTitles[item.kind]) }}</span>
+            <span v-if="item.kind === 'grammar' && grammarQuota?.remaining" data-testid="grammar-quota"
+              class="flex items-center gap-2 text-xs tabular-nums text-ink-muted">
+              <span class="hidden gap-0.5 sm:flex" aria-hidden="true">
+                <span v-for="n in grammarQuota.total" :key="n" class="h-1 w-2 rounded-full"
+                  :style="{ backgroundColor: n <= grammarQuota.remaining ? OPERATOR_HUES.grammar : 'color-mix(in srgb, var(--ink) 18%, transparent)' }" />
+              </span>
+              {{ t('searchFilters.grammarRemaining', grammarQuota) }}
+            </span>
+            <NuxtLink v-if="item.kind === 'media' && term"
+              :to="localePath({ path: '/media', query: { query: term } })"
+              class="inline-flex items-center gap-1 rounded text-xs font-medium text-ink-muted transition-colors hover:text-brand">
+              {{ t('searchSuggestions.allMedia') }}
+              <UiBaseIcon :path="mdiArrowRight" size="15" w="w-4" h="h-4" />
+            </NuxtLink>
+          </div>
+          <div v-if="item.kind === 'grammar' && suggestions?.[index - 1]?.kind !== 'grammar' && grammarQuota?.remaining === 0"
+            ref="suggestionLimits" data-testid="grammar-limit" :style="{ '--op': OPERATOR_HUES.grammar }"
+            class="mx-3 mb-1 mt-1 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg bg-[color-mix(in_srgb,var(--op)_8%,transparent)] px-3 py-2.5">
+            <div role="status" class="min-w-0 flex-[1_1_17rem]">
+              <p class="text-[13px] font-semibold leading-5 text-ink">{{ t('searchFilters.grammarDailyLimit') }}</p>
+              <p class="text-xs leading-[18px] text-ink-muted">{{ t('searchFilters.grammarRepeatHint') }}</p>
+            </div>
+            <NuxtLink :to="localePath('/plus')" @click="emit('limit-cta', 'suggestions')"
+              class="inline-flex min-h-8 items-center justify-center gap-1.5 rounded-md bg-[color-mix(in_srgb,var(--op)_18%,transparent)] px-3 py-1.5 text-xs font-semibold text-[color-mix(in_srgb,var(--op)_45%,var(--ink))] transition-colors hover:bg-[color-mix(in_srgb,var(--op)_28%,transparent)] focus-visible:outline-2 motion-reduce:transition-none">
+              <UiBaseIcon :path="mdiCreation" size="16" w="w-4" h="h-4" />
+              {{ t('searchFilters.grammarComboSeePatreon') }}
+            </NuxtLink>
+          </div>
+          <!-- biome-ignore lint/a11y/useFocusableInteractive lint/a11y/useKeyWithClickEvents: input owns keyboard navigation -->
+          <div ref="suggestionRows" :id="item.id" role="option" :aria-selected="activeOptionId === item.id"
+            :data-testid="`search-suggestion-${item.kind}`"
+            class="group mx-2 flex cursor-pointer items-center gap-3 rounded-md px-2 py-1.5 text-sm text-ink transition-colors duration-100 hover:bg-surface-hover motion-reduce:transition-none"
+            :class="{ 'bg-surface-hover': activeOptionId === item.id }"
+            @click="emit('select-suggestion', item)">
+            <template v-if="item.kind === 'grammar'">
+              <span class="flex min-w-0 flex-1 flex-col gap-0.5 transition-opacity motion-reduce:transition-none"
+                :class="{ 'opacity-80 group-hover:opacity-100': item.locked && activeOptionId !== item.id }"
+                :style="{ '--op': OPERATOR_HUES.grammar }">
+                <span class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                  <span lang="ja" class="text-base font-medium leading-5 text-[color-mix(in_srgb,var(--op)_70%,var(--ink))]">
+                    {{ item.point.pattern }}
+                  </span>
+                  <span class="rounded bg-[color-mix(in_srgb,var(--op)_12%,transparent)] px-1.5 text-[11px] font-medium leading-[18px] text-ink-muted">
+                    {{ formatGrammarLevel(item.point.level) }}
+                  </span>
+                  <span v-if="!item.locked && grammarQuota?.remaining === 0" class="text-xs text-ink-muted">{{ t('searchFilters.grammarReusable') }}</span>
+                </span>
+                <span class="line-clamp-2 text-[13px] leading-[18px] text-ink-muted">{{ item.point.meaning }}</span>
+              </span>
+              <UiBaseIcon v-if="item.locked" :path="mdiLockOutline" size="16" w="w-4" h="h-4"
+                class="shrink-0 text-ink-muted" />
+            </template>
+            <template v-else-if="item.kind === 'word'">
+              <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                  <span lang="ja" class="text-base font-medium leading-5 text-ink">{{ item.word.headword }}</span>
+                  <span v-if="item.word.reading && item.word.reading !== item.word.headword" lang="ja"
+                    class="text-[13px] leading-5 text-[color-mix(in_srgb,var(--ink)_55%,#ef7777)]">
+                    {{ item.word.reading }}
+                  </span>
+                  <span v-if="item.word.jlpt" class="rounded bg-surface-lift px-1.5 text-[11px] font-medium leading-[18px] text-ink-muted">
+                    {{ item.word.jlpt }}
+                  </span>
+                </span>
+                <span v-if="item.word.gloss" class="line-clamp-2 text-[13px] leading-[18px] text-ink-muted">
+                  {{ item.word.gloss }}
+                </span>
+              </span>
+            </template>
+            <template v-else>
+              <img :src="item.media.coverUrl" alt="" width="48" height="68"
+                class="w-12 shrink-0 rounded-md bg-surface-lift object-cover shadow-sm ring-1 ring-inset ring-hairline"
+                :class="item.media.category === 'AUDIOBOOK' || item.media.category === 'YOUTUBE' ? 'h-12' : 'h-[68px]'" />
+              <span class="min-w-0 flex-1">
+                <span class="block truncate text-[15px] font-semibold leading-5">{{ item.title }}</span>
+                <span v-if="item.title !== item.media.nameJa" lang="ja" class="mt-0.5 block truncate text-[13px] text-ink-muted">
+                  {{ item.media.nameJa }}
+                </span>
+                <span class="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs text-ink-muted">
+                  <span class="font-medium text-ink">{{ item.category }}</span>
+                  <template v-if="item.media.seasonYear">
+                    <span aria-hidden="true">·</span>{{ item.media.seasonYear }}
+                  </template>
+                  <template v-if="item.media.airingFormat === 'MOVIE' || item.media.episodeCount">
+                    <span aria-hidden="true">·</span>
+                    <MediaCountLabel :media="item.media" />
+                  </template>
+                </span>
+              </span>
+            </template>
+          </div>
+        </template>
+        <div v-if="filterOptions.length" class="px-4 pb-1 pt-2 text-sm font-semibold text-ink">
           {{ t('searchFilters.title') }}
-        </span>
-      </div>
-
-      <div :id="SEARCH_COMMAND_LISTBOX_ID" role="listbox" :aria-label="t('searchFilters.title')" class="pb-2">
+        </div>
         <!-- biome-ignore lint/a11y/useFocusableInteractive lint/a11y/useKeyWithClickEvents: option driven by aria-activedescendant -->
         <div
           v-for="option in filterOptions"
@@ -649,39 +768,40 @@ function describeLength(value: string): string {
           :aria-selected="activeOptionId === filterOptionId(option.kind)"
           :aria-disabled="!option.enabled || undefined"
           :data-testid="`search-filter-option-${option.kind}`"
-          class="mx-2 flex touch-manipulation items-center gap-3 rounded-md px-2 py-2.5 text-sm transition-colors sm:py-1.5"
+          class="mx-2 flex touch-manipulation items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors duration-100"
           :class="[
-            option.enabled ? 'cursor-pointer' : 'cursor-not-allowed opacity-45',
+            option.enabled ? 'cursor-pointer hover:bg-surface-hover' : 'cursor-not-allowed opacity-45',
             activeOptionId === filterOptionId(option.kind) && option.enabled ? 'bg-surface-hover' : '',
           ]"
           @click="option.enabled && emit('select-filter', option.kind)"
-          @mouseenter="option.enabled && emit('activate', filterOptionId(option.kind))"
+          @mouseenter="!term && option.enabled && emit('activate', filterOptionId(option.kind))"
           @mouseleave="emit('deactivate')"
         >
-          <span class="flex w-[5rem] shrink-0 items-center sm:w-[5.5rem]">
+          <span class="flex w-[4.75rem] shrink-0 self-start">
             <SearchOperatorPill :kind="option.kind" />
           </span>
-          <div class="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-baseline sm:gap-2.5">
-            <span class="shrink-0 font-medium text-ink">{{ t(FILTER_TITLES[option.kind]) }}</span>
-            <span v-if="filterSubtitle(option)" class="min-w-0 truncate text-xs text-ink-muted">{{ filterSubtitle(option) }}</span>
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span class="font-semibold text-ink">{{ t(`searchFilters.${option.kind}Title`) }}</span>
+              <span v-if="option.kind === 'grammar' && selectedGrammarSlugs.length" class="text-xs tabular-nums text-ink-muted">
+                {{ selectedGrammarSlugs.length }}/{{ MAX_GRAMMAR_FILTERS }}
+              </span>
+              <span v-if="option.active" class="rounded-md bg-lift-strong px-1.5 py-0.5 text-xs font-medium text-ink-muted">
+                {{ t('searchFilters.activeBadge') }}
+              </span>
+            </div>
+            <p class="text-xs leading-4 text-ink-muted">{{ filterDescription(option) }}</p>
           </div>
-          <span
-            v-if="option.active"
-            class="ml-auto shrink-0 rounded-md bg-lift-strong px-1.5 py-0.5 text-xs font-medium text-ink-muted"
-          >
-            {{ t('searchFilters.activeBadge') }}
-          </span>
         </div>
       </div>
 
       <!-- History section (existing SearchRecents experience) -->
       <div
         v-if="showRecentsSection && recents.length > 0"
-        class="border-t border-hairline"
         data-testid="search-recents"
       >
         <div class="flex items-center justify-between gap-3 px-4 pb-1 pt-3">
-          <span class="text-xs font-medium text-ink-faint">
+          <span class="section-heading">
             {{ t('searchRecents.title') }}
           </span>
           <div class="flex items-center gap-3.5">
@@ -713,11 +833,11 @@ function describeLength(value: string): string {
             role="option"
             :aria-selected="activeOptionId === recentOptionId(index)"
             data-testid="search-recents-item"
-            class="group mx-2 flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-2 text-sm transition-colors sm:py-1.5"
+            class="hover:bg-surface-hover group mx-2 flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-2 text-sm transition-colors sm:py-1.5"
             :class="activeOptionId === recentOptionId(index) ? 'bg-surface-hover text-ink' : 'text-ink-muted'"
             @click="emit('select-recent', index)"
-            @mouseenter="emit('activate', recentOptionId(index))"
-            @mouseleave="emit('deactivate')"
+            @mouseenter="!term && emit('activate', recentOptionId(index))"
+            @mouseleave="!term && emit('deactivate')"
           >
             <UiBaseIcon :path="mdiHistory" w="size-4" h="" size="16" class="shrink-0 text-ink-faint" />
             <span class="flex min-w-0 items-center gap-1.5 overflow-hidden">
@@ -767,3 +887,9 @@ function describeLength(value: string): string {
     </div>
   </div>
 </template>
+
+<style scoped>
+.section-heading {
+  @apply text-xs font-medium text-ink-faint;
+}
+</style>

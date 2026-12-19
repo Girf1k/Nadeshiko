@@ -4,6 +4,8 @@
  * never creates a static ESM cycle with `config/schema.ts`.
  */
 
+import type { SlimToken } from '@app/models/Segment';
+import { grammarHost, grammarHostWords } from './grammarWords';
 import type { GrammarMatch } from '@app/services/grammar/matcher';
 
 export interface GrammarSpan {
@@ -110,6 +112,29 @@ export function mergeHighlightSpans(
   return out;
 }
 
+/** Keep the original word markup for Anki. Display ranges may touch or overlap across kinds. */
+export function searchMatchSpans(
+  text: { content: string; highlight?: string | null; tokens?: readonly SlimToken[] | null },
+  matches: readonly GrammarMatch[],
+  grammarWords: Readonly<Record<string, string>> = {},
+) {
+  const words = parseExistingEmSpans((text.highlight ?? '').replace(/<span class="highlight-tail">|<\/span>/g, ''));
+  const hasQueryWord = words.length > 0;
+  for (const match of matches) {
+    const word = grammarWords[match.slug];
+    if (!hasQueryWord && word && text.tokens) {
+      const host = grammarHost(text.tokens, match);
+      if (host && grammarHostWords(host).includes(word)) {
+        words.push({ b: host.b, e: host.parts?.[0]?.e ?? host.e });
+      }
+    }
+  }
+  return [
+    ...mergeSpans(words, text.content.length).map(({ b, e }) => ({ b, e, kind: 'word' as const })),
+    ...mergeSpans(matches, text.content.length).map(({ b, e }) => ({ b, e, kind: 'grammar' as const })),
+  ];
+}
+
 /**
  * Load distinct sorted searchable grammar slugs per segment id for indexing into Elasticsearch's `grammarPoints`
  * keyword field. Returns an empty map when the database is not initialized (e.g. isolated unit tests).
@@ -147,14 +172,14 @@ export async function loadSegmentGrammarPoints(segmentIds: readonly number[]): P
 export async function loadSegmentGrammarSpans(
   publicIds: readonly string[],
   slugs: readonly string[],
-): Promise<Map<string, GrammarSpan[]>> {
-  const out = new Map<string, GrammarSpan[]>();
+): Promise<Map<string, GrammarMatch[]>> {
+  const out = new Map<string, GrammarMatch[]>();
   if (publicIds.length === 0 || slugs.length === 0) return out;
   const { AppDataSource } = await import('@config/database');
   if (!AppDataSource.isInitialized) return out;
 
-  const rows: Array<{ public_id: string; b: number; e: number }> = await AppDataSource.query(
-    `select s.public_id, m.b, m.e
+  const rows: Array<{ public_id: string; point: string; b: number; e: number }> = await AppDataSource.query(
+    `select s.public_id, m.point, m.b, m.e
        from grammar.segment_match m
        join "Segment" s on s.id = m.segment_id
       where s.public_id = any($1) and m.point = any($2)
@@ -163,7 +188,7 @@ export async function loadSegmentGrammarSpans(
   );
 
   for (const row of rows) {
-    const span = { b: Number(row.b), e: Number(row.e) };
+    const span = { slug: row.point, b: Number(row.b), e: Number(row.e) };
     const list = out.get(row.public_id);
     if (list) list.push(span);
     else out.set(row.public_id, [span]);

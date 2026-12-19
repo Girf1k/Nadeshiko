@@ -1,3 +1,5 @@
+import { computed } from 'vue';
+
 /**
  * What the backend said about the last search's grammar filter (`X-Grammar-Access`): `patron` and `trial` searched
  * it whole; `limited-patreon` (today's free searches already used) and `limited-sign-in` (no account) dropped the
@@ -51,8 +53,62 @@ export function useGrammarAccess() {
 
   const today = () => new Date().toISOString().slice(0, 10);
 
+  const owner = useState('grammar-access-owner', () => user.userId);
+  const limit = useState<number | null>('grammar-access-limit', () => null);
+  const previewTierId = useState<string | null>('admin-tier-preview-id', () => null);
+  const isUnrestrictedAdmin = computed(() => user.isAdmin && !previewTierId.value);
+  const quota = computed(() => {
+    if (!user.isLoggedIn || isUnrestrictedAdmin.value || owner.value !== user.userId || seenPatron.value) return null;
+    const current = trial.value;
+    if (!current || current.day !== today() || (!limit.value && !current.exhausted)) return null;
+    const total = limit.value ?? DAILY_FREE_GRAMMAR_COMBOS;
+    return { total, remaining: current.exhausted ? 0 : Math.max(0, total - current.combos.length) };
+  });
+
+  function syncOwner() {
+    if (owner.value === user.userId) return;
+    owner.value = user.userId;
+    trial.value = null;
+    limit.value = null;
+    seenPatron.value = false;
+    outcome.value = null;
+    outcomeCombo.value = null;
+  }
+
+  async function refresh() {
+    syncOwner();
+    if (trial.value && trial.value.day !== today()) {
+      trial.value = null;
+      limit.value = null;
+    }
+    const id = user.userId;
+    if (!user.isLoggedIn || !id || isUnrestrictedAdmin.value) return;
+    try {
+      const {
+        day,
+        combos,
+        limit: dailyLimit,
+        unlimited: isUnlimited,
+      } = await $fetch<{ day: string; combos: string[]; limit: number; unlimited: boolean }>('/v1/user/grammar-usage', {
+        retry: 0,
+      });
+      if (!user.isLoggedIn || id !== user.userId || day !== today()) return;
+      const current = trial.value?.day === day ? trial.value : null;
+      seenPatron.value = isUnlimited;
+      limit.value = dailyLimit;
+      trial.value = {
+        day,
+        combos: [...new Set([...combos, ...(current?.combos ?? [])])],
+        exhausted: current?.exhausted ?? false,
+      };
+    } catch {
+      // Keep any known search outcomes if the read-only usage request fails.
+    }
+  }
+
   /** Record what a search's response said, for the combination it asked for. */
   function record(next: GrammarAccessOutcome | null, combo: string | null) {
+    syncOwner();
     outcome.value = next;
     outcomeCombo.value = next ? combo : null;
     if (next === 'patron') seenPatron.value = true;
@@ -71,17 +127,19 @@ export function useGrammarAccess() {
 
   /** How the grammar list should treat picking a point that makes `combo` a combination. */
   function gateFor(combo: string): GrammarComboGate | null {
-    if (seenPatron.value || user.isAdmin) return null;
+    if (isUnrestrictedAdmin.value || (user.isLoggedIn && owner.value === user.userId && seenPatron.value)) return null;
     if (!user.isLoggedIn) return 'locked-sign-in';
+    if (owner.value !== user.userId) return 'trial-available';
     const current = trial.value?.day === today() ? trial.value : null;
     if (current?.combos.includes(combo)) return 'trial-available';
-    if (current?.exhausted || (current?.combos.length ?? 0) >= DAILY_FREE_GRAMMAR_COMBOS) return 'locked-patreon';
+    if (current?.exhausted || (current?.combos.length ?? 0) >= (limit.value ?? DAILY_FREE_GRAMMAR_COMBOS))
+      return 'locked-patreon';
     return 'trial-available';
   }
 
   /** The outcome that applies to the combination now in the URL, if the last search was about it. */
   const outcomeFor = (combo: string | null): GrammarAccessOutcome | null =>
-    combo !== null && combo === outcomeCombo.value ? outcome.value : null;
+    owner.value === user.userId && combo !== null && combo === outcomeCombo.value ? outcome.value : null;
 
-  return { outcome, record, gateFor, outcomeFor };
+  return { quota, refresh, outcome, record, gateFor, outcomeFor };
 }

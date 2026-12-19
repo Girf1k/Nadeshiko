@@ -80,6 +80,16 @@ properties:
         nullable: true
         minLength: 1
         description: Japanese `content` with `<mark>` tags wrapping terms that matched a search query. Only populated on segments returned from a search endpoint.
+      matchSpans:
+        type: array
+        description: Japanese search matches for grammar-filtered results. Half-open UTF-16 offsets in content. Word and grammar ranges can overlap.
+        items:
+          type: object
+          required: [b, e, kind]
+          properties:
+            b: { type: integer, minimum: 0 }
+            e: { type: integer, minimum: 1 }
+            kind: { type: string, enum: [word, grammar] }
       tokens:
         type: array
         nullable: true

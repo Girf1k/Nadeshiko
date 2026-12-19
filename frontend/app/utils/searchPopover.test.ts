@@ -22,6 +22,7 @@ import {
   tokenAsText,
   resolveGrammarValue,
   suggestOperators,
+  suggestGrammarPoints,
   tokensFromValue,
   unwrapExact,
 } from './searchPopover';
@@ -519,5 +520,37 @@ describe('typedParts', () => {
   it('a key with no value yet, a ruled-out key and an unknown word', () => {
     expect(typedParts('-grammar:')).toEqual([{ text: '-grammar:', kind: 'grammar', negated: true, part: 'key' }]);
     expect(typedParts('foo:bar')).toEqual([{ text: 'foo:bar', part: 'plain' }]);
+  });
+});
+
+describe('grammar suggestions while typing plain text', () => {
+  const points = [
+    point('nagara', { pattern: '〜ながら', meaning: 'while doing' }),
+    point('nakereba-naranai', { pattern: '〜なければならない・〜なくてはいけない' }),
+    point('te-iru-progressive', { searchSlug: 'te-iru', pattern: '〜ている ①' }),
+    point('te-iru-state', { searchSlug: 'te-iru', pattern: '〜ている ②' }),
+  ];
+  const find = (text: string) => suggestGrammarPoints(points, text, new Set()).map((row) => row.point.searchSlug);
+
+  it.each(['ながら', 'ナガラ', '〜ながら', 'nagara', 'NAGARA'])('matches %s', (text) => {
+    expect(find(text)).toEqual(['nagara']);
+  });
+
+  it.each(['nakereba', 'なくてはいけない', 'なければならない'])('recognizes %s', (text) => {
+    expect(find(text)).toEqual(['nakereba-naranai']);
+  });
+
+  it.each(['ている', '〜ている', 'teiru', 'te iru'])('merges lessons sharing a search filter for %s', (text) => {
+    expect(find(text)).toEqual(['te-iru']);
+  });
+
+  it.each(['な', 'na', 'while', '食べる', 'Bocchi', '映画を見ながら'])('ignores incidental matches for %s', (text) => {
+    expect(find(text)).toEqual([]);
+  });
+
+  it('puts exact matches first, excludes applied patterns and caps the list at three', () => {
+    const catalog = ['nagara-a', 'nagara-b', 'nagara-c', 'nagara-d', 'nagara'].map((slug) => point(slug));
+    const rows = suggestGrammarPoints(catalog, 'nagara', new Set(['nagara-a']));
+    expect(rows.map((item) => item.point.slug)).toEqual(['nagara', 'nagara-b', 'nagara-c']);
   });
 });

@@ -253,6 +253,24 @@
     "forgetError": "无法清除该作品的学习统计，请重试。"
   },
   "mediaBrowse": {
+    "filters": {
+      "search": "搜索",
+      "placeholder": "搜索标题",
+      "category": "类别",
+      "genre": "类型",
+      "year": "年份",
+      "season": "季度",
+      "format": "形式",
+      "any": "不限",
+      "clear": "全部清除",
+      "grid": "网格视图",
+      "list": "列表视图",
+      "WINTER": "冬季",
+      "SPRING": "春季",
+      "SUMMER": "夏季",
+      "FALL": "秋季",
+      "MOVIE": "电影"
+    },
     "nextPage": "下一页",
     "showHiddenMedia": "显示已隐藏的作品",
     "hideHiddenMedia": "不显示已隐藏的作品",
@@ -553,7 +571,6 @@
         "video": "视频 {number}",
         "hiddenMediaBadge": "已隐藏",
         "hiddenMediaBadgeTitle": "你已将此作品设为隐藏",
-        "searchmain": "搜索作品…",
         "copiedcontent": "已复制到剪贴板。",
         "errorcopiedcontent": "无法复制到剪贴板，请重试。",
         "copiedsharingurl": "链接已复制到剪贴板。",
@@ -1544,6 +1561,12 @@
     "hiddenMediaImageAlt": "作品已隐藏的提示插图",
     "noResultsImageAlt": "未找到结果的提示插图"
   },
+  "searchSuggestions": {
+    "allMedia": "查看全部",
+    "placeholder": "搜索单词、例句或作品",
+    "words": "单词",
+    "media": "作品"
+  },
   "searchRecents": {
     "title": "最近搜索",
     "seeAll": "查看全部",
@@ -1555,6 +1578,14 @@
     "clearError": "无法清空最近搜索，请重试。"
   },
   "searchFilters": {
+    "chip": {
+      "exact": "精确匹配",
+      "contains": "包含",
+      "exclude": "排除",
+      "grammar": "语法",
+      "grammarExclude": "排除语法",
+      "len": "长度"
+    },
     "grammarWordLabel": "应用于单词",
     "grammarWordOptional": "可选",
     "grammarWordPlaceholder": "例如：食べる",
@@ -1564,11 +1595,15 @@
     "grammarWordApply": "应用",
     "title": "筛选",
     "activeBadge": "已启用",
-    "exactTitle": "精确短语或形态",
+    "exactTitle": "精确匹配",
+    "exactDescription": "精确匹配输入的文字。",
     "exactDisabledWithContains": "关闭“包含”后可使用精确匹配",
-    "containsTitle": "词内包含",
-    "excludeTitle": "排除词语",
-    "grammarTitle": "语法点",
+    "containsTitle": "包含",
+    "containsDescription": "在单词中查找文字。",
+    "excludeTitle": "排除单词",
+    "excludeDescription": "排除含有这些单词的例句。",
+    "grammarTitle": "语法",
+    "grammarDescription": "查找指定语法结构。",
     "grammarNoMatches": "没有匹配的语法点",
     "grammarLevelAll": "全部",
     "grammarLevelNonJlpt": "非JLPT",
@@ -1580,7 +1615,8 @@
     "announceAdded": "已添加筛选 {filter}",
     "announceRemoved": "已移除筛选 {filter}",
     "announceEditing": "正在编辑筛选 {filter}",
-    "lenTitle": "句子长度",
+    "lenTitle": "例句长度",
+    "lenDescription": "按字符数筛选。",
     "lenVeryShort": "很短",
     "lenShort": "短",
     "lenMedium": "中等",
@@ -1592,7 +1628,11 @@
     "lenExactly": "正好 {n} 个字符",
     "grammarComboTrial": "组合语法点是赞助者功能。你今天有一次免费组合。",
     "grammarComboLockedSignIn": "组合或排除语法点是赞助者功能。登录即可每天免费试用一次组合。",
-    "grammarComboLockedPatreon": "你已用完今天的免费组合。通过 Patreon 无限制组合。",
+    "grammarDailyLimit": "已达今日上限",
+    "grammarRepeatHint": "可重复今天的搜索，或升级至 Plus 享受无限次搜索。",
+    "grammarRemaining": "今日剩余 {remaining}/{total} 次",
+    "grammarReusable": "可重复搜索",
+    "grammarComboLockedPatreon": "今日免费搜索次数已用完。升级至 Plus 即可无限次搜索语法。",
     "grammarComboSignIn": "登录",
     "grammarComboSeePatreon": "获取 Plus",
     "grammarChipLocked": "未应用：组合语法点是赞助者功能",
@@ -2898,7 +2938,8 @@
       "inbox": "收件箱",
       "people": "用户",
       "communication": "消息",
-      "system": "系统"
+      "system": "系统",
+      "testing": "测试"
     },
     "jumpTo": "跳转到…",
     "site": "网站",
@@ -3421,10 +3462,8 @@
     "noResults": "没有结果"
   },
   "mediaEpisodes": {
-    "find": "搜索剧集",
     "next": "下一集",
     "seen": "已看",
-    "unseen": "未看",
     "charsPerMinute": "{count} 字/分",
     "uniqueWords": "{count} 个词",
     "difficulty": {
@@ -3440,17 +3479,15 @@
     "difficultyLabel": "难度",
     "episode": "集",
     "chars": "{count} 字",
-    "view": "视图",
-    "views": {
-      "table": "表格",
-      "cards": "卡片"
-    },
     "sort": {
       "number": "按集数",
       "easiest": "最简单",
       "hardest": "最难",
       "shortest": "最短"
-    }
+    },
+    "coverage": "覆盖率",
+    "unique": "不重复词",
+    "sentences": "句子"
   },
   "myKanji": {
     "sync": "同步复习",
@@ -3489,6 +3526,8 @@
     "days": "{n} 天"
   },
   "cardHealth": {
+    "ankiOpened": "已在 Anki 中打开",
+    "ankiOpenFailed": "无法打开卡片。请确认 Anki 正在运行后重试。",
     "availability": {
       "label": "例句可用性",
       "ready": "有替换例句",
@@ -3735,10 +3774,20 @@
       "unsuspended": "已取消暂停卡片"
     }
   },
+  "episodePlan": {
+    "title": "能看懂的句子",
+    "sample": "免费体验",
+    "upgrade": "了解 Plus",
+    "method": "看看随着学习的词汇增加，你的理解度如何提升。",
+    "guess": "看看这一集里有多少句子你已经能听懂。",
+    "setup": "添加词汇",
+    "unlockedBadge": "+{count} 句",
+    "inExplain": "i+N 表示句子中你还不认识的词的数量。"
+  },
   "episodePrep": {
     "understand": "你能理解",
     "all": "全部",
-    "whereSaid": "出现位置",
+    "whereSaid": "生词出现的时间分布",
     "words": "单词",
     "kanji": "汉字",
     "sortLabel": "排序",
@@ -3763,13 +3812,13 @@
       "useful": "最有用",
       "order": "出现顺序",
       "episode": "重复最多",
-      "rare": "最少见"
+      "rare": "最少见",
+      "impact": "解锁句子最多"
     },
     "reveal": "显示",
     "showMore": "再显示 {count} 个",
     "search": "搜索词语或释义",
     "rankTitle": "词频排名",
-    "breadcrumb": "导航路径",
     "word": "词语",
     "meaning": "释义",
     "count": "次数",
@@ -3777,6 +3826,48 @@
     "known": "已掌握",
     "toLearn": "待学习",
     "allWords": "全部",
-    "viewLabel": "显示"
+    "viewLabel": "显示",
+    "whereSaidHint": "点击任意时间段即可筛选该片段中出现的词汇。",
+    "whereSaidAll": "本集词汇时间分布",
+    "whereSaidAllHint": "点击任意时间段即可筛选该片段中出现的词汇。",
+    "freqTitle": "按词频分布",
+    "freqHint": "这些词在日语中的常见程度。点击任意区间即可筛选。",
+    "freqBands": {
+      "1k": "前 1k",
+      "3k": "1k–3k",
+      "6k": "3k–6k",
+      "15k": "6k–15k",
+      "rare": "15k+"
+    },
+    "reuseTitle": "全系列复现率",
+    "reuseHint": "这些词在其他集数中再次出现的频率。点击即可筛选。",
+    "reuseBands": {
+      "key": "系列核心词",
+      "recurring": "多集出现",
+      "only": "仅本集",
+      "reused": "复现"
+    }
+  },
+  "adminTierPreview": {
+    "title": "模拟等级",
+    "description": "使用你自己的账号以无 Plus 或其他等级用户身份浏览 Nadeshiko，用于测试限额、付费墙和功能。",
+    "chooseTitle": "选择要模拟的等级",
+    "realAccountTitle": "真实账号（管理员）",
+    "realAccountDesc": "关闭模拟，恢复你实际的管理员权限和等级。",
+    "realAccountBadge": "真实账号",
+    "activeBadge": "正在模拟 {name}",
+    "freeTier": "无 Plus",
+    "plusTier": "Plus",
+    "quota": "每月 {count} 次 API",
+    "boosts": "每月 {count} 次加速",
+    "banner": "正在模拟等级：{name}",
+    "switch": "切换等级",
+    "exit": "退出模拟",
+    "saveError": "无法更新模拟等级，请重试。",
+    "notesTitle": "模拟说明",
+    "noteAdminKept": "你的管理员权限保持有效，随时可以返回此处切换或退出。",
+    "noteScope": "适用于 Smart Search、分集 i+N 统计、Card Health、API 配额、语法组合、自定义词典、主题、单词提醒和请求加速。",
+    "noteBrowserOnly": "仅保存在当前浏览器的 HttpOnly Cookie 中 12 小时，不会修改数据库中的账号，也不会影响其他用户。",
+    "openSite": "打开目录"
   }
 }

@@ -1,5 +1,6 @@
 import { PatreonConnection, Tier, patreonQuotaTier, resolveQuotaLimit } from '@app/models';
 import type { PatreonMembership, ResolvedQuota, User } from '@app/models';
+import { getActiveTierPreview } from '@app/services/admin/tierPreview';
 import { Cache, createCacheNamespace } from '@lib/cache';
 
 /**
@@ -85,9 +86,15 @@ export interface EffectiveQuota extends ResolvedQuota {
  * Seed, Flower, or Nadeshiko, and was checked within the quota staleness window.
  */
 export async function loadAssignedAndPatreonTiers(
-  user: { id: number; tierId?: string | null },
+  user: { id: number; tierId?: string | null; role?: string | null },
   cached = true,
 ): Promise<{ assignedTier: Tier | null; patreonTier: Tier | null }> {
+  const previewTierId = getActiveTierPreview(user);
+  if (previewTierId) {
+    const tiers = await loadTiers(cached);
+    const tier = tiers.get(previewTierId) ?? null;
+    return { assignedTier: tier, patreonTier: tier?.patreonTierId ? tier : null };
+  }
   const [tiers, membership] = await Promise.all([loadTiers(cached), loadMembership(user.id, cached)]);
   // `null` (loaded, no row) rather than `undefined` for a dangling tier id, so the resolver warns about it.
   const assignedTier = user.tierId ? (tiers.get(user.tierId) ?? null) : null;
@@ -95,10 +102,16 @@ export async function loadAssignedAndPatreonTiers(
 }
 
 export async function resolveEffectiveQuota(
-  user: Pick<User, 'id' | 'quotaOverride' | 'monthlyQuotaLimit' | 'tierId'>,
+  user: Pick<User, 'id' | 'quotaOverride' | 'monthlyQuotaLimit' | 'tierId'> & { role?: string | null },
   { cached = false }: { cached?: boolean } = {},
 ): Promise<EffectiveQuota> {
+  const previewing = getActiveTierPreview(user) !== null;
   const { assignedTier, patreonTier } = await loadAssignedAndPatreonTiers(user, cached);
-  const resolved = resolveQuotaLimit({ ...user, tier: assignedTier, patreonTier });
+  const resolved = resolveQuotaLimit({
+    ...user,
+    ...(previewing ? { quotaOverride: null } : {}),
+    tier: assignedTier,
+    patreonTier,
+  });
   return { ...resolved, assignedTier };
 }

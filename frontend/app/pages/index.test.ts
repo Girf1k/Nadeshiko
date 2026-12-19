@@ -137,7 +137,7 @@ describe('the recently added grid', () => {
   test('shows what the feed came back with', async () => {
     recentMedia.value = { media: [media('a'), media('b')] };
 
-    expect(cards(await render())).toHaveLength(2);
+    expect(cards(await render()).map((card) => card.attributes('href'))).toEqual(['/en/media/a', '/en/media/b']);
   });
 
   test('an empty feed renders no cards rather than failing', async () => {

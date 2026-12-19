@@ -29,6 +29,14 @@ import { InvalidRequestError } from '@app/errors';
 import { slugify, pickSlugSource, FALLBACK_SLUG } from '@lib/utils/slug';
 import { findSynopsis } from '@app/services/media/synopsis';
 
+function applyCatalogFilters(qb: SelectQueryBuilder<Media>, query: ListMediaQueryOutput) {
+  if (query.category) qb.andWhere({ category: query.category as CategoryType });
+  if (query.genre) qb.andWhere(':genre = ANY(media.genres)', { genre: query.genre });
+  if (query.year) qb.andWhere({ seasonYear: query.year });
+  if (query.season) qb.andWhere({ seasonName: query.season });
+  if (query.format) qb.andWhere({ airingFormat: query.format });
+}
+
 export const listMedia: ListMedia = async ({ query }, respond) => {
   if (query.query) {
     return listMediaRanked(query, respond);
@@ -44,7 +52,7 @@ export const listMedia: ListMedia = async ({ query }, respond) => {
         // `toMediaListDTO` reads the denormalized `episodeCount` column, so joining `media.episodes` would hydrate
         // thousands of episode rows only to discard them.
         const qb = Media.createQueryBuilder('media').leftJoinAndSelect('media.externalIds', 'externalIds');
-        if (query.category) qb.where({ category: query.category as CategoryType });
+        applyCatalogFilters(qb, query);
         return qb;
       },
     }),
@@ -53,6 +61,7 @@ export const listMedia: ListMedia = async ({ query }, respond) => {
 
   return respond.with200().body({
     media: toMediaListDTO(mediaList),
+    filters: await Media.getBrowseFilters(query.category as CategoryType | undefined),
     pagination,
     stats: {
       totalMedia: globalStats.fullTotalAnimes,
@@ -100,9 +109,7 @@ async function listMediaRanked(query: ListMediaQueryOutput, respond: ListMediaRe
   applyMediaNameSearch(qb, normalizedQuery);
   qb.skip(skip).take(take + 1);
 
-  if (query.category) {
-    qb.andWhere('media.category = :category', { category: query.category as CategoryType });
-  }
+  applyCatalogFilters(qb, query);
 
   const [rows, globalStats] = await Promise.all([qb.getMany(), Media.getGlobalStats()]);
   const hasMore = rows.length > take;
@@ -110,6 +117,7 @@ async function listMediaRanked(query: ListMediaQueryOutput, respond: ListMediaRe
 
   return respond.with200().body({
     media: toMediaListDTO(mediaList),
+    filters: await Media.getBrowseFilters(query.category as CategoryType | undefined),
     pagination: {
       hasMore,
       cursor: hasMore ? encodeOffsetCursor(skip + mediaList.length) : null,

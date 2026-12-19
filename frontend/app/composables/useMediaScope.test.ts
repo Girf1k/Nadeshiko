@@ -29,8 +29,8 @@ beforeEach(() => {
 });
 
 describe('knowing which kind of page this is', () => {
-  test('a title page carries the scope in its path', () => {
-    route.path = '/media/oshi-no-ko';
+  test('a sentences page carries the scope in its path', () => {
+    route.path = '/media/oshi-no-ko/sentences';
 
     expect(useMediaScope().isMediaPage.value).toBe(true);
   });
@@ -38,13 +38,19 @@ describe('knowing which kind of page this is', () => {
   test('and still does under a locale prefix, which is most of the traffic', () => {
     // Reading `startsWith('/media/')` off the raw path would make every
     // localized title page behave like a search page.
-    route.path = '/es/media/oshi-no-ko';
+    route.path = '/es/media/oshi-no-ko/sentences';
 
     expect(useMediaScope().isMediaPage.value).toBe(true);
   });
 
   test('the media INDEX is not a title page; it has no title to scope to', () => {
     route.path = '/media';
+
+    expect(useMediaScope().isMediaPage.value).toBe(false);
+  });
+
+  test('the title overview is not one either; its title is not a filter on sentences', () => {
+    route.path = '/es/media/oshi-no-ko';
 
     expect(useMediaScope().isMediaPage.value).toBe(false);
   });
@@ -86,7 +92,7 @@ describe('picking a title while browsing', () => {
   test('makes the title the subject, on its own indexable URL', () => {
     useMediaScope().selectMedia('media-1', 'oshi-no-ko');
 
-    expect(push).toHaveBeenCalledWith({ path: '/es/media/oshi-no-ko' });
+    expect(push).toHaveBeenCalledWith({ path: '/es/media/oshi-no-ko/sentences' });
     expect(setQuery).not.toHaveBeenCalled();
   });
 
@@ -126,7 +132,7 @@ describe('clearing the title', () => {
   test('on a TITLE page it has to leave the page, since the path is the filter', () => {
     // Patching the query here would change the URL and leave the same title on
     // screen, because the path is what the page reads.
-    route.path = '/media/oshi-no-ko';
+    route.path = '/media/oshi-no-ko/sentences';
     route.params = {};
 
     useMediaScope().selectMedia(null);
@@ -137,7 +143,7 @@ describe('clearing the title', () => {
   test('keeps HOW the reader was looking, and drops WHAT they were looking at', () => {
     // Category and sort are the reader's settings; the title and episode are
     // the thing being cleared.
-    route.path = '/media/oshi-no-ko';
+    route.path = '/media/oshi-no-ko/sentences';
     route.params = {};
     route.query = { media: 'media-1', episode: '3', category: 'anime', sort: 'recent' };
 
@@ -149,7 +155,7 @@ describe('clearing the title', () => {
   test('does not mutate the route’s own query while doing it', () => {
     // `route.query` is shared; deleting from it in place would strip the
     // episode from the URL the reader is still on if the push failed.
-    route.path = '/media/oshi-no-ko';
+    route.path = '/media/oshi-no-ko/sentences';
     route.params = {};
     route.query = { episode: '3' };
 

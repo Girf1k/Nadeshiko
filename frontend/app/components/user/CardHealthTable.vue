@@ -18,6 +18,7 @@ const props = defineProps<{
   progressFilter?: string | null; view?: string; undoDisabled?: boolean; indexing?: boolean;
 }>();
 const emit = defineEmits<{
+  filterIssue: [issue: Check];
   sequence: [ids: number[]];
   rescue: [row: HealthRow]; page: [ids: number[]]; open: [id: number]; review: [wordId: number, sequence: number[]];
   undo: [id: number]; visible: [ids: number[], recent: boolean, historyIds: number[]]; stop: [];
@@ -557,9 +558,11 @@ const preview = computed(() => design.value?.cards[ordinal.value]);
               {{ statusLabel(selected) }}<span v-if="selected.review?.lapses != null" class="font-normal tabular-nums">· {{ t('cardHealth.lapsesShort', { n: selected.review.lapses }, selected.review.lapses) }}</span>
             </li>
             <li v-if="dueSoon(selected)" class="health-badge is-due">{{ t('cardHealth.dueSoon') }}</li>
-            <li v-for="issue in selected.issues" :key="issue.key" class="health-badge is-issue max-w-full">
+            <li v-for="issue in selected.issues" :key="issue.key">
+              <button type="button" class="health-badge is-issue max-w-full cursor-pointer hover:text-ink" :data-testid="'filter-issue-' + issue.key" @click="search = ''; emit('filterIssue', issue.key); selected = null">
               <UiBaseIcon v-if="issueIcons[issue.key]" :path="issueIcons[issue.key]!" size="13" w="w-3.5" h="h-3.5" class="shrink-0" />
               <span class="truncate">{{ t('cardHealth.' + issue.key) }}<template v-if="issue.key === 'difficult' && issue.detail"> · <span lang="ja">{{ issue.detail }}</span></template></span>
+              </button>
             </li>
           </ul>
           <div v-if="selectedProgress" class="nd-settings-segments nd-settings-inset [&>button]:min-h-[1.875rem]" data-testid="panel-tabs">
