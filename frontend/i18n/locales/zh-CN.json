@@ -3526,6 +3526,8 @@
     "days": "{n} 天"
   },
   "cardHealth": {
+    "ankiOpened": "已在 Anki 中打开",
+    "ankiOpenFailed": "无法打开卡片。请确认 Anki 正在运行后重试。",
     "availability": {
       "label": "例句可用性",
       "ready": "有替换例句",

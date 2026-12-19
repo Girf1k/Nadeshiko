@@ -3526,6 +3526,8 @@
     "days": "{n}日"
   },
   "cardHealth": {
+    "ankiOpened": "Ankiで開きました",
+    "ankiOpenFailed": "カードを開けませんでした。Ankiが起動していることを確認してください。",
     "availability": {
       "label": "例文の有無",
       "ready": "別の例文あり",

@@ -365,7 +365,12 @@ test('groups issues per note, filters duplicates and loads media for the selecte
   expect(status.text()).toMatch(/\+\d+/);
   await status.trigger('click');
   expect(page.get('[data-testid=all-statuses]').text()).toContain('cardHealth.wordAudio');
-  await page.get('[data-testid=health-preview] header button').trigger('click');
+  await page.get('[data-testid=filter-issue-wordAudio]').trigger('click');
+  await flushPromises();
+  expect(page.emitted('showIssues')?.at(-1)).toEqual(['issues']);
+
+  expect(page.find('[data-testid=health-preview]').exists()).toBe(false);
+  expect(page.get('[data-testid=issue-wordAudio]').attributes('aria-pressed')).toBe('true');
   await page.get('[data-testid=issue-all]').trigger('click');
   expect(page.findAll('[data-testid=leeches-list] > li[data-note]')).toHaveLength(2);
   await page.get('[data-testid=issue-duplicates]').trigger('click');

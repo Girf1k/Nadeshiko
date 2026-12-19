@@ -25,8 +25,8 @@ const groups = computed(() => {
 
 <template>
   <section class="mb-6 flex flex-col gap-2.5" data-testid="health-overview" :aria-label="t('cardHealth.overview.label')">
-    <div class="flex h-1.5 gap-0.5" aria-hidden="true">
-      <span v-for="group in groups" :key="group.key" class="min-w-1 rounded-[3px]" :class="group.bar"
+    <div class="flex h-3 gap-0.5">
+      <button v-for="group in groups" :key="group.key" type="button" :aria-label="group.label + ' ' + group.percent" :data-testid="'overview-bar-' + group.key" @click="emit('select', group.target)" class="min-w-1 cursor-pointer rounded-[3px] hover:opacity-75" :class="group.bar"
         :style="{ flex: `${group.count} 1 0` }" />
     </div>
     <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]">

@@ -3526,6 +3526,8 @@
     "days": "{n} dias"
   },
   "cardHealth": {
+    "ankiOpened": "Aberto no Anki",
+    "ankiOpenFailed": "Não foi possível abrir o cartão. Verifique se o Anki está aberto e tente novamente.",
     "availability": {
       "label": "Disponibilidade de frases",
       "ready": "Com alternativas",

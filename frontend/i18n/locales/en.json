@@ -3526,6 +3526,8 @@
     "days": "{n} days"
   },
   "cardHealth": {
+    "ankiOpened": "Opened in Anki",
+    "ankiOpenFailed": "Could not open the card. Check that Anki is running and try again.",
     "availability": {
       "label": "Sentence availability",
       "ready": "With alternatives",

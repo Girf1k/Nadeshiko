@@ -108,9 +108,10 @@ vi.stubGlobal('useFormat', () => ({
 }));
 vi.stubGlobal('useMediaName', () => ({ mediaName: (m: { nameEn?: string }) => m.nameEn ?? 'Anime' }));
 vi.stubGlobal('usePostHog', () => ({ capture: vi.fn() }));
+const toastError = vi.fn();
 const toastSuccess = vi.fn();
 vi.stubGlobal('useToastSuccess', toastSuccess);
-vi.stubGlobal('useToastError', vi.fn());
+vi.stubGlobal('useToastError', toastError);
 vi.stubGlobal('useToastInfo', vi.fn());
 vi.stubGlobal('useContentRating', () => ({ shouldBlur: () => false }));
 
@@ -2642,4 +2643,21 @@ test('on a second computer discards old rescue dates before migration after a re
     localStorage.removeItem(preference);
     localStorage.removeItem('nd:health:reset:reader');
   }
+});
+
+test.each([
+  [[111], 'cardHealth.ankiOpened'],
+  [[], 'cardHealth.ankiOpenFailed'],
+])('reports Anki browse result %j', async (cards, message) => {
+  fetchMock.mockResolvedValue(makeLeechResponse());
+  ankiGuiBrowseMock.mockResolvedValueOnce(cards);
+  const page = mountPage();
+  await flushPromises();
+  await page.get('[data-testid="leech-row-500"]').trigger('click');
+  await flushPromises();
+  await page.get('[data-testid="open-in-anki"]').trigger('click');
+  await flushPromises();
+  expect(ankiGuiBrowseMock).toHaveBeenCalledWith('nid:999888');
+  expect(cards.length ? toastSuccess : toastError).toHaveBeenCalledWith(message, expect.anything());
+  expect(page.get('[data-testid="open-in-anki"]').attributes('disabled')).toBeUndefined();
 });

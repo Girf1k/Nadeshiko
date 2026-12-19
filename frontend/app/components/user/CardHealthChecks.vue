@@ -600,6 +600,11 @@ function rowFor(noteId: number): HealthRow | undefined {
 defineExpose({ unknownFor, rowFor, preferences, applyPreferences, clearAnalysis });
 const issueView = computed(() => props.view === 'issues');
 const selectedIssue = ref<Check | null>(null);
+async function filterIssue(issue: Check) {
+  emit('showIssues', 'issues');
+  await nextTick();
+  selectedIssue.value = issue;
+}
 // Difficult sentences live in Cleanup as one more filter. A card only needs
 // attention when it is failed in review, whatever its other issues.
 const difficultyView = computed(() => props.view === 'difficult' || (issueView.value && selectedIssue.value === 'difficult'));
@@ -950,7 +955,7 @@ const showPartialMapping = computed(
     </p>
     <CardHealthTable :initial-note="initialNote" v-else-if="!controls && (displayRows.length || (issueView && !sentenceFilter && rows?.length && affected.length) || view === 'rescued')" :key="view"
       :availability-of="issueView ? availabilityOf : undefined" :offline="offline || mobile" :progress-filter="progressFilter" @rescue="$emit('rescue', $event)" :preference-key="storageKey + ':' + view" :cache="pageCache" :indexing="indexing" :view="view" :rows="displayRows" :model="profile?.model ?? ''" :selected-issue="selectedIssue" :undo-disabled="undoDisabled"
-      @sequence="$emit('sequence', $event)" @open="$emit('open', $event)" @review="(id, sequence) => $emit('review', id, sequence)"
+      @filter-issue="filterIssue" @sequence="$emit('sequence', $event)" @open="$emit('open', $event)" @review="(id, sequence) => $emit('review', id, sequence)"
       @undo="$emit('undo', $event)" @page="visibleNotes = $event" @visible="(ids, recent, historyIds) => $emit('visible', ids, recent, historyIds)" @stop="$emit('stop')">
       <template #summary><slot name="summary" /></template>
       <template #filters><slot name="filters" /></template>
