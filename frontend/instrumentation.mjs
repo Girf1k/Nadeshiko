@@ -87,6 +87,6 @@ if (endpoint) {
   process.on('SIGINT', shutdown);
 }
 
-if (['shadow', 'enforce'].includes(process.env.ND_SENTENCE_GUARD) && process.env.NADESHIKO_SITEMAP_GENERATOR !== '1') {
-  installShadow(metrics.getMeter('nadeshiko-frontend'), process.env.ND_SENTENCE_GUARD === 'enforce');
+if (process.env.NADESHIKO_SITEMAP_GENERATOR !== '1') {
+  installShadow(metrics.getMeter('nadeshiko-frontend'), true);
 }
