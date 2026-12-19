@@ -51,7 +51,7 @@
     "@opentelemetry/sdk-node": "^0.302.0",
     "@opentelemetry/sdk-trace": "^3.0.0",
     "@pinia/nuxt": "^1.0.3",
-    "@posthog/nuxt": "^1.11.0",
+    "@posthog/nuxt": "^2.0.1",
     "@resvg/resvg-wasm": "^2.6.2",
     "@vue/devtools-api": "^8.1.5",
     "gray-matter": "^4.0.3",
