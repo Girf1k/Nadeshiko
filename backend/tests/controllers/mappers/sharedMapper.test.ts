@@ -45,4 +45,15 @@ describe('shared.mapper', () => {
     expect(dto.coverUrl).toContain('/media/base/cover.webp');
     expect(dto.bannerUrl).toContain('/media/base/banner.webp');
   });
+
+  it('uses updatedAt for lastmod and falls back to createdAt when unedited', () => {
+    const createdAt = new Date('2025-05-01T10:00:00.000Z');
+    const updatedAt = new Date('2026-06-15T12:30:00.000Z');
+
+    expect(toMediaBaseDTO(buildMedia({ createdAt, updatedAt }) as any).updatedAt).toBe('2026-06-15T12:30:00.000Z');
+    expect(toMediaBaseDTO(buildMedia({ createdAt, updatedAt: null }) as any).updatedAt).toBe(
+      '2025-05-01T10:00:00.000Z',
+    );
+    expect(toMediaBaseDTO(buildMedia({ createdAt: undefined, updatedAt: undefined }) as any).updatedAt).toBeNull();
+  });
 });

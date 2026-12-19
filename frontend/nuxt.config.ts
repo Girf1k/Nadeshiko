@@ -61,15 +61,10 @@ const frontendPackageJson = JSON.parse(readFileSync(new URL('./package.json', im
 
 const SITEMAP_STATIC_PATHS = [
   '/about',
-  '/privacy',
-  '/terms-and-conditions',
-  '/dmca',
   '/sources',
   '/media',
   '/blog',
-  '/changelog',
   '/plus',
-  '/requests',
   '/stats',
   '/stats/words',
   // Expose every tier so crawlers can reach word pages. COVERED excludes words whose empty search pages are
@@ -533,6 +528,9 @@ export default defineNuxtConfig({
     transpile: ['vue-toastification'],
   },
   routeRules: {
+    '/sitemap.xml': {
+      redirect: { to: '/sitemap_index.xml', statusCode: 301 },
+    },
     '/api/v1/docs': {
       redirect: { to: '/docs/api/index.html', statusCode: 301 },
     },

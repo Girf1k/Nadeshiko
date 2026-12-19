@@ -151,12 +151,21 @@ const buildQueryParams = (params: MediaBrowseParams = {}) => {
 // Crawlers do not scroll; a real next-page link also supports readers without JS.
 // Use the initial response's opaque cursor, not appended pagination state or a guessed
 // backend cursor format. Hide the link after scrolling appends a page.
-// canonical.ts preserves cursor so catalogue pages have distinct canonical URLs.
+// canonical.ts preserves cursor and category (and drops view), so omit view here to keep crawl URLs canonical.
 const nextPageLink = computed(() => {
   const cursor = initialResponse.value?.cursor;
   if (!cursor) return null;
-  return localePath({ path: '/media', query: { ...buildQueryParams(), cursor } });
+  const { view: _view, ...canonicalQuery } = buildQueryParams();
+  return localePath({ path: '/media', query: { ...canonicalQuery, cursor } });
 });
+
+const categoryLinks = computed(() => [
+  { key: '' as const, label: t('searchContainer.categoryAll'), to: localePath('/media') },
+  { key: 'ANIME' as const, label: t('searchContainer.categoryAnime'), to: localePath({ path: '/media', query: { category: 'ANIME' } }) },
+  { key: 'JDRAMA' as const, label: t('searchContainer.categoryLiveaction'), to: localePath({ path: '/media', query: { category: 'JDRAMA' } }) },
+  { key: 'YOUTUBE' as const, label: t('searchContainer.categoryYoutube'), to: localePath({ path: '/media', query: { category: 'YOUTUBE' } }) },
+  { key: 'AUDIOBOOK' as const, label: t('searchContainer.categoryAudiobook'), to: localePath({ path: '/media', query: { category: 'AUDIOBOOK' } }) },
+]);
 
 const updateUrl = async (params: MediaBrowseParams = {}) => {
   const nextQuery = buildQueryParams(params);
@@ -1333,7 +1342,7 @@ watch(
 
       <CommonInfiniteScrollObserver v-if="hasMore && !loading && !myListOnly" root-margin="200px" @intersect="onSentinelVisible" />
 
-      <!-- Crawlable/no-JS pagination; hide after infinite scroll takes over. -->
+      <!-- Crawlable/no-JS pagination and category sub-indexes; hide next-page link after infinite scroll takes over. -->
       <div v-if="nextPageLink && media.length <= pageSize && !myListOnly" class="mt-6 text-center">
         <NuxtLink
           :to="nextPageLink"
@@ -1342,6 +1351,22 @@ watch(
           {{ $t('mediaBrowse.nextPage') }} &rarr;
         </NuxtLink>
       </div>
+
+      <nav
+        v-if="!myListOnly"
+        aria-label="Media categories"
+        data-testid="media-category-links"
+        class="mt-6 flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs text-white/35"
+      >
+        <NuxtLink
+          v-for="cat in categoryLinks"
+          :key="cat.key || 'all'"
+          :to="cat.to"
+          :class="filterCategory === cat.key ? 'text-white/70 underline' : 'hover:text-white/60 transition-colors'"
+        >
+          {{ cat.label }}
+        </NuxtLink>
+      </nav>
 
       <MediaModalMediaEdit
         v-if="user.isAdmin"

@@ -288,13 +288,26 @@ describe('paging', () => {
     expect((await render([title('a')], null)).html()).not.toContain('cursor');
   });
 
-  test('and carries the current filters into it', async () => {
-    route.query = { category: 'ANIME', query: 'bo' };
+  test('and carries the current filters into it without non-canonical view params', async () => {
+    route.query = { category: 'ANIME', query: 'bo', view: 'grid' };
     const wrapper = await render([title('a')], 'CUR');
 
     const next = wrapper.findAll('a').find((a) => a.attributes('data-to')?.includes('CUR'));
     expect(next?.attributes('data-to')).toContain('ANIME');
     expect(next?.attributes('data-to')).toContain('bo');
+    expect(next?.attributes('data-to')).not.toContain('view');
+  });
+
+  test('exposes crawlable category sub-index links', async () => {
+    const wrapper = await render([title('a')], null);
+    const links = wrapper.get('[data-testid="media-category-links"]').findAll('a');
+    const targets = links.map((a) => a.attributes('data-to'));
+
+    expect(targets).toContain('/media');
+    expect(targets.some((t) => t?.includes('ANIME'))).toBe(true);
+    expect(targets.some((t) => t?.includes('JDRAMA'))).toBe(true);
+    expect(targets.some((t) => t?.includes('YOUTUBE'))).toBe(true);
+    expect(targets.some((t) => t?.includes('AUDIOBOOK'))).toBe(true);
   });
 });
 
