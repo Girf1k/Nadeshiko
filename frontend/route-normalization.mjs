@@ -6,6 +6,12 @@ const COMPOSITE_ID_PATTERN = /^[0-9]+(?:[_-][0-9]+)+$/;
 // into /__other. routeNormalization.test.ts checks parity.
 export const LOCALES = new Set(['en', 'es', 'ja', 'zh', 'zh-hant', 'id', 'pt-BR']);
 
+export const CRAWL_GUARD_SURFACES = ['sentence', 'search', 'kanji'];
+
+export const CRAWL_GUARD_PATH = new RegExp(
+  `^/(${[...LOCALES].join('|')})/(${CRAWL_GUARD_SURFACES.join('|')})/[^/]+/?$`,
+);
+
 const STATIC_PAGES = new Set([
   '/',
   '/blog',
